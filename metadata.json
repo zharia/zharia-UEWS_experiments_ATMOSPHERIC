@@ -1,0 +1,6 @@
+{
+  "name": "ATMOSPHERIC",
+  "description": "Interactive real-time GPU volumetric cloud and atmospheric phenomena simulation powered by WebGL 2 and custom GLSL shaders.",
+  "requestFramePermissions": [],
+  "majorCapabilities": []
+}

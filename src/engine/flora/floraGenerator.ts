@@ -1,0 +1,929 @@
+import * as THREE from 'three';
+import { mulberry32 } from '../../simulation/prng';
+
+export type FloraSpeciesId =
+  | 'birch'
+  | 'oak'
+  | 'spruce'
+  | 'pine'
+  | 'krummholz'
+  | 'fern'
+  | 'shrub'
+  | 'reed'
+  | 'grass';
+
+export interface FloraMeshBuilder {
+  positions: number[];
+  normals: number[];
+  colors: number[];
+  uvs: number[];
+  windWeights: number[];
+  matKinds: number[];
+  indices: number[];
+}
+
+function createBuilder(): FloraMeshBuilder {
+  return {
+    positions: [],
+    normals: [],
+    colors: [],
+    uvs: [],
+    windWeights: [],
+    matKinds: [],
+    indices: [],
+  };
+}
+
+function finalizeBuilder(b: FloraMeshBuilder): THREE.BufferGeometry {
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(b.positions, 3));
+  geo.setAttribute('normal', new THREE.Float32BufferAttribute(b.normals, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(b.colors, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uvs, 2));
+  geo.setAttribute('aWindWeight', new THREE.Float32BufferAttribute(b.windWeights, 1));
+  geo.setAttribute('aMatKind', new THREE.Float32BufferAttribute(b.matKinds, 1));
+  geo.setIndex(b.indices);
+  geo.computeBoundingSphere();
+  geo.computeBoundingBox();
+  return geo;
+}
+
+function pushVertex(
+  b: FloraMeshBuilder,
+  px: number,
+  py: number,
+  pz: number,
+  nx: number,
+  ny: number,
+  nz: number,
+  r: number,
+  g: number,
+  bl: number,
+  u: number,
+  v: number,
+  wind: number,
+  matKind: number
+): number {
+  const idx = b.positions.length / 3;
+  b.positions.push(px, py, pz);
+  const len = Math.hypot(nx, ny, nz) || 1;
+  b.normals.push(nx / len, ny / len, nz / len);
+  b.colors.push(r, g, bl);
+  b.uvs.push(u, v);
+  b.windWeights.push(wind);
+  b.matKinds.push(matKind);
+  return idx;
+}
+
+/**
+ * Adds a smooth tapered branch segment with perpendicular transport frame
+ */
+function addTaperedTubeSegment(
+  b: FloraMeshBuilder,
+  p0: THREE.Vector3,
+  p1: THREE.Vector3,
+  r0: number,
+  r1: number,
+  sides: number,
+  barkCol0: [number, number, number],
+  barkCol1: [number, number, number],
+  w0: number,
+  w1: number
+): void {
+  const dir = new THREE.Vector3().subVectors(p1, p0);
+  const len = dir.length();
+  if (len < 1e-5) return;
+  dir.divideScalar(len);
+
+  const ref = Math.abs(dir.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+  const uAxis = new THREE.Vector3().crossVectors(ref, dir).normalize();
+  const vAxis = new THREE.Vector3().crossVectors(dir, uAxis).normalize();
+
+  const ring0: number[] = [];
+  const ring1: number[] = [];
+
+  for (let i = 0; i <= sides; i++) {
+    const a = (i / sides) * Math.PI * 2;
+    const ca = Math.cos(a);
+    const sa = Math.sin(a);
+    const nx = uAxis.x * ca + vAxis.x * sa;
+    const ny = uAxis.y * ca + vAxis.y * sa;
+    const nz = uAxis.z * ca + vAxis.z * sa;
+
+    ring0.push(
+      pushVertex(
+        b,
+        p0.x + nx * r0,
+        p0.y + ny * r0,
+        p0.z + nz * r0,
+        nx,
+        ny,
+        nz,
+        barkCol0[0],
+        barkCol0[1],
+        barkCol0[2],
+        i / sides,
+        0,
+        w0,
+        0
+      )
+    );
+    ring1.push(
+      pushVertex(
+        b,
+        p1.x + nx * r1,
+        p1.y + ny * r1,
+        p1.z + nz * r1,
+        nx,
+        ny,
+        nz,
+        barkCol1[0],
+        barkCol1[1],
+        barkCol1[2],
+        i / sides,
+        1,
+        w1,
+        0
+      )
+    );
+  }
+
+  for (let i = 0; i < sides; i++) {
+    const a = ring0[i];
+    const c = ring0[i + 1];
+    const d = ring1[i];
+    const e = ring1[i + 1];
+    b.indices.push(a, d, e, a, e, c);
+  }
+}
+
+/**
+ * Adds a sculpted 3-plane botanical leaf/needle spray cluster (not a sphere!)
+ */
+function addFoliageRosette(
+  b: FloraMeshBuilder,
+  center: THREE.Vector3,
+  radius: number,
+  planes: number,
+  colBase: [number, number, number],
+  colTip: [number, number, number],
+  wind: number,
+  matKind: number,
+  rng: () => number,
+  droop = 0.08
+): void {
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  for (let p = 0; p < planes; p++) {
+    const yaw = p * goldenAngle + rng() * 0.4;
+    const tilt = 0.25 + rng() * 0.65;
+    const scale = radius * (0.78 + rng() * 0.44);
+
+    const cy = Math.cos(yaw);
+    const sy = Math.sin(yaw);
+    const ct = Math.cos(tilt);
+    const st = Math.sin(tilt);
+
+    // Local diamond/ovate botanical leaf card bent slightly along midrib
+    const upX = sy * st;
+    const upY = ct;
+    const upZ = cy * st;
+
+    const rightX = cy;
+    const rightY = (rng() - 0.5) * 0.22;
+    const rightZ = -sy;
+
+    const fwdX = -sy * ct;
+    const fwdY = st;
+    const fwdZ = -cy * ct;
+
+    const baseX = center.x;
+    const baseY = center.y;
+    const baseZ = center.z;
+
+    const tipX = baseX + fwdX * scale * 1.15;
+    const tipY = baseY + fwdY * scale * 1.15 - droop * scale;
+    const tipZ = baseZ + fwdZ * scale * 1.15;
+
+    const midX = (baseX + tipX) * 0.5 + upX * scale * 0.16;
+    const midY = (baseY + tipY) * 0.5 + upY * scale * 0.16;
+    const midZ = (baseZ + tipZ) * 0.5 + upZ * scale * 0.16;
+
+    const w = scale * 0.46;
+
+    const vBase = pushVertex(
+      b,
+      baseX - fwdX * scale * 0.25,
+      baseY - fwdY * scale * 0.25,
+      baseZ - fwdZ * scale * 0.25,
+      upX,
+      upY + 0.35,
+      upZ,
+      colBase[0],
+      colBase[1],
+      colBase[2],
+      0.5,
+      0.0,
+      wind * 0.85,
+      matKind
+    );
+    const vLeft = pushVertex(
+      b,
+      midX - rightX * w,
+      midY - rightY * w,
+      midZ - rightZ * w,
+      upX - rightX * 0.3,
+      upY + 0.3,
+      upZ - rightZ * 0.3,
+      (colBase[0] + colTip[0]) * 0.5,
+      (colBase[1] + colTip[1]) * 0.5,
+      (colBase[2] + colTip[2]) * 0.5,
+      0.0,
+      0.5,
+      wind,
+      matKind
+    );
+    const vRight = pushVertex(
+      b,
+      midX + rightX * w,
+      midY + rightY * w,
+      midZ + rightZ * w,
+      upX + rightX * 0.3,
+      upY + 0.3,
+      upZ + rightZ * 0.3,
+      (colBase[0] + colTip[0]) * 0.5,
+      (colBase[1] + colTip[1]) * 0.5,
+      (colBase[2] + colTip[2]) * 0.5,
+      1.0,
+      0.5,
+      wind,
+      matKind
+    );
+    const vTip = pushVertex(
+      b,
+      tipX,
+      tipY,
+      tipZ,
+      upX,
+      upY + 0.25,
+      upZ,
+      colTip[0],
+      colTip[1],
+      colTip[2],
+      0.5,
+      1.0,
+      Math.min(1, wind * 1.15),
+      matKind
+    );
+
+    b.indices.push(vBase, vRight, vTip, vBase, vTip, vLeft);
+    // Double-sided back face with inverted normal
+    const vbBase = pushVertex(
+      b,
+      baseX - fwdX * scale * 0.25,
+      baseY - fwdY * scale * 0.25,
+      baseZ - fwdZ * scale * 0.25,
+      -upX,
+      -upY,
+      -upZ,
+      colBase[0] * 0.88,
+      colBase[1] * 0.88,
+      colBase[2] * 0.88,
+      0.5,
+      0.0,
+      wind * 0.85,
+      matKind
+    );
+    const vbLeft = pushVertex(
+      b,
+      midX - rightX * w,
+      midY - rightY * w,
+      midZ - rightZ * w,
+      -upX,
+      -upY,
+      -upZ,
+      (colBase[0] + colTip[0]) * 0.44,
+      (colBase[1] + colTip[1]) * 0.44,
+      (colBase[2] + colTip[2]) * 0.44,
+      0.0,
+      0.5,
+      wind,
+      matKind
+    );
+    const vbRight = pushVertex(
+      b,
+      midX + rightX * w,
+      midY + rightY * w,
+      midZ + rightZ * w,
+      -upX,
+      -upY,
+      -upZ,
+      (colBase[0] + colTip[0]) * 0.44,
+      (colBase[1] + colTip[1]) * 0.44,
+      (colBase[2] + colTip[2]) * 0.44,
+      1.0,
+      0.5,
+      wind,
+      matKind
+    );
+    const vbTip = pushVertex(
+      b,
+      tipX,
+      tipY,
+      tipZ,
+      -upX,
+      -upY,
+      -upZ,
+      colTip[0] * 0.88,
+      colTip[1] * 0.88,
+      colTip[2] * 0.88,
+      0.5,
+      1.0,
+      Math.min(1, wind * 1.15),
+      matKind
+    );
+    b.indices.push(vbBase, vbTip, vbRight, vbBase, vbLeft, vbTip);
+  }
+}
+
+/**
+ * ALGORITHM 1: Space Colonization Algorithm (Runions et al., 2007)
+ * + Murray's Pipe Model Law (r_p^2.2 = sum r_c^2.2)
+ * Generates organic branching Birch & Montane Oak trees.
+ */
+interface ScNode {
+  pos: THREE.Vector3;
+  dir: THREE.Vector3;
+  parent: number;
+  children: number[];
+  radius: number;
+  depth: number;
+}
+
+export function generateSpaceColonizationTree(
+  variant: 'birch' | 'oak',
+  seed: number
+): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+
+  const isBirch = variant === 'birch';
+  const trunkHeight = isBirch ? 0.34 : 0.24;
+  const crownCenterY = isBirch ? 0.56 : 0.46;
+  const crownRx = isBirch ? 0.21 : 0.29;
+  const crownRy = isBirch ? 0.26 : 0.21;
+  const attractorCount = isBirch ? 130 : 155;
+  const stepLen = 0.048;
+  const influenceDist = 0.26;
+  const killDist = 0.065;
+
+  // 1. Scatter 3D biological crown attractors inside sculpted ellipsoid
+  const attractors: THREE.Vector3[] = [];
+  for (let i = 0; i < attractorCount; i++) {
+    const u = rng();
+    const v = rng();
+    const theta = u * Math.PI * 2;
+    const phi = Math.acos(2 * v - 1);
+    const rad = Math.cbrt(rng());
+    const x = Math.sin(phi) * Math.cos(theta) * rad * crownRx;
+    const y = crownCenterY + Math.cos(phi) * rad * crownRy;
+    const z = Math.sin(phi) * Math.sin(theta) * rad * crownRx;
+    attractors.push(new THREE.Vector3(x, y, z));
+  }
+
+  // 2. Grow trunk from grounded root flare (-0.025) up to crown base
+  const nodes: ScNode[] = [];
+  const rootPos = new THREE.Vector3(0, -0.025, 0);
+  nodes.push({
+    pos: rootPos,
+    dir: new THREE.Vector3(0, 1, 0),
+    parent: -1,
+    children: [],
+    radius: 0.01,
+    depth: 0,
+  });
+
+  let currIdx = 0;
+  const trunkSteps = Math.max(4, Math.round(trunkHeight / stepLen));
+  for (let s = 1; s <= trunkSteps; s++) {
+    const prev = nodes[currIdx];
+    const leanX = (rng() - 0.5) * (isBirch ? 0.14 : 0.22);
+    const leanZ = (rng() - 0.5) * (isBirch ? 0.14 : 0.22);
+    const nextDir = new THREE.Vector3(prev.dir.x + leanX, 1.0, prev.dir.z + leanZ).normalize();
+    const nextPos = prev.pos.clone().addScaledVector(nextDir, stepLen);
+    const nextIdx = nodes.length;
+    nodes.push({
+      pos: nextPos,
+      dir: nextDir,
+      parent: currIdx,
+      children: [],
+      radius: 0.01,
+      depth: prev.depth + 1,
+    });
+    prev.children.push(nextIdx);
+    currIdx = nextIdx;
+  }
+
+  // Optional secondary low fork for oaks
+  if (!isBirch) {
+    const forkBase = Math.max(2, Math.floor(trunkSteps * 0.65));
+    for (let f = 0; f < 2; f++) {
+      const ang = f * Math.PI + rng() * 1.1;
+      const bDir = new THREE.Vector3(Math.cos(ang) * 0.72, 0.68, Math.sin(ang) * 0.72).normalize();
+      const bPos = nodes[forkBase].pos.clone().addScaledVector(bDir, stepLen * 1.2);
+      const bIdx = nodes.length;
+      nodes.push({
+        pos: bPos,
+        dir: bDir,
+        parent: forkBase,
+        children: [],
+        radius: 0.008,
+        depth: nodes[forkBase].depth + 1,
+      });
+      nodes[forkBase].children.push(bIdx);
+    }
+  }
+
+  // 3. Iterative Space Colonization attraction + tropism growth
+  const activeAttractors = attractors.slice();
+  for (let iter = 0; iter < 24 && activeAttractors.length > 0 && nodes.length < 240; iter++) {
+    const accumDirs = new Map<number, THREE.Vector3>();
+    const counts = new Map<number, number>();
+
+    for (let a = activeAttractors.length - 1; a >= 0; a--) {
+      const att = activeAttractors[a];
+      let bestNode = -1;
+      let bestDist = influenceDist;
+
+      for (let n = 0; n < nodes.length; n++) {
+        const d = nodes[n].pos.distanceTo(att);
+        if (d < killDist) {
+          bestNode = -2; // kill
+          break;
+        }
+        if (d < bestDist) {
+          bestDist = d;
+          bestNode = n;
+        }
+      }
+
+      if (bestNode === -2) {
+        activeAttractors.splice(a, 1);
+      } else if (bestNode >= 0) {
+        const dirToAtt = new THREE.Vector3().subVectors(att, nodes[bestNode].pos).normalize();
+        const prevAcc = accumDirs.get(bestNode);
+        if (prevAcc) {
+          prevAcc.add(dirToAtt);
+        } else {
+          accumDirs.set(bestNode, dirToAtt);
+        }
+        counts.set(bestNode, (counts.get(bestNode) ?? 0) + 1);
+      }
+    }
+
+    if (accumDirs.size === 0) break;
+
+    for (const [nIdx, sumDir] of accumDirs.entries()) {
+      const parent = nodes[nIdx];
+      // Blend attraction vector with upward phototropism + slight organic jitter
+      const avgDir = sumDir
+        .divideScalar(counts.get(nIdx) || 1)
+        .add(new THREE.Vector3((rng() - 0.5) * 0.2, 0.22, (rng() - 0.5) * 0.2))
+        .normalize();
+      const childPos = parent.pos.clone().addScaledVector(avgDir, stepLen);
+      const childIdx = nodes.length;
+      nodes.push({
+        pos: childPos,
+        dir: avgDir,
+        parent: nIdx,
+        children: [],
+        radius: 0.005,
+        depth: parent.depth + 1,
+      });
+      parent.children.push(childIdx);
+    }
+  }
+
+  // 4. Bottom-up Murray's Pipe Model radius accumulation (r_p^2.2 = sum r_c^2.2)
+  const leafRadius = isBirch ? 0.0042 : 0.0055;
+  const pipeExp = 2.2;
+  for (let i = nodes.length - 1; i >= 0; i--) {
+    const node = nodes[i];
+    if (node.children.length === 0) {
+      node.radius = leafRadius;
+    } else {
+      let sumPow = 0;
+      for (const cIdx of node.children) {
+        sumPow += Math.pow(nodes[cIdx].radius, pipeExp);
+      }
+      node.radius = Math.pow(sumPow, 1 / pipeExp);
+    }
+  }
+  // Root flare widening
+  nodes[0].radius *= 1.42;
+
+  const barkBase: [number, number, number] = isBirch ? [0.76, 0.74, 0.68] : [0.22, 0.16, 0.12];
+  const barkTip: [number, number, number] = isBirch ? [0.42, 0.39, 0.35] : [0.28, 0.22, 0.17];
+  const leafBase: [number, number, number] = isBirch ? [0.18, 0.34, 0.12] : [0.10, 0.24, 0.09];
+  const leafTip: [number, number, number] = isBirch ? [0.42, 0.56, 0.18] : [0.24, 0.42, 0.14];
+
+  // 5. Sweep branches & attach Fibonacci leaf rosettes on terminal twigs
+  const maxHeight = Math.max(0.5, crownCenterY + crownRy);
+  for (let i = 1; i < nodes.length; i++) {
+    const node = nodes[i];
+    const parent = nodes[node.parent];
+    const w0 = Math.max(0, Math.min(1, parent.pos.y / maxHeight)) * 0.45;
+    const w1 = Math.max(0, Math.min(1, node.pos.y / maxHeight)) * 0.55;
+    const sides = node.radius > 0.015 ? 6 : 4;
+    addTaperedTubeSegment(
+      b,
+      parent.pos,
+      node.pos,
+      parent.radius,
+      node.radius,
+      sides,
+      barkBase,
+      barkTip,
+      w0,
+      w1
+    );
+
+    if (node.children.length === 0 || (node.depth >= 6 && node.children.length === 1 && rng() > 0.45)) {
+      const clusterR = (isBirch ? 0.088 : 0.105) * (0.85 + rng() * 0.35);
+      addFoliageRosette(
+        b,
+        node.pos,
+        clusterR,
+        4,
+        leafBase,
+        leafTip,
+        Math.min(1, 0.45 + (node.pos.y / maxHeight) * 0.55),
+        1,
+        rng,
+        isBirch ? 0.14 : 0.06
+      );
+    }
+  }
+
+  return finalizeBuilder(b);
+}
+
+/**
+ * ALGORITHM 2: Stochastic Parametric L-System + Whorled Phyllotaxis
+ * Generates Subalpine Norway Spruce, Scots Alpine Pine, and Timberline Krummholz.
+ */
+export function generateLSystemConifer(
+  variant: 'spruce' | 'pine' | 'krummholz',
+  seed: number
+): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+
+  const isSpruce = variant === 'spruce';
+  const isKrummholz = variant === 'krummholz';
+
+  const tiers = isSpruce ? 9 : isKrummholz ? 5 : 6;
+  const height = isSpruce ? 0.88 : isKrummholz ? 0.32 : 0.72;
+  const baseRadius = isSpruce ? 0.032 : isKrummholz ? 0.022 : 0.030;
+
+  const barkCol: [number, number, number] = isSpruce
+    ? [0.21, 0.15, 0.11]
+    : [0.36, 0.21, 0.13]; // Scots pine russet upper bark
+  const needleBase: [number, number, number] = isSpruce
+    ? [0.06, 0.16, 0.08]
+    : isKrummholz
+      ? [0.09, 0.20, 0.11]
+      : [0.08, 0.21, 0.11];
+  const needleTip: [number, number, number] = isSpruce
+    ? [0.14, 0.31, 0.15]
+    : [0.18, 0.36, 0.17];
+
+  // Build stochastic curved main trunk from root flare (-0.025)
+  const trunkPts: THREE.Vector3[] = [new THREE.Vector3(0, -0.025, 0)];
+  let cx = 0;
+  let cz = 0;
+  const windLeanX = isKrummholz ? 0.12 : isSpruce ? 0.015 : 0.05;
+  for (let i = 1; i <= tiers; i++) {
+    const t = i / tiers;
+    cx += (rng() - 0.45) * (isKrummholz ? 0.045 : 0.022) + windLeanX * (t * 0.25);
+    cz += (rng() - 0.5) * (isKrummholz ? 0.035 : 0.018);
+    trunkPts.push(new THREE.Vector3(cx, t * height, cz));
+  }
+
+  for (let i = 0; i < trunkPts.length - 1; i++) {
+    const t0 = i / tiers;
+    const t1 = (i + 1) / tiers;
+    const r0 = baseRadius * (i === 0 ? 1.35 : 1.0 - t0 * 0.86);
+    const r1 = baseRadius * Math.max(0.08, 1.0 - t1 * 0.88);
+    addTaperedTubeSegment(b, trunkPts[i], trunkPts[i + 1], r0, r1, 6, barkCol, barkCol, t0 * 0.3, t1 * 0.35);
+  }
+
+  // L-system lateral whorl branches + recursive secondary shoots
+  const startTier = isSpruce ? 2 : isKrummholz ? 1 : 3;
+  const goldenWhorl = Math.PI * (3 - Math.sqrt(5));
+  let whorlPhase = rng() * Math.PI * 2;
+
+  for (let tier = startTier; tier <= tiers; tier++) {
+    const tNorm = tier / tiers;
+    const origin = trunkPts[tier];
+    const branchesInWhorl = isSpruce ? Math.round(5 - tNorm * 1.5) : isKrummholz ? 4 : 4;
+    const maxLen = isSpruce
+      ? 0.27 * (1.08 - tNorm * 0.86)
+      : isKrummholz
+        ? 0.22 * (1.0 - tNorm * 0.45)
+        : 0.24 * (0.65 + 0.55 * Math.sin(tNorm * Math.PI));
+
+    for (let k = 0; k < branchesInWhorl; k++) {
+      whorlPhase += goldenWhorl + (rng() - 0.5) * 0.35;
+      const bLen = maxLen * (0.78 + rng() * 0.42);
+      const droop = isSpruce ? -0.18 + tNorm * 0.34 : isKrummholz ? 0.08 : 0.26;
+      const dir = new THREE.Vector3(
+        Math.cos(whorlPhase) + (isKrummholz ? 0.45 : 0),
+        droop + (rng() - 0.5) * 0.14,
+        Math.sin(whorlPhase)
+      ).normalize();
+
+      const mid = origin.clone().addScaledVector(dir, bLen * 0.55);
+      // Upward tip phototropism
+      const tipDir = dir.clone().add(new THREE.Vector3(0, isSpruce ? 0.28 : 0.35, 0)).normalize();
+      const tip = mid.clone().addScaledVector(tipDir, bLen * 0.5);
+
+      const br0 = baseRadius * (1 - tNorm * 0.7) * 0.38;
+      addTaperedTubeSegment(b, origin, mid, br0, br0 * 0.55, 4, barkCol, barkCol, tNorm * 0.35, tNorm * 0.55);
+      addTaperedTubeSegment(b, mid, tip, br0 * 0.55, br0 * 0.2, 3, barkCol, barkCol, tNorm * 0.55, tNorm * 0.78);
+
+      // L-system secondary twigs along the lateral bough
+      const subCount = isSpruce ? 2 : 2;
+      for (let s = 0; s < subCount; s++) {
+        const sideSign = s % 2 === 0 ? 1 : -1;
+        const subOrigin = origin.clone().lerp(mid, 0.65 + s * 0.25);
+        const sideAng = whorlPhase + sideSign * (0.65 + rng() * 0.25);
+        const subTip = subOrigin
+          .clone()
+          .add(new THREE.Vector3(Math.cos(sideAng) * bLen * 0.42, 0.025, Math.sin(sideAng) * bLen * 0.42));
+        addTaperedTubeSegment(b, subOrigin, subTip, br0 * 0.4, br0 * 0.15, 3, barkCol, barkCol, tNorm * 0.55, tNorm * 0.85);
+        addFoliageRosette(
+          b,
+          subTip,
+          isSpruce ? 0.072 : 0.082,
+          3,
+          needleBase,
+          needleTip,
+          0.45 + tNorm * 0.45,
+          2,
+          rng,
+          0.12
+        );
+      }
+
+      addFoliageRosette(
+        b,
+        tip,
+        isSpruce ? 0.082 : 0.095,
+        3,
+        needleBase,
+        needleTip,
+        0.55 + tNorm * 0.45,
+        2,
+        rng,
+        0.08
+      );
+    }
+  }
+
+  // Apical leader crown
+  addFoliageRosette(
+    b,
+    trunkPts[trunkPts.length - 1],
+    isSpruce ? 0.068 : 0.085,
+    3,
+    needleBase,
+    needleTip,
+    0.95,
+    2,
+    rng,
+    0.04
+  );
+
+  return finalizeBuilder(b);
+}
+
+/**
+ * ALGORITHM 3: Golden-Angle Spiral Phyllotaxis (137.508 deg) + Logistic Frond Rachis
+ * Generates Giant Alpine Ferns with curving pinnate leaflets.
+ */
+export function generatePhyllotaxisFern(seed: number): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+
+  const frondCount = 9;
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  const segs = 6;
+  const baseCol: [number, number, number] = [0.09, 0.24, 0.08];
+  const tipCol: [number, number, number] = [0.28, 0.52, 0.15];
+
+  for (let f = 0; f < frondCount; f++) {
+    const phi = f * goldenAngle + rng() * 0.15;
+    const fNorm = f / (frondCount - 1);
+    const frondLen = 0.18 + (1.0 - fNorm * 0.35) * 0.12;
+    const elevation = 0.45 + fNorm * 0.55; // inner fronds stand steeper
+
+    const cosP = Math.cos(phi);
+    const sinP = Math.sin(phi);
+    const rightX = -sinP;
+    const rightZ = cosP;
+
+    let prevLeft = -1;
+    let prevMid = -1;
+    let prevRight = -1;
+
+    for (let s = 0; s <= segs; s++) {
+      const t = s / segs;
+      // Logistic arching spine
+      const reach = frondLen * t;
+      const archY = Math.sin(t * Math.PI * 0.68) * frondLen * (0.48 + elevation * 0.42) - t * t * frondLen * 0.22;
+      const px = cosP * reach;
+      const py = Math.max(0.005, archY);
+      const pz = sinP * reach;
+
+      // Pinnate bell-curve leaflet envelope along frond
+      const widthEnv = Math.sin(Math.pow(t, 0.72) * Math.PI) * (0.048 + (1 - fNorm) * 0.015);
+      const cR = baseCol[0] + (tipCol[0] - baseCol[0]) * t;
+      const cG = baseCol[1] + (tipCol[1] - baseCol[1]) * t;
+      const cB = baseCol[2] + (tipCol[2] - baseCol[2]) * t;
+
+      const nx = -cosP * 0.18;
+      const ny = 0.96;
+      const nz = -sinP * 0.18;
+      const w = t * 0.95;
+
+      const vMid = pushVertex(b, px, py + 0.006, pz, nx, ny, nz, cR * 0.85, cG * 0.85, cB * 0.85, 0.5, t, w, 1);
+      const vLeft = pushVertex(
+        b,
+        px - rightX * widthEnv,
+        py - widthEnv * 0.18,
+        pz - rightZ * widthEnv,
+        nx - rightX * 0.25,
+        ny,
+        nz - rightZ * 0.25,
+        cR,
+        cG,
+        cB,
+        0.0,
+        t,
+        w,
+        1
+      );
+      const vRight = pushVertex(
+        b,
+        px + rightX * widthEnv,
+        py - widthEnv * 0.18,
+        pz + rightZ * widthEnv,
+        nx + rightX * 0.25,
+        ny,
+        nz + rightZ * 0.25,
+        cR,
+        cG,
+        cB,
+        1.0,
+        t,
+        w,
+        1
+      );
+
+      if (s > 0) {
+        b.indices.push(prevLeft, prevMid, vMid, prevLeft, vMid, vLeft);
+        b.indices.push(prevMid, prevRight, vRight, prevMid, vRight, vMid);
+        // Back faces
+        b.indices.push(prevLeft, vMid, prevMid, prevLeft, vLeft, vMid);
+        b.indices.push(prevMid, vRight, prevRight, prevMid, vMid, vRight);
+      }
+      prevLeft = vLeft;
+      prevMid = vMid;
+      prevRight = vRight;
+    }
+  }
+
+  return finalizeBuilder(b);
+}
+
+/**
+ * ALGORITHM 4: Forked Woody L-System Shrub + 3D Star-Petalled Alpine Blossoms
+ */
+export function generateFloweringShrub(seed: number): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+
+  const stemCol: [number, number, number] = [0.26, 0.18, 0.12];
+  const leafBase: [number, number, number] = [0.11, 0.27, 0.10];
+  const leafTip: [number, number, number] = [0.24, 0.44, 0.16];
+
+  // Pick floral hue (alpine heather violet-rose or golden buttercup)
+  const petalCol: [number, number, number] =
+    seed % 2 === 0 ? [0.76, 0.34, 0.68] : [0.92, 0.72, 0.22];
+  const petalCore: [number, number, number] = [0.96, 0.90, 0.55];
+
+  const stems = 6;
+  for (let i = 0; i < stems; i++) {
+    const yaw = (i / stems) * Math.PI * 2 + rng() * 0.45;
+    const tilt = 0.38 + rng() * 0.45;
+    const len = 0.14 + rng() * 0.08;
+    const p0 = new THREE.Vector3(0, -0.02, 0);
+    const dir = new THREE.Vector3(Math.cos(yaw) * Math.sin(tilt), Math.cos(tilt), Math.sin(yaw) * Math.sin(tilt)).normalize();
+    const p1 = p0.clone().addScaledVector(dir, len);
+
+    addTaperedTubeSegment(b, p0, p1, 0.009, 0.004, 4, stemCol, stemCol, 0.05, 0.45);
+    addFoliageRosette(b, p1, 0.068, 3, leafBase, leafTip, 0.55, 1, rng, 0.08);
+
+    // 3D 4-petal alpine flower blossom above terminal foliage
+    const flowerCenter = p1.clone().add(new THREE.Vector3(0, 0.028, 0));
+    addFoliageRosette(b, flowerCenter, 0.036, 3, petalCore, petalCol, 0.75, 3, rng, 0.02);
+  }
+
+  return finalizeBuilder(b);
+}
+
+/**
+ * ALGORITHM 5A: Quadratic Bezier Curved Meadow Grass Tussock
+ */
+export function generateMeadowTuft(seed: number): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+
+  const blades = 9;
+  const colRoot: [number, number, number] = [0.11, 0.23, 0.08];
+  const colTip: [number, number, number] = [0.34, 0.48, 0.16];
+
+  for (let i = 0; i < blades; i++) {
+    const yaw = (i / blades) * Math.PI * 2 + rng() * 0.45;
+    const offsetR = rng() * 0.032;
+    const ox = Math.cos(yaw) * offsetR;
+    const oz = Math.sin(yaw) * offsetR;
+
+    const h = 0.09 + rng() * 0.08;
+    const bend = 0.04 + rng() * 0.06;
+    const wBase = 0.011;
+
+    const p0 = new THREE.Vector3(ox, -0.015, oz);
+    const p1 = new THREE.Vector3(ox + Math.cos(yaw) * bend * 0.4, h * 0.58, oz + Math.sin(yaw) * bend * 0.4);
+    const p2 = new THREE.Vector3(ox + Math.cos(yaw) * bend, h * 0.92, oz + Math.sin(yaw) * bend);
+
+    const rightX = -Math.sin(yaw);
+    const rightZ = Math.cos(yaw);
+    const nx = Math.cos(yaw) * 0.35;
+    const ny = 0.92;
+    const nz = Math.sin(yaw) * 0.35;
+
+    const v0L = pushVertex(b, p0.x - rightX * wBase, p0.y, p0.z - rightZ * wBase, nx, ny, nz, colRoot[0], colRoot[1], colRoot[2], 0, 0, 0, 4);
+    const v0R = pushVertex(b, p0.x + rightX * wBase, p0.y, p0.z + rightZ * wBase, nx, ny, nz, colRoot[0], colRoot[1], colRoot[2], 1, 0, 0, 4);
+
+    const mixR = (colRoot[0] + colTip[0]) * 0.5;
+    const mixG = (colRoot[1] + colTip[1]) * 0.5;
+    const mixB = (colRoot[2] + colTip[2]) * 0.5;
+    const v1L = pushVertex(b, p1.x - rightX * wBase * 0.55, p1.y, p1.z - rightZ * wBase * 0.55, nx, ny, nz, mixR, mixG, mixB, 0, 0.5, 0.45, 4);
+    const v1R = pushVertex(b, p1.x + rightX * wBase * 0.55, p1.y, p1.z + rightZ * wBase * 0.55, nx, ny, nz, mixR, mixG, mixB, 1, 0.5, 0.45, 4);
+
+    const vTip = pushVertex(b, p2.x, p2.y, p2.z, nx, ny, nz, colTip[0], colTip[1], colTip[2], 0.5, 1, 1.0, 4);
+
+    b.indices.push(v0L, v0R, v1R, v0L, v1R, v1L, v1L, v1R, vTip);
+    b.indices.push(v0L, v1R, v0R, v0L, v1L, v1R, v1L, vTip, v1R);
+  }
+
+  return finalizeBuilder(b);
+}
+
+/**
+ * ALGORITHM 5B: Coastal Fjord Reeds & Cattail Spikes
+ */
+export function generateFjordReed(seed: number): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+
+  const stalks = 5;
+  const stemCol0: [number, number, number] = [0.14, 0.28, 0.11];
+  const stemCol1: [number, number, number] = [0.30, 0.44, 0.16];
+  const spikeCol: [number, number, number] = [0.28, 0.15, 0.08];
+
+  for (let i = 0; i < stalks; i++) {
+    const yaw = (i / stalks) * Math.PI * 2 + rng() * 0.5;
+    const ox = Math.cos(yaw) * (0.012 + rng() * 0.025);
+    const oz = Math.sin(yaw) * (0.012 + rng() * 0.025);
+    const h = 0.22 + rng() * 0.14;
+    const lean = 0.025 + rng() * 0.03;
+
+    const p0 = new THREE.Vector3(ox, -0.03, oz);
+    const p1 = new THREE.Vector3(ox + Math.cos(yaw) * lean * 0.5, h * 0.55, oz + Math.sin(yaw) * lean * 0.5);
+    const p2 = new THREE.Vector3(ox + Math.cos(yaw) * lean, h, oz + Math.sin(yaw) * lean);
+
+    addTaperedTubeSegment(b, p0, p1, 0.006, 0.0045, 4, stemCol0, stemCol1, 0.0, 0.45);
+    addTaperedTubeSegment(b, p1, p2, 0.0045, 0.003, 4, stemCol1, stemCol1, 0.45, 0.95);
+
+    // Velvet cattail seed head on tallest stalks
+    if (i < 3) {
+      const s0 = p1.clone().lerp(p2, 0.62);
+      const s1 = p1.clone().lerp(p2, 0.90);
+      addTaperedTubeSegment(b, s0, s1, 0.011, 0.010, 5, spikeCol, spikeCol, 0.72, 0.92);
+    }
+  }
+
+  return finalizeBuilder(b);
+}

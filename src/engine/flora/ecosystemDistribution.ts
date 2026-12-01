@@ -1,0 +1,378 @@
+import * as THREE from 'three';
+import { mulberry32 } from '../../simulation/prng';
+import {
+  FloraSpeciesId,
+  generateFjordReed,
+  generateFloweringShrub,
+  generateLSystemConifer,
+  generateMeadowTuft,
+  generatePhyllotaxisFern,
+  generateSpaceColonizationTree,
+} from './floraGenerator';
+import { fbm2D, globeTerrainHeight, globeTerrainNormal } from './terrainHeight';
+
+export interface FloraBatch {
+  species: FloraSpeciesId;
+  mesh: THREE.InstancedMesh;
+}
+
+export interface FloraSystem {
+  batches: FloraBatch[];
+  totalInstances: number;
+  dispose: () => void;
+}
+
+interface CandidatePoint {
+  x: number;
+  z: number;
+  y: number;
+  slope: number;
+  moisture: number;
+}
+
+/**
+ * Bridson's O(N) Fast Poisson-Disc Sampling inside a circular snowglobe basin.
+ */
+function samplePoissonDisc(
+  radiusLimit: number,
+  minDist: number,
+  rng: () => number,
+  kAttempts = 22
+): { x: number; z: number }[] {
+  const cellSize = minDist / Math.SQRT2;
+  const gridDim = Math.ceil((radiusLimit * 2) / cellSize);
+  const grid = new Int32Array(gridDim * gridDim).fill(-1);
+  const points: { x: number; z: number }[] = [];
+  const active: number[] = [];
+
+  const toCell = (v: number) => Math.floor((v + radiusLimit) / cellSize);
+
+  const tryInsert = (x: number, z: number): boolean => {
+    if (x * x + z * z > radiusLimit * radiusLimit) return false;
+    const gx = toCell(x);
+    const gz = toCell(z);
+    if (gx < 0 || gz < 0 || gx >= gridDim || gz >= gridDim) return false;
+
+    const minSq = minDist * minDist;
+    for (let dz = -2; dz <= 2; dz++) {
+      const nz = gz + dz;
+      if (nz < 0 || nz >= gridDim) continue;
+      for (let dx = -2; dx <= 2; dx++) {
+        const nx = gx + dx;
+        if (nx < 0 || nx >= gridDim) continue;
+        const pIdx = grid[nz * gridDim + nx];
+        if (pIdx >= 0) {
+          const px = points[pIdx].x - x;
+          const pz = points[pIdx].z - z;
+          if (px * px + pz * pz < minSq) return false;
+        }
+      }
+    }
+
+    const idx = points.length;
+    points.push({ x, z });
+    active.push(idx);
+    grid[gz * gridDim + gx] = idx;
+    return true;
+  };
+
+  tryInsert((rng() - 0.5) * 1.4, (rng() - 0.5) * 1.4);
+
+  while (active.length > 0) {
+    const randActive = Math.floor(rng() * active.length);
+    const pt = points[active[randActive]];
+    let found = false;
+
+    for (let k = 0; k < kAttempts; k++) {
+      const ang = rng() * Math.PI * 2;
+      const dist = minDist * (1.0 + rng());
+      const cx = pt.x + Math.cos(ang) * dist;
+      const cz = pt.z + Math.sin(ang) * dist;
+      if (tryInsert(cx, cz)) {
+        found = true;
+        break;
+      }
+    }
+
+    if (!found) {
+      active.splice(randActive, 1);
+    }
+  }
+
+  return points;
+}
+
+function evaluateCandidate(x: number, z: number): CandidatePoint | null {
+  const r = Math.hypot(x, z);
+  if (r > 4.45) return null;
+  const y = globeTerrainHeight(x, z);
+  if (y < 0.004) return null;
+  const [, ny] = globeTerrainNormal(x, z);
+  const moisture = fbm2D(x * 0.55 + 9.4, z * 0.55 - 3.7);
+  return { x, z, y, slope: ny, moisture };
+}
+
+interface PlacementSpec {
+  species: FloraSpeciesId;
+  x: number;
+  y: number;
+  z: number;
+  scale: number;
+  rotY: number;
+  tiltX: number;
+  tiltZ: number;
+  tint: [number, number, number];
+  phase: number;
+  moisture: number;
+}
+
+/**
+ * Generates an ecologically zoned, multi-strata botanical ecosystem
+ * inside the Snowglobe using Bridson's Poisson-Disc Sampling.
+ */
+export function buildSnowglobeFloraSystem(
+  seed: number,
+  material: THREE.ShaderMaterial
+): FloraSystem {
+  const rng = mulberry32(seed ^ 0x6c8e9cf5);
+
+  const placements: Record<FloraSpeciesId, PlacementSpec[]> = {
+    birch: [],
+    oak: [],
+    spruce: [],
+    pine: [],
+    krummholz: [],
+    fern: [],
+    shrub: [],
+    reed: [],
+    grass: [],
+  };
+
+  // Stratum 1: Primary Canopy Trees (Birch, Oak, Spruce, Scots Pine)
+  const canopySamples = samplePoissonDisc(4.35, 0.52, rng);
+  for (const pt of canopySamples) {
+    const c = evaluateCandidate(pt.x, pt.z);
+    if (!c || c.slope < 0.64 || c.y < 0.04 || c.y > 0.92) continue;
+
+    let species: FloraSpeciesId;
+    let tint: [number, number, number];
+    let scale = 0.85 + rng() * 0.42;
+
+    if (c.y < 0.36) {
+      // Lower fjord valleys: deciduous oaks & birches + occasional riverside spruce
+      const roll = rng();
+      if (roll < 0.44) {
+        species = 'birch';
+        tint = [0.92 + rng() * 0.16, 0.95 + rng() * 0.12, 0.85 + rng() * 0.14];
+      } else if (roll < 0.80) {
+        species = 'oak';
+        tint = [0.88 + rng() * 0.18, 0.92 + rng() * 0.14, 0.84 + rng() * 0.12];
+        scale *= 1.05;
+      } else {
+        species = 'spruce';
+        tint = [0.88 + rng() * 0.14, 0.94 + rng() * 0.12, 0.90 + rng() * 0.12];
+      }
+    } else if (c.y < 0.68) {
+      // Mid-montane transition belt: spruce, Scots pine, and hardy birch
+      const roll = rng();
+      if (roll < 0.52) {
+        species = 'spruce';
+        tint = [0.86 + rng() * 0.16, 0.92 + rng() * 0.14, 0.88 + rng() * 0.14];
+      } else if (roll < 0.84) {
+        species = 'pine';
+        tint = [0.90 + rng() * 0.16, 0.94 + rng() * 0.12, 0.86 + rng() * 0.12];
+      } else {
+        species = 'birch';
+        tint = [0.98 + rng() * 0.12, 0.92 + rng() * 0.12, 0.78 + rng() * 0.12];
+        scale *= 0.82;
+      }
+    } else {
+      // Upper subalpine forest: resilient spruce & pine
+      species = rng() < 0.62 ? 'spruce' : 'pine';
+      tint = [0.84 + rng() * 0.14, 0.90 + rng() * 0.14, 0.90 + rng() * 0.14];
+      scale *= 0.78;
+    }
+
+    placements[species].push({
+      species,
+      x: c.x,
+      y: c.y,
+      z: c.z,
+      scale,
+      rotY: rng() * Math.PI * 2,
+      tiltX: (rng() - 0.5) * 0.08,
+      tiltZ: (rng() - 0.5) * 0.08,
+      tint,
+      phase: rng() * Math.PI * 2,
+      moisture: c.moisture,
+    });
+  }
+
+  // Stratum 2: High Timberline Krummholz & Alpine Flowering Shrubs
+  const shrubSamples = samplePoissonDisc(4.4, 0.34, rng);
+  for (const pt of shrubSamples) {
+    const c = evaluateCandidate(pt.x, pt.z);
+    if (!c || c.slope < 0.54 || c.y < 0.05 || c.y > 1.06) continue;
+
+    if (c.y >= 0.72) {
+      // Exposed timberline: wind-sculpted Krummholz dwarf pines
+      if (rng() > 0.65) continue;
+      placements.krummholz.push({
+        species: 'krummholz',
+        x: c.x,
+        y: c.y,
+        z: c.z,
+        scale: 0.75 + rng() * 0.45,
+        rotY: rng() * Math.PI * 2,
+        tiltX: (rng() - 0.5) * 0.15,
+        tiltZ: (rng() - 0.5) * 0.15,
+        tint: [0.86 + rng() * 0.16, 0.94 + rng() * 0.12, 0.90 + rng() * 0.14],
+        phase: rng() * Math.PI * 2,
+        moisture: c.moisture,
+      });
+    } else if (c.y >= 0.08 && c.y < 0.70) {
+      if (rng() > 0.58) continue;
+      placements.shrub.push({
+        species: 'shrub',
+        x: c.x,
+        y: c.y,
+        z: c.z,
+        scale: 0.85 + rng() * 0.48,
+        rotY: rng() * Math.PI * 2,
+        tiltX: (rng() - 0.5) * 0.12,
+        tiltZ: (rng() - 0.5) * 0.12,
+        tint: [0.92 + rng() * 0.16, 0.90 + rng() * 0.16, 0.92 + rng() * 0.16],
+        phase: rng() * Math.PI * 2,
+        moisture: c.moisture,
+      });
+    }
+  }
+
+  // Stratum 3: Spiral-Phyllotaxis Alpine Ferns & Fjord Shoreline Reeds
+  const understorySamples = samplePoissonDisc(4.45, 0.25, rng);
+  for (const pt of understorySamples) {
+    const c = evaluateCandidate(pt.x, pt.z);
+    if (!c || c.slope < 0.56) continue;
+
+    if (c.y >= 0.005 && c.y <= 0.115 && c.slope > 0.68) {
+      // Coastal fjord reed beds along waterline
+      placements.reed.push({
+        species: 'reed',
+        x: c.x,
+        y: c.y,
+        z: c.z,
+        scale: 0.82 + rng() * 0.52,
+        rotY: rng() * Math.PI * 2,
+        tiltX: (rng() - 0.5) * 0.1,
+        tiltZ: (rng() - 0.5) * 0.1,
+        tint: [0.90 + rng() * 0.16, 0.94 + rng() * 0.12, 0.84 + rng() * 0.14],
+        phase: rng() * Math.PI * 2,
+        moisture: c.moisture,
+      });
+    } else if (c.y > 0.05 && c.y <= 0.48 && (c.moisture > 0.36 || rng() < 0.55)) {
+      // Lush valley & forest-floor giant ferns
+      placements.fern.push({
+        species: 'fern',
+        x: c.x,
+        y: c.y,
+        z: c.z,
+        scale: 0.80 + rng() * 0.55,
+        rotY: rng() * Math.PI * 2,
+        tiltX: (rng() - 0.5) * 0.14,
+        tiltZ: (rng() - 0.5) * 0.14,
+        tint: [0.88 + rng() * 0.18, 0.94 + rng() * 0.14, 0.82 + rng() * 0.14],
+        phase: rng() * Math.PI * 2,
+        moisture: c.moisture,
+      });
+    }
+  }
+
+  // Stratum 4: Wind-swept Bezier Meadow Grass & Alpine Tussocks
+  const grassSamples = samplePoissonDisc(4.45, 0.18, rng);
+  for (const pt of grassSamples) {
+    const c = evaluateCandidate(pt.x, pt.z);
+    if (!c || c.slope < 0.60 || c.y < 0.015 || c.y > 0.72) continue;
+    if (rng() > 0.78) continue;
+    placements.grass.push({
+      species: 'grass',
+      x: c.x,
+      y: c.y,
+      z: c.z,
+      scale: 0.85 + rng() * 0.65,
+      rotY: rng() * Math.PI * 2,
+      tiltX: (rng() - 0.5) * 0.18,
+      tiltZ: (rng() - 0.5) * 0.18,
+      tint: [0.88 + rng() * 0.2, 0.92 + rng() * 0.16, 0.80 + rng() * 0.16],
+      phase: rng() * Math.PI * 2,
+      moisture: c.moisture,
+    });
+  }
+
+  const prototypeGeos: Record<FloraSpeciesId, THREE.BufferGeometry> = {
+    birch: generateSpaceColonizationTree('birch', seed + 11),
+    oak: generateSpaceColonizationTree('oak', seed + 29),
+    spruce: generateLSystemConifer('spruce', seed + 47),
+    pine: generateLSystemConifer('pine', seed + 71),
+    krummholz: generateLSystemConifer('krummholz', seed + 97),
+    fern: generatePhyllotaxisFern(seed + 131),
+    shrub: generateFloweringShrub(seed + 163),
+    reed: generateFjordReed(seed + 197),
+    grass: generateMeadowTuft(seed + 229),
+  };
+
+  const dummy = new THREE.Object3D();
+  const colorObj = new THREE.Color();
+  const batches: FloraBatch[] = [];
+  let totalInstances = 0;
+
+  (Object.keys(placements) as FloraSpeciesId[]).forEach((species) => {
+    const list = placements[species];
+    const geo = prototypeGeos[species];
+    if (list.length === 0) {
+      geo.dispose();
+      return;
+    }
+
+    const count = list.length;
+    totalInstances += count;
+
+    const instParams = new Float32Array(count * 4);
+    const mesh = new THREE.InstancedMesh(geo, material, count);
+    mesh.frustumCulled = false;
+
+    for (let i = 0; i < count; i++) {
+      const p = list[i];
+      dummy.position.set(p.x, p.y, p.z);
+      dummy.rotation.set(p.tiltX, p.rotY, p.tiltZ);
+      dummy.scale.setScalar(p.scale);
+      dummy.updateMatrix();
+      mesh.setMatrixAt(i, dummy.matrix);
+
+      colorObj.setRGB(p.tint[0], p.tint[1], p.tint[2]);
+      mesh.setColorAt(i, colorObj);
+
+      instParams[i * 4 + 0] = p.phase;
+      instParams[i * 4 + 1] = p.moisture;
+      instParams[i * 4 + 2] = p.y;
+      instParams[i * 4 + 3] = species === 'grass' || species === 'reed' ? 1.25 : 0.65;
+    }
+
+    geo.setAttribute('aInstanceParam', new THREE.InstancedBufferAttribute(instParams, 4));
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.computeBoundingSphere();
+
+    batches.push({ species, mesh });
+  });
+
+  return {
+    batches,
+    totalInstances,
+    dispose: () => {
+      for (const batch of batches) {
+        batch.mesh.geometry.dispose();
+        batch.mesh.dispose();
+      }
+    },
+  };
+}
