@@ -138,6 +138,14 @@ npm run build    # Production Vite bundle -> dist/
 npm run preview  # Preview production bundle locally
 ```
 
+### GitHub Pages Deployment
+
+This repository includes an automated GitHub Actions workflow (`.github/workflows/deploy-pages.yml`) that type-checks, builds with the detected Pages base path (`VITE_BASE_PATH`), and publishes `dist/` directly as an interactive GitHub Page on every push to `main` (or manual dispatch):
+
+1. Open your repository **Settings → Pages** on GitHub.
+2. Under **Build and deployment**, set **Source** to **GitHub Actions**.
+3. Push to `main` (or trigger **Deploy ATMOSPHERIC to GitHub Pages** from the **Actions** tab).
+
 ---
 
 ## Controls & Shortcuts
