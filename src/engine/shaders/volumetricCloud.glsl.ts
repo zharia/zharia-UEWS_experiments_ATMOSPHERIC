@@ -135,7 +135,7 @@ float sampleCloudDensity(vec3 p, float baseY, float thickY, float hFrac, bool sa
   shearedPos.xz -= uShearVector * (hFrac * hFrac) * ((uWorldFraming == 0) ? 0.85 : 2.4);
 
   float anvilSpread = (uMorphology == 1) ? smoothstep(0.66, 0.92, hFrac) * uAnvilFactor : 0.0;
-  vec3 advect = uWindVector * uTime * ((uWorldFraming == 0) ? 8.0 : 28.0);
+  vec3 advect = uWindVector * uTime * ((uWorldFraming == 0) ? ${CLOUD_ADVECTION_FRAMING_SCALE.snowglobe.toFixed(1)} : ${CLOUD_ADVECTION_FRAMING_SCALE.open.toFixed(1)});
   vec3 wp = shearedPos - advect;
 
   float weatherScale = (uWorldFraming == 0) ? 0.135 : 0.022;
