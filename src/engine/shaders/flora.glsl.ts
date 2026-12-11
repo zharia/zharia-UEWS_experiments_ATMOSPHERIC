@@ -14,6 +14,7 @@ uniform float uTurbulence;
 out vec3 vWorldPos;
 out vec3 vWorldNormal;
 out vec3 vVertColor;
+out vec2 vUv;
 out float vMatKind;
 out float vWindWeight;
 out vec4 vInstParam;
@@ -47,6 +48,7 @@ void main() {
   vWorldPos = localWorld.xyz;
   vWorldNormal = worldN;
   vVertColor = color * instanceColor;
+  vUv = uv;
   vMatKind = aMatKind;
   vWindWeight = aWindWeight;
   vInstParam = aInstanceParam;
@@ -61,6 +63,7 @@ precision highp float;
 in vec3 vWorldPos;
 in vec3 vWorldNormal;
 in vec3 vVertColor;
+in vec2 vUv;
 in float vMatKind;
 in float vWindWeight;
 in vec4 vInstParam;
@@ -179,6 +182,71 @@ vec3 floraBumpNormal(vec3 p, vec3 geometricNormal, float matKind) {
   return normalize(abs(det) * n - heightScale * gradient);
 }
 
+// Chromatographic pigment fields are evaluated in each botanical organ's
+// UV domain, not painted across the globe in world coordinates. UV.y follows
+// leaf base-to-tip or bark segment length; UV.x follows the lamina/circumference.
+// A small world-space organ phase prevents every leaf on a specimen repeating
+// the same chromatogram while preserving continuity within each organ.
+vec3 floraChromatography(vec2 uv, vec3 worldPos, float seed, float matKind) {
+  float organPhase = floraNoise3(floor(worldPos * 3.7) + vec3(seed * 0.37));
+  vec2 warp = vec2(
+    floraNoise3(vec3(uv * vec2(3.1, 5.4), seed + organPhase * 7.0)),
+    floraNoise3(vec3(uv * vec2(4.7, 2.8), seed * 1.7 + organPhase * 11.0))
+  ) - 0.5;
+  vec2 q = uv + warp * 0.16;
+
+  // Broad chromatographic fronts and narrower pigment pools overlap rather
+  // than forming a single binary mask. The fields are stable per specimen.
+  float fieldA = floraNoise3(vec3(q * vec2(4.2, 6.8), seed + organPhase * 13.0));
+  float fieldB = floraNoise3(vec3(q * vec2(7.5, 3.6) + 4.1, seed * 1.31 + 2.7));
+  float fieldC = floraNoise3(vec3(q * vec2(11.0, 8.5) - 2.3, seed * 0.73 + 8.4));
+  float veins = 1.0 - smoothstep(0.035, 0.12, abs(q.x - 0.5) * (0.65 + q.y * 0.9));
+  float tipAccumulation = smoothstep(0.42, 0.98, q.y);
+  float edgeAccumulation = smoothstep(0.18, 0.48, abs(q.x - 0.5));
+
+  if (matKind < 0.5) {
+    // Bark: longitudinal tannin/resin streaks, pale lichen-like patches and
+    // darker fissure pools aligned with the tube's length axis.
+    float streak = floraNoise3(vec3(q.x * 18.0, q.y * 3.2, seed + organPhase * 5.0));
+    float lichen = smoothstep(0.60, 0.79, fieldB) * (1.0 - smoothstep(0.84, 1.0, fieldC));
+    float tannin = smoothstep(0.52, 0.78, streak);
+    return vec3(0.82 + lichen * 0.28 - tannin * 0.34,
+                0.88 + lichen * 0.22 - tannin * 0.25,
+                0.91 + lichen * 0.16 - tannin * 0.18);
+  }
+
+  if (matKind < 1.5) {
+    // Deciduous lamina: chlorophyll pools, carotenoid migration to tips/edges,
+    // and anthocyanin accumulation in stressed or senescent patches.
+    float chlorophyll = smoothstep(0.30, 0.72, fieldA) * (0.78 + veins * 0.22);
+    float carotenoid = smoothstep(0.39, 0.73, fieldB) * (0.55 + tipAccumulation * 0.45);
+    float anthocyanin = smoothstep(0.57, 0.82, fieldC)
+      * (0.38 + edgeAccumulation * 0.62);
+    return vec3(0.70 + chlorophyll * 0.38 + carotenoid * 0.28 + anthocyanin * 0.32,
+                0.76 + chlorophyll * 0.40 + carotenoid * 0.18 - anthocyanin * 0.16,
+                0.62 + chlorophyll * 0.20 - carotenoid * 0.12 + anthocyanin * 0.48);
+  }
+
+  if (matKind < 2.5) {
+    // Conifer scales/needles: concentrated chlorophyll bands with amber
+    // resinous tips and cool blue-green wax bloom.
+    float chlorophyll = smoothstep(0.28, 0.70, fieldA);
+    float resin = smoothstep(0.60, 0.84, fieldC) * (0.45 + tipAccumulation * 0.55);
+    float wax = smoothstep(0.35, 0.68, fieldB);
+    return vec3(0.66 + chlorophyll * 0.24 + resin * 0.35 + wax * 0.05,
+                0.76 + chlorophyll * 0.28 + resin * 0.16 + wax * 0.16,
+                0.78 + chlorophyll * 0.24 - resin * 0.12 + wax * 0.30);
+  }
+
+  // Flowers and understory: anthocyanin-rich pools with carotenoid centres.
+  float anthocyanin = smoothstep(0.30, 0.72, fieldA);
+  float carotenoid = smoothstep(0.54, 0.82, fieldB);
+  float chlorophyll = smoothstep(0.46, 0.75, fieldC);
+  return vec3(0.78 + anthocyanin * 0.34 + carotenoid * 0.28,
+              0.70 + anthocyanin * 0.08 + carotenoid * 0.25 + chlorophyll * 0.12,
+              0.78 + anthocyanin * 0.36 - carotenoid * 0.10);
+}
+
 void main() {
   // Stable visible botanical baseline: preserve per-species vertex and
   // instance colours, with restrained hemisphere/sun shaping. The previous
@@ -253,6 +321,11 @@ void main() {
   float materialGrain = vMatKind < 0.5
     ? (barkGrain - 0.5) * 0.22
     : pigment * (vMatKind > 2.5 ? 0.62 : 1.0);
+  vec3 chromatogram = floraChromatography(vUv, vWorldPos, plantSeed, vMatKind);
+  // Blend pigment separation into the generated species colours; this is
+  // organ-local diffusion, while the earlier climate tint remains regional.
+  float chromatogramStrength = vMatKind < 0.5 ? 0.72 : 0.88;
+  albedo *= mix(vec3(1.0), chromatogram, chromatogramStrength);
 
   // Moisture is spatially varying per plant and affects both pigment and
   // reflectance; wet plants darken and gain a restrained waxy sheen.
