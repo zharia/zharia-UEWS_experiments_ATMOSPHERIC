@@ -297,7 +297,7 @@ export function buildSnowglobeFloraSystem(
     // Stratum 2: High Timberline Krummholz & Alpine Flowering Shrubs
     const shrubSamples = samplePoissonDisc(4.4, 0.34, rng);
     for (const pt of shrubSamples) {
-      const c = evaluateCandidate(pt.x, pt.z);
+      const c = evaluateCandidate(terrainField, pt.x, pt.z);
       if (!c || c.slope < 0.54 || c.y < 0.05 || c.y > 1.06) continue;
   
       if (c.y >= 0.72) {
@@ -337,7 +337,7 @@ export function buildSnowglobeFloraSystem(
     // Stratum 3: Spiral-Phyllotaxis Alpine Ferns & Fjord Shoreline Reeds
     const understorySamples = samplePoissonDisc(4.45, 0.25, rng);
     for (const pt of understorySamples) {
-      const c = evaluateCandidate(pt.x, pt.z);
+      const c = evaluateCandidate(terrainField, pt.x, pt.z);
       if (!c || c.slope < 0.56) continue;
   
       if (c.y >= 0.005 && c.y <= 0.115 && c.slope > 0.68) {
@@ -376,7 +376,7 @@ export function buildSnowglobeFloraSystem(
     // Stratum 4: Wind-swept Bezier Meadow Grass & Alpine Tussocks
     const grassSamples = samplePoissonDisc(4.45, 0.18, rng);
     for (const pt of grassSamples) {
-      const c = evaluateCandidate(pt.x, pt.z);
+      const c = evaluateCandidate(terrainField, pt.x, pt.z);
       if (!c || c.slope < 0.60 || c.y < 0.015 || c.y > 0.72) continue;
       if (rng() > 0.78) continue;
       placements.grass.push({
@@ -398,7 +398,7 @@ export function buildSnowglobeFloraSystem(
     // Dense moss favours humid lower slopes and shaded forest-floor elevations.
     const mossSamples = samplePoissonDisc(4.45, 0.125, rng);
     for (const pt of mossSamples) {
-      const c = evaluateCandidate(pt.x, pt.z);
+      const c = evaluateCandidate(terrainField, pt.x, pt.z);
       if (!c || c.y < 0.012 || c.y > 0.88 || c.slope < 0.43 || c.moisture < 0.34) continue;
       if (rng() > 0.66) continue;
       const normal = generatedTerrainNormal(terrainField, c.x, c.z);
@@ -417,10 +417,10 @@ export function buildSnowglobeFloraSystem(
     // upper slopes where vascular plants thin out.
     const lichenSamples = samplePoissonDisc(4.45, 0.205, rng);
     for (const pt of lichenSamples) {
-      const c = evaluateCandidate(pt.x, pt.z);
+      const c = evaluateCandidate(terrainField, pt.x, pt.z);
       if (!c || c.y < 0.10 || c.y > 1.12 || c.slope < 0.50) continue;
       if (rng() > (c.moisture < 0.55 ? 0.62 : 0.24)) continue;
-      const normal = globeTerrainNormal(c.x, c.z);
+      const normal = generatedTerrainNormal(terrainField, c.x, c.z);
       placements.lichen.push({
         species: 'lichen', x: c.x, y: c.y, z: c.z,
         scale: 0.62 + rng() * 0.82,
@@ -436,10 +436,10 @@ export function buildSnowglobeFloraSystem(
     // than miniature copies of the tall flowering shrubs.
     const rosetteSamples = samplePoissonDisc(4.35, 0.29, rng);
     for (const pt of rosetteSamples) {
-      const c = evaluateCandidate(pt.x, pt.z);
+      const c = evaluateCandidate(terrainField, pt.x, pt.z);
       if (!c || c.y < 0.34 || c.y > 1.02 || c.slope < 0.56 || c.slope > 0.94) continue;
       if (rng() > 0.22) continue;
-      const normal = globeTerrainNormal(c.x, c.z);
+      const normal = generatedTerrainNormal(terrainField, c.x, c.z);
       placements.alpine_rosette.push({
         species: 'alpine_rosette', x: c.x, y: c.y, z: c.z,
         scale: 0.72 + rng() * 0.55,
@@ -457,7 +457,7 @@ export function buildSnowglobeFloraSystem(
     // gate establishment; species are not scattered uniformly.
     const canopySamples = samplePoissonDisc(4.25, 0.92, rng);
     for (const pt of canopySamples) {
-      const c = evaluateCandidate(pt.x, pt.z);
+      const c = evaluateCandidate(terrainField, pt.x, pt.z);
       if (!c || c.slope < 0.46 || c.y < 0.035 || c.y > 0.88 || c.moisture < 0.38) continue;
       const roll = rng();
       const species: FloraSpeciesId = roll < 0.58 ? 'ficus' : 'palm';
@@ -473,7 +473,7 @@ export function buildSnowglobeFloraSystem(
 
     const understorySamples = samplePoissonDisc(4.35, 0.245, rng);
     for (const pt of understorySamples) {
-      const c = evaluateCandidate(pt.x, pt.z);
+      const c = evaluateCandidate(terrainField, pt.x, pt.z);
       if (!c || c.slope < 0.42 || c.y < 0.018 || c.y > 0.78 || c.moisture < 0.40) continue;
       const roll = rng();
       let species: FloraSpeciesId;
@@ -485,7 +485,7 @@ export function buildSnowglobeFloraSystem(
         : species === 'alocasia' ? 0.25
         : species === 'croton' ? 0.30 : 0.34;
       if (rng() > probability) continue;
-      const normal = globeTerrainNormal(c.x, c.z);
+      const normal = generatedTerrainNormal(terrainField, c.x, c.z);
       placements[species].push({
         species, x: c.x, y: c.y, z: c.z,
         scale: species === 'tropical_fern' ? 0.78 + rng() * 0.28 : 0.84 + rng() * 0.28,
@@ -552,7 +552,7 @@ export function buildSnowglobeFloraSystem(
         const p = variantPlacements[i];
         dummy.position.set(p.x, p.y, p.z);
         if (species === 'moss' || species === 'lichen' || species === 'alpine_rosette' || species === 'monstera' || species === 'alocasia' || species === 'tropical_fern') {
-          const surface = globeTerrainNormal(p.x, p.z);
+          const surface = generatedTerrainNormal(terrainField, p.x, p.z);
           dummy.quaternion.setFromUnitVectors(
             new THREE.Vector3(0, 1, 0),
             new THREE.Vector3(surface[0], surface[1], surface[2])
