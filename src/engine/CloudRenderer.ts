@@ -21,6 +21,7 @@ import {
   COMPOSITE_VERTEX,
 } from './shaders/composite.glsl';
 import { FLORA_FRAGMENT_GLSL3, FLORA_VERTEX_GLSL3 } from './shaders/flora.glsl';
+import { POST_PROCESS_FRAGMENT, POST_PROCESS_VERTEX } from './shaders/postProcess.glsl';
 import {
   TEMPORAL_REPROJECT_FRAGMENT,
   TEMPORAL_REPROJECT_VERTEX,
@@ -50,6 +51,7 @@ const _viewProj = new THREE.Matrix4();
 const _sunColorVec = new THREE.Vector3();
 const _zenithVec = new THREE.Vector3();
 const _horizonVec = new THREE.Vector3();
+const _sunViewVec = new THREE.Vector3();
 
 export interface RendererCallbacks {
   onDiagnostics?: (diag: PerformanceDiagnostics, derived: DerivedAtmosphere, simTime: number) => void;
@@ -72,11 +74,13 @@ export class CloudRenderer {
   private cloudTarget: THREE.WebGLRenderTarget;
   private historyTargets: [THREE.WebGLRenderTarget, THREE.WebGLRenderTarget];
   private floraTarget: THREE.WebGLRenderTarget;
+  private postTarget: THREE.WebGLRenderTarget;
   private historyIndex = 0;
 
   private readonly cloudMat: THREE.ShaderMaterial;
   private readonly temporalMat: THREE.ShaderMaterial;
   private readonly compositeMat: THREE.ShaderMaterial;
+  private readonly postMat: THREE.ShaderMaterial;
   private readonly floraMat: THREE.ShaderMaterial;
   private readonly floraScene: THREE.Scene;
   private readonly terrainDepthMaterial: THREE.MeshBasicMaterial;
@@ -237,6 +241,16 @@ export class CloudRenderer {
       depthBuffer: true,
       stencilBuffer: false,
       depthTexture: floraDepthTex,
+    });
+    // Full-resolution colour target separates scene composition from the
+    // configurable stylization stage. The flora pass supplies scene depth.
+    this.postTarget = new THREE.WebGLRenderTarget(width, height, {
+      type: this.rtType,
+      format: THREE.RGBAFormat,
+      minFilter: THREE.LinearFilter,
+      magFilter: THREE.LinearFilter,
+      depthBuffer: false,
+      stencilBuffer: false,
     });
 
     // Procedural 3D Botanical Flora Scene.
@@ -429,6 +443,32 @@ export class CloudRenderer {
         uLightningPos: { value: new THREE.Vector3(0, 3, -10) },
         uLightningColor: { value: new THREE.Vector3(0.75, 0.85, 1.0) },
         uLightningBoltSeed: { value: 1.0 },
+      },
+    });
+
+    this.postMat = new THREE.ShaderMaterial({
+      glslVersion: THREE.GLSL3,
+      vertexShader: POST_PROCESS_VERTEX,
+      fragmentShader: POST_PROCESS_FRAGMENT,
+      depthTest: false,
+      depthWrite: false,
+      uniforms: {
+        uColorTex: { value: this.postTarget.texture },
+        uDepthTex: { value: this.floraTarget.depthTexture },
+        uResolution: { value: new THREE.Vector2(width, height) },
+        uInvProjection: { value: this.camera.projectionMatrixInverse.clone() },
+        uSunDirView: { value: new THREE.Vector3(0, 1, 0) },
+        uNear: { value: this.camera.near },
+        uFar: { value: this.camera.far },
+        uEnabled: { value: 1.0 },
+        uCelEnabled: { value: 1.0 },
+        uEdgeEnabled: { value: 1.0 },
+        uAoEnabled: { value: 1.0 },
+        uBloomEnabled: { value: 0.0 },
+        uCelStrength: { value: 0.42 },
+        uEdgeStrength: { value: 0.38 },
+        uAoStrength: { value: 0.52 },
+        uBloomStrength: { value: 0.28 },
       },
     });
 
@@ -683,6 +723,8 @@ export class CloudRenderer {
       this.floraWidth = w;
       this.floraHeight = h;
       this.floraTarget.setSize(w, h);
+      this.postTarget.setSize(w, h);
+      this.postMat.uniforms.uResolution.value.set(w, h);
     }
   }
 
@@ -975,6 +1017,29 @@ export class CloudRenderer {
     fu.uLightningBoltSeed.value = derived.lightning.boltSeed;
 
     this.quadMesh.material = this.compositeMat;
+    this.renderer.setRenderTarget(this.postTarget);
+    this.renderer.render(this.quadScene, this.orthoCam);
+
+    // 4. Material-aware illustrated finish. Depth comes from the terrain +
+    // flora depth prepass; effects are independently switchable and bypassed
+    // by the master toggle for a true neutral comparison.
+    const pu = this.postMat.uniforms;
+    pu.uColorTex.value = this.postTarget.texture;
+    pu.uDepthTex.value = this.floraTarget.depthTexture;
+    pu.uResolution.value.set(width, height);
+    pu.uInvProjection.value.copy(this.camera.projectionMatrixInverse);
+    _sunViewVec.set(derived.sunDirection[0], derived.sunDirection[1], derived.sunDirection[2])
+      .transformDirection(this.camera.matrixWorldInverse);
+    pu.uSunDirView.value.copy(_sunViewVec);
+    pu.uNear.value = this.camera.near;
+    pu.uFar.value = this.camera.far;
+    pu.uEnabled.value = this.config.rendering.postProcessing ? 1.0 : 0.0;
+    pu.uCelEnabled.value = this.config.rendering.celShading === false ? 0.0 : 1.0;
+    pu.uEdgeEnabled.value = this.config.rendering.edgeDefinition === false ? 0.0 : 1.0;
+    pu.uAoEnabled.value = this.config.rendering.ambientOcclusion === false ? 0.0 : 1.0;
+    pu.uBloomEnabled.value = this.config.rendering.bloom ? 1.0 : 0.0;
+
+    this.quadMesh.material = this.postMat;
     this.renderer.setRenderTarget(null);
     this.renderer.render(this.quadScene, this.orthoCam);
 
@@ -1195,6 +1260,8 @@ export class CloudRenderer {
     this.terrainDepthMaterial.dispose();
     this.floraTarget.depthTexture?.dispose();
     this.floraTarget.dispose();
+    this.postTarget.dispose();
+    this.postMat.dispose();
     this.cloudTarget.dispose();
     this.historyTargets[0].dispose();
     this.historyTargets[1].dispose();
