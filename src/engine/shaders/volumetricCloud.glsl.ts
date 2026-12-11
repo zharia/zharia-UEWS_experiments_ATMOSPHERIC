@@ -1,4 +1,5 @@
 import { COMMON_ATMOS_GLSL3, FULLSCREEN_VERTEX_GLSL3 } from './common.glsl';
+import { CLOUD_ADVECTION_FRAMING_SCALE } from '../../simulation/windField';
 
 export const VOLUMETRIC_CLOUD_VERTEX = /* glsl */ `
 precision highp float;
@@ -113,7 +114,7 @@ float getHeightProfile(float hFrac) {
 
 vec3 sampleWeather(vec3 p) {
   float scale = (uWorldFraming == 0) ? 0.135 : 0.022;
-  vec2 adv = uWindVector.xz * uTime * ((uWorldFraming == 0) ? 8.0 : 28.0);
+  vec2 adv = uWindVector.xz * uTime * ((uWorldFraming == 0) ? ${CLOUD_ADVECTION_FRAMING_SCALE.snowglobe.toFixed(1)} : ${CLOUD_ADVECTION_FRAMING_SCALE.open.toFixed(1)});
   vec2 uv = (p.xz - adv) * scale;
   return texture(uWeatherMap, uv).rgb;
 }
