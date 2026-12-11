@@ -65,8 +65,6 @@ function buildSnowglobeTreeSilhouettes(): THREE.Group {
   const trunkMat = new THREE.MeshBasicMaterial({ color: 0x493a2b });
   const coniferMat = new THREE.MeshBasicMaterial({ color: 0x17452f });
   const broadleafMat = new THREE.MeshBasicMaterial({ color: 0x477b43 });
-  coniferMat.flatShading = true;
-  broadleafMat.flatShading = true;
   const trunks: THREE.Matrix4[] = [];
   const conifers: THREE.Matrix4[] = [];
   const broadleaves: THREE.Matrix4[] = [];
