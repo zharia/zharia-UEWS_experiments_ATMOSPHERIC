@@ -478,7 +478,7 @@ function collapsePatterns(
 
     let failed = false;
     if (preferred) {
-      const anchorRate = Math.min(0.72, 0.30 + attempt * 0.009);
+      const anchorRate = attempt === 47 ? 1 : Math.min(0.72, 0.30 + attempt * 0.009);
       const anchors: number[] = [];
       for (let cell = 0; cell < count; cell++) {
         if (random() < anchorRate) {
