@@ -188,39 +188,80 @@ void main() {
   vec3 geometricNormal = normalize(vWorldNormal);
   vec3 n = floraBumpNormal(vWorldPos, geometricNormal, vMatKind);
 
-  // Two-scale pigment variation: broad chromatic drift plus fine surface
-  // grain. Sampling in world space keeps the pattern continuous across
-  // branch segments and independent of instance UV seams.
-  float broadPigment = floraFilteredNoise3(vWorldPos * 5.5);
-  float finePigment = floraFilteredNoise3(vWorldPos * 24.0);
-  float microPigment = floraFilteredNoise3(vWorldPos * 58.0);
-  float pigment = (broadPigment - 0.5) * 0.22
-    + (finePigment - 0.5) * 0.075
-    + (microPigment - 0.5) * 0.025;
+  // Planetary climate field: the basin's north/south axis supplies a
+  // continuous latitudinal gradient, while local elevation and moisture
+  // modulate it. Broad low-frequency variation prevents hard biome bands.
+  float latitude = clamp(abs(vWorldPos.z) / 4.45, 0.0, 1.0);
+  float latitudeCold = smoothstep(0.10, 0.96, latitude);
+  float elevationCold = smoothstep(0.24, 0.94, clamp(vInstParam.z, 0.0, 1.1));
+  float regionalDrift = floraFilteredNoise3(vec3(
+    vWorldPos.x * 0.72 + 13.7,
+    vInstParam.z * 1.15,
+    vWorldPos.z * 0.72 - 8.2
+  ));
+  float coldness = clamp(
+    latitudeCold * 0.48 + elevationCold * 0.38
+    + (regionalDrift - 0.5) * 0.28,
+    0.0, 1.0
+  );
 
-  // Material-kind chromatography: bark, deciduous foliage, conifer needles,
-  // and flowers receive distinct pigment responses rather than one generic
-  // green multiplier.
+  // Each plant carries a stable phase seed. It shifts its own pigment
+  // structures and palette response, so neighbouring specimens do not share
+  // a repeated world-space colour stamp.
+  float plantSeed = vInstParam.x;
+  float plantVariation = sin(plantSeed * 1.731 + 0.7);
+  float plantBrightness = 0.91 + 0.12 * (plantVariation * 0.5 + 0.5);
+  vec3 plantChroma = vec3(
+    0.96 + 0.075 * sin(plantSeed + 0.4),
+    0.97 + 0.065 * sin(plantSeed * 1.37 + 2.1),
+    0.95 + 0.085 * sin(plantSeed * 1.91 + 4.2)
+  );
+
   vec3 barkWarm = vec3(1.08, 0.91, 0.76);
-  vec3 leafChroma = vec3(0.88, 1.08, 0.72);
-  vec3 needleChroma = vec3(0.78, 1.02, 0.91);
+  vec3 barkCold = vec3(0.91, 0.96, 1.04);
+  vec3 leafTemperate = vec3(0.88, 1.08, 0.72);
+  vec3 leafCold = vec3(1.10, 0.91, 0.66);
+  vec3 needleTemperate = vec3(0.78, 1.02, 0.91);
+  vec3 needleCold = vec3(0.72, 0.91, 1.12);
   vec3 flowerChroma = vec3(1.12, 0.94, 1.08);
-  vec3 materialChroma = vMatKind < 0.5 ? barkWarm
-    : vMatKind < 1.5 ? leafChroma
-    : vMatKind < 2.5 ? needleChroma : flowerChroma;
+  vec3 materialChroma = vMatKind < 0.5
+    ? mix(barkWarm, barkCold, coldness * 0.72)
+    : vMatKind < 1.5
+      ? mix(leafTemperate, leafCold, coldness * 0.82)
+      : vMatKind < 2.5
+        ? mix(needleTemperate, needleCold, coldness * 0.88)
+        : flowerChroma;
+
+  // Multi-scale, phase-shifted pigment: large mottled patches, mid-scale
+  // species texture, then fine cuticular grain. Bark retains longitudinal
+  // grain; foliage gets clustered pigment rather than uniform green noise.
+  vec3 phaseOffset = vec3(plantSeed * 2.17, plantSeed * 0.73, -plantSeed * 1.61);
+  float broadPigment = floraFilteredNoise3(vWorldPos * 3.8 + phaseOffset);
+  float finePigment = floraFilteredNoise3(vWorldPos * 18.0 + phaseOffset * 1.9);
+  float microPigment = floraFilteredNoise3(vWorldPos * 48.0 + phaseOffset * 3.1);
+  float clusterPigment = floraFilteredNoise3(vWorldPos * 2.25 + phaseOffset * 0.6);
+  float pigment = (broadPigment - 0.5) * 0.34
+    + (finePigment - 0.5) * 0.13
+    + (microPigment - 0.5) * 0.045
+    + (clusterPigment - 0.5) * (vMatKind > 0.5 && vMatKind < 2.5 ? 0.18 : 0.07);
+
   float barkGrain = floraFilteredNoise3(vec3(
-    vWorldPos.x * 48.0, vWorldPos.y * 7.0, vWorldPos.z * 48.0
+    vWorldPos.x * 48.0 + plantSeed,
+    vWorldPos.y * 7.0,
+    vWorldPos.z * 48.0 - plantSeed
   ));
   float materialGrain = vMatKind < 0.5
-    ? (barkGrain - 0.5) * 0.16
-    : pigment * (vMatKind > 2.5 ? 0.45 : 1.0);
-  // Humidity is expressed as percent (0..100) by the simulation; rain is
-  // already normalized (0..1). Convert both to normalized physical inputs.
+    ? (barkGrain - 0.5) * 0.22
+    : pigment * (vMatKind > 2.5 ? 0.62 : 1.0);
+
+  // Moisture is spatially varying per plant and affects both pigment and
+  // reflectance; wet plants darken and gain a restrained waxy sheen.
   float humidity01 = clamp(uHumidity * 0.01, 0.0, 1.0);
   float wetness = clamp(vInstParam.y, 0.0, 1.0);
-  float moistureDarkening = 1.0 - wetness * (clamp(uRainIntensity, 0.0, 1.0) * 0.12 + humidity01 * 0.035);
-  albedo *= materialChroma * (1.0 + materialGrain) * moistureDarkening;
-
+  float moistureDarkening = 1.0 - wetness
+    * (clamp(uRainIntensity, 0.0, 1.0) * 0.16 + humidity01 * 0.055);
+  albedo *= materialChroma * plantChroma
+    * plantBrightness * (1.0 + materialGrain) * moistureDarkening;
   // Subtle directional sheen: stronger on waxy needles and wet leaves,
   // restrained on rough bark.
   vec3 keyDir = normalize(vec3(-0.35, 0.82, 0.44));
