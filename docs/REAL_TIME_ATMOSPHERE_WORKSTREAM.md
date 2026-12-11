@@ -1,6 +1,6 @@
 # Real-Time Atmospheric Systems Workstream
 
-**Status:** planned  
+**Status:** in progress (M0 source audit complete; runtime baseline pending)  
 **Priority:** high  
 **Scope:** incremental improvements to the live ATMOSPHERIC experience  
 **Product constraint:** remain a procedural, interactive real-time visual system; do not evolve into a numerical weather prediction (NWP), climate, or cloud-microphysics simulator.  
@@ -20,6 +20,10 @@ The objective is **perceptual gain per unit of runtime and engineering cost**. T
 - No requirement that Artistic Mode obey physical constraints.
 - No increase in ray-march sample counts as the default remedy for visual shortcomings.
 - No geospatial Earth, climate, or operational weather-data integration in this workstream.
+
+## M0 audit record
+
+The source-level audit is recorded in [M0 Runtime and State Audit](./M0_RUNTIME_AND_STATE_AUDIT.md). It identifies the current state contracts, renderer instrumentation, procedural motion semantics, and documentation claims that must be corrected. This does **not** close M0: reproducible browser captures and target-hardware performance measurements remain outstanding. Current diagnostics expose FPS/frame cadence, not GPU frame time or memory use.
 
 ## 2. Engineering principles
 
@@ -54,7 +58,7 @@ Milestones are sequential where dependencies require it, but implementation may 
 **Purpose:** establish a trustworthy comparison point before algorithmic changes.
 
 #### Sprint 0.1 — Runtime baseline
-- [ ] Capture baseline CPU frame time, GPU frame time where measurable, FPS, dynamic render scale, memory and render-target formats.
+- [ ] Capture baseline CPU/frame cadence, GPU frame time where measurable, FPS, dynamic render scale, memory where measurable and render-target formats. Current diagnostics do not expose GPU time or memory; do not infer them from FPS.
 - [ ] Record representative scenes: clear sky, cumulus, cumulonimbus, stratus/mist, precipitation, snowglobe and open-sky framing.
 - [ ] Fix camera, seed, preset, viewport size and quality profile for repeatable comparisons.
 - [ ] Identify the target hardware/browser profile and define a performance budget; use current performance as the baseline rather than inventing a universal target.
@@ -63,9 +67,9 @@ Milestones are sequential where dependencies require it, but implementation may 
 **Acceptance:** repeatable baseline procedure and results are documented; performance instrumentation does not materially perturb the frame loop.
 
 #### Sprint 0.2 — State and units audit
-- [ ] Trace atmospheric inputs from UI/types through `AtmosphericModel` into renderer uniforms.
-- [ ] Document units, coordinate spaces, ranges, defaults and ownership for temperature, humidity, pressure, wind, shear, cloud base/height, precipitation and solar time.
-- [ ] Identify duplicated, ambiguous or implicitly converted values.
+- [x] Trace atmospheric inputs from UI/types through `AtmosphericModel` into renderer uniforms (source audit recorded; runtime confirmation remains part of acceptance).
+- [x] Document declared units, coordinate spaces, ranges and ownership for temperature, humidity, pressure, wind, shear, cloud base/height, precipitation and solar time (see M0 audit; ambiguous runtime conversions remain implementation work).
+- [x] Identify duplicated, ambiguous or implicitly converted values (see M0 audit).
 - [ ] Define the distinction between user controls, derived meteorological helper values and visual output parameters.
 - [ ] Confirm pause/resume, snapshot import/export and deterministic seed behaviour.
 
