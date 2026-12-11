@@ -384,6 +384,38 @@ function integrateSlopes(codes: Int16Array, size: number, spacing: number): Floa
 }
 
 /**
+ * Resamples and normalises the WFC heightfields without changing their topology.
+ */
+function resampleHeightfield(source: Float32Array, sourceSize: number, targetSize: number): Float32Array {
+  const output = new Float32Array(targetSize * targetSize);
+  for (let y = 0; y < targetSize; y++) {
+    const gz = (y / (targetSize - 1)) * (sourceSize - 1);
+    const y0 = Math.floor(gz), y1 = Math.min(sourceSize - 1, y0 + 1);
+    const tz = gz - y0;
+    for (let x = 0; x < targetSize; x++) {
+      const gx = (x / (targetSize - 1)) * (sourceSize - 1);
+      const x0 = Math.floor(gx), x1 = Math.min(sourceSize - 1, x0 + 1);
+      const tx = gx - x0;
+      const a = source[y0 * sourceSize + x0] * (1 - tx) + source[y0 * sourceSize + x1] * tx;
+      const b = source[y1 * sourceSize + x0] * (1 - tx) + source[y1 * sourceSize + x1] * tx;
+      output[y * targetSize + x] = a * (1 - tz) + b * tz;
+    }
+  }
+  return output;
+}
+
+function normaliseHeightfield(values: Float32Array): Float32Array {
+  let minimum = Infinity, maximum = -Infinity;
+  for (const value of values) { minimum = Math.min(minimum, value); maximum = Math.max(maximum, value); }
+  const range = Math.max(1e-6, maximum - minimum);
+  const output = new Float32Array(values.length);
+  for (let i = 0; i < values.length; i++) {
+    output[i] = 0.025 + (values[i] - minimum) / range * 0.954;
+  }
+  return output;
+}
+
+/**
  * Synthesizes a deterministic heightfield using overlapping slope-pattern WFC.
  * Output is normalized to [0.025, 0.98] and is intended for bilinear upsampling.
  */
@@ -396,8 +428,22 @@ export function synthesizeTerrainWfc(
     throw new RangeError('Terrain WFC size must be an integer from 5 to 65');
   }
   const patterns = buildPatternLibrary(biome);
-  const collapsed = collapsePatterns(seed, size, size, patterns);
-  const codes = new Int16Array(size * size);
-  for (let i = 0; i < collapsed.length; i++) codes[i] = patterns[collapsed[i]].cells[4];
-  return integrateSlopes(codes, size, 10.04 / (size - 1));
+  const fineCollapsed = collapsePatterns(seed, size, size, patterns);
+  const fineCodes = new Int16Array(size * size);
+  for (let i = 0; i < fineCollapsed.length; i++) fineCodes[i] = patterns[fineCollapsed[i]].cells[4];
+  const fine = integrateSlopes(fineCodes, size, 10.04 / (size - 1));
+  if (size <= 7) return fine;
+
+  // A separate coarse WFC solve establishes regional ranges and valleys.
+  // Fine WFC contributes only subordinate relief; it cannot replace the
+  // large-scale landform organisation with a field of isolated peaks.
+  const coarseSize = 7;
+  const coarseCollapsed = collapsePatterns(seed ^ 0x6d2b79f5, coarseSize, coarseSize, patterns);
+  const coarseCodes = new Int16Array(coarseSize * coarseSize);
+  for (let i = 0; i < coarseCollapsed.length; i++) coarseCodes[i] = patterns[coarseCollapsed[i]].cells[4];
+  const coarse = integrateSlopes(coarseCodes, coarseSize, 10.04 / (coarseSize - 1));
+  const regional = resampleHeightfield(coarse, coarseSize, size);
+  const combined = new Float32Array(size * size);
+  for (let i = 0; i < combined.length; i++) combined[i] = regional[i] * 0.84 + fine[i] * 0.16;
+  return normaliseHeightfield(combined);
 }
