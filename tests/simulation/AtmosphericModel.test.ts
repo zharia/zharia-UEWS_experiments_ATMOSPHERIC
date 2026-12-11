@@ -4,6 +4,7 @@ import test from 'node:test';
 import { AtmosphericModel } from '../../src/simulation/AtmosphericModel';
 import { createInitialConfig } from '../../src/simulation/presets';
 import { validateSerializedScene } from '../../src/simulation/sceneValidation';
+import { advanceSimulationClock } from '../../src/simulation/clock';
 
 test('evaluation is deterministic for an unchanged configuration and simulation time', () => {
   const config = createInitialConfig();
@@ -140,4 +141,26 @@ test('scene validation rejects invalid time, camera vectors, FOV and timestamps'
     mutate(scene);
     assert.equal(validateSerializedScene(scene).ok, false);
   }
+});
+
+
+test('simulation clock remains frozen while paused and resumes without wall-time catch-up', () => {
+  const pausedTime = advanceSimulationClock(12.5, 0.08, 1, true);
+  assert.equal(pausedTime, 12.5);
+
+  const resumedTime = advanceSimulationClock(pausedTime, 0.016, 2, false);
+  assert.ok(Math.abs(resumedTime - 12.532) < 1e-12);
+
+  assert.equal(advanceSimulationClock(resumedTime, 0.08, 0, false), resumedTime);
+});
+
+test('simulation clock scales elapsed time rather than frame count', () => {
+  const oneStep = advanceSimulationClock(0, 0.1, 1.5, false);
+  const twoSteps = advanceSimulationClock(
+    advanceSimulationClock(0, 0.04, 1.5, false),
+    0.06,
+    1.5,
+    false
+  );
+  assert.ok(Math.abs(oneStep - twoSteps) < 1e-12);
 });
