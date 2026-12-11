@@ -112,9 +112,9 @@ The cloud and history targets use half-float when the relevant colour-buffer ext
 | Source-level state/unit audit | Complete | `src/types/atmosphere.ts`, `AtmosphericModel.ts`, `CloudRenderer.ts`, cloud and noise shaders audited. |
 | Existing instrumentation inventory | Complete | FPS/frame interval, scale and target dimensions identified. |
 | Fixed reproducible scene matrix | Pending | Must be captured in the running browser at fixed viewport, seed, camera, preset and quality. |
-| Snapshot import validation | Implemented; browser round-trip pending | Nested configuration, timestamp, simulation time, camera vectors/FOV, enum values, booleans and bounded numeric controls are validated before restore. |
+| Snapshot import validation | Implemented; browser acceptance added, CI pending | Nested configuration, timestamp, simulation time, camera vectors/FOV, enum values, booleans and bounded numeric controls are validated before restore. Chromium tests exercise export/import and invalid-payload rejection. |
 | Snapshot completeness | Partial by design | Config, simulation clock and camera are captured; transient runtime state such as a pending manual lightning event is not. |
-| Hardware/browser performance baseline | Pending | Requires target browser/device execution; source inspection cannot supply it. |
+| Hardware/browser performance baseline | Pending | Requires target browser/device execution; source inspection cannot supply it. The automated browser test is functional acceptance, not a performance baseline. |
 | GPU timing and memory baseline | Pending / not currently instrumented | Decide whether to add low-overhead measurement after checking extension support. |
 | Numerical test harness | Implemented; CI execution pending | Node test runner via `tsx`; initial invariants cover determinism, sun-vector normalization, wind-axis convention and bounded finite outputs. |
 | Visual defect inventory | Pending | Requires current application captures and explicit observations. |
@@ -166,3 +166,13 @@ The camera-controller reconstruction applies to the interactive `orbit` and `fre
 
 The browser acceptance test should cover both classes separately: interactive modes must retain the restored controller pose after subsequent frames; autonomous modes must resume their deterministic/config-driven motion without being misrepresented as persistent pose overrides. Exact visual equivalence still needs browser execution.
 
+
+## 12. Browser snapshot acceptance coverage
+
+A Chromium/Playwright browser suite now mounts the production `SceneStorageModal` component through a small Vite test harness. It reads the exported JSON from the modal's read-only field, imports that same payload through the user-facing textarea and Restore Scene control, and asserts that the restore callback receives the original configuration, simulation time, camera pose/FOV and camera mode. The callback uses the same `restoreSceneSnapshot` orchestration function as the application, and the test verifies the order: renderer configuration, React configuration, simulation clock, then camera/controller pose.
+
+Separate browser cases submit malformed JSON and a structurally invalid camera field. Both must show a validation error and leave the restore callback untouched.
+
+This is browser-level functional acceptance of the modal, validation boundary and restore orchestration. It does **not** instantiate the production WebGL renderer or prove rendered-frame continuity. Orbit/free controller reconstruction remains covered by numerical unit tests; autonomous camera modes resume their configured motion on subsequent renderer frames. A live renderer/browser visual check remains desirable, and the target-hardware performance baseline remains wholly outstanding.
+
+CI now installs Chromium and runs `npm run test:browser` between the simulation tests and production build. The first non-cancelled run of this expanded workflow is the verification gate for these additions.
