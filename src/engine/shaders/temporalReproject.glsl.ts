@@ -1,4 +1,8 @@
 import { FULLSCREEN_VERTEX_GLSL3 } from './common.glsl';
+import {
+  TEMPORAL_HISTORY_CLAMP_ERROR_HIGH,
+  TEMPORAL_HISTORY_CLAMP_ERROR_LOW,
+} from '../../simulation/temporalHistory';
 
 export const TEMPORAL_REPROJECT_VERTEX = /* glsl */ `
 precision highp float;
@@ -13,7 +17,6 @@ out vec4 fragColor;
 
 uniform sampler2D uCurrentTex;
 uniform sampler2D uHistoryTex;
-uniform sampler2D uWeatherMap;
 
 uniform mat4 uInvProjection;
 uniform mat4 uInvView;
@@ -64,11 +67,23 @@ void main() {
     }
   }
 
-  vec4 history = texture(uHistoryTex, prevUv);
-  history = clamp(history, minVal, maxVal);
+  vec4 historySample = texture(uHistoryTex, prevUv);
+  vec4 history = clamp(historySample, minVal, maxVal);
+
+  // A large correction by the existing neighbourhood clamp is evidence that
+  // this history sample may belong to a different visible structure.
+  float clampError = length(historySample - history);
+  float neighborhoodRange = length(maxVal - minVal);
+  float normalizedClampError = clampError / max(0.05, neighborhoodRange);
+  float historyConfidence = 1.0 - smoothstep(
+    ${TEMPORAL_HISTORY_CLAMP_ERROR_LOW.toFixed(2)},
+    ${TEMPORAL_HISTORY_CLAMP_ERROR_HIGH.toFixed(2)},
+    normalizedClampError
+  );
 
   float uvDelta = length(prevUv - vUv);
   float blend = mix(0.84, 0.52, clamp(uvDelta * 22.0, 0.0, 1.0));
+  blend *= historyConfidence;
   fragColor = mix(current, history, blend);
 }
 `;

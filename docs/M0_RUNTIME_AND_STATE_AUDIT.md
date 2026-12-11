@@ -353,3 +353,12 @@ There is no explicit reset on every camera-mode change or on ordinary changes to
 7. Resize, world-framing change, camera snapshot restore and context restore: verify the two-frame reset path.
 
 This is a source audit only. No shader rewrite, production WebGL acceptance, captured visual artefact set or GPU performance claim is made here.
+
+
+## 21. M4.2 clamp-derived history confidence
+
+The temporal pass now measures the difference between the raw history sample and the sample after its existing 3×3 neighbourhood AABB clamp. That correction is normalized by the current neighbourhood's RGBA range (with a 0.05 floor), then mapped through a smooth confidence curve: full confidence below 0.08 normalized correction, zero confidence above 0.42, and a smooth interpolation between. The existing UV-displacement blend remains and is multiplied by this confidence.
+
+The implementation reuses the history sample and neighbourhood values already fetched; it adds no texture reads, render passes or ray-march work. The unused `uWeatherMap` temporal uniform was removed. Pure-function tests cover zero correction, monotonic confidence reduction, local-range normalization, bounded output and non-finite inputs.
+
+This is a colour-space mismatch heuristic. It can reduce accumulation when history has to be pulled substantially into the current neighbourhood, but it cannot identify an in-bounds disocclusion whose old and new colours happen to overlap. It is not a substitute for depth or motion vectors, and it may suppress legitimate thin-cloud history at sharp transitions. Visual evaluation against the M4.1 camera-motion matrix remains mandatory before claiming ghosting reduction or tuning the thresholds.

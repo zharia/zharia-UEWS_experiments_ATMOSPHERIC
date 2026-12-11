@@ -260,7 +260,6 @@ export class CloudRenderer {
       depthTest: true,
       depthWrite: true,
       uniforms: {
-        uWeatherMap: { value: this.textures.weatherMap },
         uCameraPos: { value: new THREE.Vector3() },
         uTime: { value: 0 },
         uSunDir: { value: new THREE.Vector3(0, 0.3, -1) },
@@ -493,7 +492,6 @@ export class CloudRenderer {
       this.cloudMat.uniforms.uDetailNoise.value = this.textures.detailNoise;
       this.cloudMat.uniforms.uBlueNoise.value = this.textures.blueNoise;
       this.cloudMat.uniforms.uWeatherMap.value = this.textures.weatherMap;
-      this.temporalMat.uniforms.uWeatherMap.value = this.textures.weatherMap;
       this.compositeMat.uniforms.uWeatherMap.value = this.textures.weatherMap;
       this.compositeMat.uniforms.uBlueNoise.value = this.textures.blueNoise;
       this.floraMat.uniforms.uWeatherMap.value = this.textures.weatherMap;

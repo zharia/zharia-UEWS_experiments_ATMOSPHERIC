@@ -184,10 +184,10 @@ Milestones are sequential where dependencies require it, but implementation may 
 **Acceptance:** documented reprojection assumptions and a reproducible list of failure cases; no speculative shader rewrite before the audit is complete.
 
 #### Sprint 4.2 — History validation and disocclusion rejection
-- [ ] Add validity checks using available depth, motion assumptions, current-frame neighbourhood and history bounds.
-- [ ] Refine neighbourhood clamping to reduce ghosting without erasing legitimate thin cloud detail.
-- [ ] Reject history on invalid UVs, disocclusions and incompatible frame state.
-- [ ] Tune history weight based on confidence rather than applying one fixed accumulation strength everywhere.
+- [x] Add a clamp-correction confidence heuristic using the already-sampled history value and current 3×3 neighbourhood; no additional texture samples are required.
+- [x] Retain the current neighbourhood AABB clamp and reduce history weight when the clamp correction is large relative to local range.
+- [ ] Add true depth/motion-based disocclusion rejection; the temporal pass currently has neither depth nor motion-vector inputs, so the new colour-space confidence is explicitly heuristic.
+- [x] Modulate history weight by both existing UV displacement and clamp-derived confidence.
 - [ ] Test fast camera motion, static camera, cloud motion, scene transitions and low render scales.
 
 **Acceptance:** materially reduced ghosting and trails in the test matrix; thin cloud structures remain legible; no increase in ray-march samples is required to obtain the improvement.
