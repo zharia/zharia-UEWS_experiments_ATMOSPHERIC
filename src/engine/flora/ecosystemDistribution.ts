@@ -149,14 +149,14 @@ export function buildSnowglobeFloraSystem(
   };
 
   // Stratum 1: Primary Canopy Trees (Birch, Oak, Spruce, Scots Pine)
-  const canopySamples = samplePoissonDisc(4.35, 0.52, rng);
+  const canopySamples = samplePoissonDisc(4.35, 0.38, rng);
   for (const pt of canopySamples) {
     const c = evaluateCandidate(pt.x, pt.z);
-    if (!c || c.slope < 0.64 || c.y < 0.04 || c.y > 0.92) continue;
+    if (!c || c.slope < 0.48 || c.y < 0.04 || c.y > 0.92) continue;
 
     let species: FloraSpeciesId;
     let tint: [number, number, number];
-    let scale = 0.85 + rng() * 0.42;
+    let scale = 1.85 + rng() * 0.65;
 
     if (c.y < 0.36) {
       // Lower fjord valleys: deciduous oaks & birches + occasional riverside spruce
@@ -190,7 +190,7 @@ export function buildSnowglobeFloraSystem(
       // Upper subalpine forest: resilient spruce & pine
       species = rng() < 0.62 ? 'spruce' : 'pine';
       tint = [0.84 + rng() * 0.14, 0.90 + rng() * 0.14, 0.90 + rng() * 0.14];
-      scale *= 0.78;
+      scale *= 0.92;
     }
 
     placements[species].push({
