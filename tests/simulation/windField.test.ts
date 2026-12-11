@@ -17,7 +17,8 @@ test('zero horizontal wind produces no horizontal advection', () => {
   atmosphere.windShear = 0;
   const field = deriveWindField(atmosphere);
 
-  assert.deepEqual([field.windVector[0], field.windVector[2]], [0, 0]);
+  assert.equal(field.windVector[0], 0);
+  assert.equal(field.windVector[2], 0);
   assert.deepEqual(field.shearVector, [0, 0]);
 });
 
@@ -65,7 +66,9 @@ test('updraft and shear controls have independent, explicit mappings', () => {
   assert.ok(Math.abs(Math.hypot(...field.shearVector) - 0.4 * WIND_SHEAR_SCENE_SCALE) < 1e-12);
 
   atmosphere.windShear = 0;
-  assert.deepEqual(deriveWindField(atmosphere).shearVector, [0, 0]);
+  const zeroShear = deriveWindField(atmosphere).shearVector;
+  assert.equal(zeroShear[0], 0);
+  assert.equal(zeroShear[1], 0);
   assert.equal(WIND_SHEAR_DIRECTION_OFFSET_RAD, 0.45);
 });
 
