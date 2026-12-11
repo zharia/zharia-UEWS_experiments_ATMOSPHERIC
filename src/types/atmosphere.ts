@@ -76,6 +76,10 @@ export interface RenderConfigParams {
   dynamicResolution: boolean;
   temporalAccumulation: boolean;
   postProcessing: boolean;
+  celShading?: boolean;
+  edgeDefinition?: boolean;
+  ambientOcclusion?: boolean;
+  bloom?: boolean;
   exposure: number; // 0.6 to 2.0
 }
 
