@@ -74,7 +74,7 @@ The first six are recognizable graphics algorithms. The meteorological layer is 
 - James T. Kajiya and Brian P. von Herzen, “Ray Tracing Volume Densities,” *Computer Graphics (SIGGRAPH ’84)* 18(3), 1984, pp. 165–174. DOI: https://doi.org/10.1145/800031.808್ತ?  (See ACM record; verify DOI before citing in derivative publications.)
 - Tomoyuki Nishita, Yoshinori Dobashi and Eihachiro Nakamae, “Display of Clouds Taking into Account Multiple Anisotropic Scattering and Sky Light,” *SIGGRAPH ’96*, pp. 379–386. DOI: https://doi.org/10.1145/237170.237277
 - L. G. Henyey and J. L. Greenstein, “Diffuse Radiation in the Galaxy,” *The Astrophysical Journal* 93, 1941, pp. 70–83. DOI: https://doi.org/10.1086/144246. The phase function is used widely in radiative transfer; the paper's original astrophysical context is not cloud meteorology.
-- Maxime? [Do not cite an unverified author attribution.] The Beer–Lambert law is a foundational attenuation relation; use a radiative-transfer textbook or peer-reviewed source when documenting coefficient conventions.
+- Beer–Lambert attenuation is a foundational radiative-transfer relation. The implementation should document its extinction coefficient, density units and per-step integration convention; this catalogue does not attribute a specific paper to the current shader implementation.
 
 **Important distinction:** the shader's dual-lobe phase function and Beer–Powder lighting are real-time approximations. Nishita et al. (1996) is a relevant multiple-anisotropic-scattering reference, but the present shader does not reproduce that paper's full method.
 
