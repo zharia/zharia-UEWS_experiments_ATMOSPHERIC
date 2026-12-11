@@ -16,6 +16,7 @@ uniform sampler2D uWeatherMap;
 uniform sampler2D uBlueNoise;
 uniform sampler2D uFloraTex;
 uniform sampler2D uFloraDepthTex;
+uniform int uFloraDebug; // 0=normal, 1=flora colour, 2=flora depth, 3=coverage
 
 uniform mat4 uInvProjection;
 uniform mat4 uInvView;
@@ -646,6 +647,21 @@ float evalLightningBolt(vec2 uv, vec2 startUv, vec2 endUv, float seed) {
 }
 
 void main() {
+  // Diagnostic bypass: inspect the flora render target before atmospheric compositing.
+  if (uFloraDebug != 0) {
+    vec4 floraDebugSample = texture(uFloraTex, vUv);
+    if (uFloraDebug == 1) {
+      fragColor = vec4(floraDebugSample.rgb * floraDebugSample.a, 1.0);
+    } else if (uFloraDebug == 2) {
+      float depthValue = texture(uFloraDepthTex, vUv).r;
+      fragColor = vec4(vec3(floraDebugSample.a > 0.5 ? depthValue : 0.0), 1.0);
+    } else {
+      float coverage = floraDebugSample.a > 0.5 ? 1.0 : 0.0;
+      fragColor = vec4(vec3(coverage), 1.0);
+    }
+    return;
+  }
+
   vec2 ndc = vUv * 2.0 - 1.0;
   vec4 viewPos = uInvProjection * vec4(ndc, -1.0, 1.0);
   viewPos /= viewPos.w;
