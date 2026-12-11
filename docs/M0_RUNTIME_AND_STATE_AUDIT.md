@@ -248,3 +248,24 @@ Global translation and local deformation remain distinct:
 The new `tests/simulation/windField.test.ts` checks zero horizontal wind, scene-axis direction, exact direction reversal, linear speed scaling, independent updraft/shear mappings, preserved framing multipliers and elapsed-time partition equivalence. Existing atmospheric-model tests continue to verify the derived vector integration, and the simulation-clock tests cover pause/resume and time-scale advancement.
 
 These are deterministic source/unit-level checks. They do not prove that the chosen conversion factors look meteorologically convincing, that visible cloud drift is aesthetically optimal, or that GPU cost is unchanged. Those require fixed-camera runtime comparison on the target browser/hardware. M2.1 is therefore complete at the contract and invariant-test level; visual acceptance remains open.
+
+
+## 16. M2.2 procedural noise and weather-map channel audit
+
+The existing textures already provide sufficient periodic scalar fields for the current cloud-shaping approach. The audit found no basis for calling the current construction curl noise:
+
+- The 64³ shape texture stores Perlin-Worley in R and three Worley scales in G/B/A.
+- The 32³ detail texture stores three Worley scales in RGB and one periodic Perlin scalar in A.
+- The 256² weather map stores macro coverage in R, moisture in G, cloud-height variation in B and a scalar periodic-Perlin flow signal in A.
+- The cloud shader consumes weather-map RGB for coverage/morphology modulation. Its cloud-density path does not consume weather-map alpha as a vector field.
+- The detail shader path reads detail-noise RGB as three decorrelated scalar values and remaps them to a bounded vector-like domain offset. This is procedural domain warping, not a curl field and not guaranteed divergence-free. Detail alpha is not part of that warp.
+
+Misleading `curlScalar`, `curlSample` and weather-map "flow vector" terminology has been removed or clarified in the generator/shader source. No texture layout or rendered output was intentionally changed.
+
+### Existing deformation bounds and periodicity
+
+The domain-warp offset is multiplied by `0.085 × uDomainWarp × (0.5 + 0.5 × turbulence)`. With the current effective domain-warp clamp of 0..1.6 and turbulence range of 0..1, each remapped RGB component contributes at most approximately ±0.136 in shape-texture coordinate space. The shape and detail 3-D textures use repeat wrapping; their underlying Perlin fields are generated periodically. Time-varying offsets therefore traverse a repeating procedural domain rather than requiring an ever-growing texture allocation.
+
+This existing construction is inexpensive relative to adding a new 3-D velocity field or extra texture sampling. It is retained pending visual evidence that a more structured deformation field would materially improve cloud edges. A mathematically valid curl field remains a possible future experiment, not a property of the current implementation.
+
+M2.2's source-semantics audit and terminology correction are complete. Whether the current domain warp produces sufficiently coherent visual deformation, and whether the existing controls are expressive enough, remains a runtime/visual acceptance question.
