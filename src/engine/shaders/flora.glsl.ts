@@ -131,15 +131,12 @@ float floraNoise3(vec3 p) {
   return mix(mix(x00, x10, f.y), mix(x01, x11, f.y), f.z);
 }
 
-float floraFbm(vec3 p) {
-  float n = 0.0;
-  float amp = 0.56;
-  for (int octave = 0; octave < 4; octave++) {
-    n += floraNoise3(p) * amp;
-    p = p * 2.03 + vec3(7.1, 3.7, 5.3);
-    amp *= 0.5;
-  }
-  return n / 0.9375;
+// Fade detail as its projected footprint approaches a pixel. This avoids
+// turning high-frequency pigment into shimmer or speckle at normal distance.
+float floraFilteredNoise3(vec3 p) {
+  float footprint = max(max(fwidth(p.x), fwidth(p.y)), fwidth(p.z));
+  float detailWeight = 1.0 - smoothstep(0.32, 0.88, footprint);
+  return mix(0.5, floraNoise3(p), detailWeight);
 }
 
 void main() {
@@ -153,12 +150,12 @@ void main() {
   // Two-scale pigment variation: broad chromatic drift plus fine surface
   // grain. Sampling in world space keeps the pattern continuous across
   // branch segments and independent of instance UV seams.
-  float broadPigment = floraFbm(vWorldPos * 7.5);
-  float finePigment = floraNoise3(vWorldPos * 43.0);
-  float microPigment = floraNoise3(vWorldPos * 118.0);
-  float pigment = (broadPigment - 0.5) * 0.18
-    + (finePigment - 0.5) * 0.095
-    + (microPigment - 0.5) * 0.045;
+  float broadPigment = floraFilteredNoise3(vWorldPos * 5.5);
+  float finePigment = floraFilteredNoise3(vWorldPos * 24.0);
+  float microPigment = floraFilteredNoise3(vWorldPos * 58.0);
+  float pigment = (broadPigment - 0.5) * 0.22
+    + (finePigment - 0.5) * 0.075
+    + (microPigment - 0.5) * 0.025;
 
   // Material-kind chromatography: bark, deciduous foliage, conifer needles,
   // and flowers receive distinct pigment responses rather than one generic
@@ -170,10 +167,17 @@ void main() {
   vec3 materialChroma = vMatKind < 0.5 ? barkWarm
     : vMatKind < 1.5 ? leafChroma
     : vMatKind < 2.5 ? needleChroma : flowerChroma;
+  float barkGrain = floraFilteredNoise3(vec3(
+    vWorldPos.x * 48.0, vWorldPos.y * 7.0, vWorldPos.z * 48.0
+  ));
   float materialGrain = vMatKind < 0.5
-    ? (floraNoise3(vec3(vWorldPos.x * 92.0, vWorldPos.y * 18.0, vWorldPos.z * 92.0)) - 0.5) * 0.20
-    : pigment * (vMatKind > 2.5 ? 0.55 : 1.0);
-  float moistureDarkening = 1.0 - clamp(vInstParam.y, 0.0, 1.0) * (uRainIntensity * 0.12 + uHumidity * 0.035);
+    ? (barkGrain - 0.5) * 0.16
+    : pigment * (vMatKind > 2.5 ? 0.45 : 1.0);
+  // Humidity is expressed as percent (0..100) by the simulation; rain is
+  // already normalized (0..1). Convert both to normalized physical inputs.
+  float humidity01 = clamp(uHumidity * 0.01, 0.0, 1.0);
+  float wetness = clamp(vInstParam.y, 0.0, 1.0);
+  float moistureDarkening = 1.0 - wetness * (clamp(uRainIntensity, 0.0, 1.0) * 0.12 + humidity01 * 0.035);
   albedo *= materialChroma * (1.0 + materialGrain) * moistureDarkening;
 
   // Subtle directional sheen: stronger on waxy needles and wet leaves,
