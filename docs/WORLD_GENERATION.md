@@ -17,7 +17,7 @@ The current implementation follows three relevant ideas from terrain-synthesis r
 3. Overlapping 3x3 slope patterns are extracted. A pattern may neighbour another only when their shared 2x2 slope regions agree exactly.
 4. A seeded, weighted WFC collapse selects a consistent pattern field. Contradictions trigger deterministic restarts; unresolved domains are never emitted.
 5. The collapsed slope vectors are reconstructed into a continuous heightfield by least-squares Poisson integration. This addresses the non-integrable cycles introduced by quantisation.
-6. A 7x7 coarse WFC solution establishes regional ranges and valleys. A separate fine WFC solution contributes only 16% of the pre-normalised height signal; it cannot overwhelm the regional structure. The combined field is bilinearly materialised into the 257x257 authoritative terrain field. GPU intersection, CPU flora placement, depth proxy and normals consume that same field.
+6. Three nested WFC solutions establish regional, meso-scale and fine structure at 7x7, 13x13 and 25x25. Their pre-normalised height contributions are weighted 0.68, 0.24 and 0.08 respectively, so local detail cannot overwhelm regional ranges and valleys. The combined field is bilinearly materialised into the 257x257 authoritative terrain field. GPU intersection, CPU flora placement, depth proxy and normals consume that same field.
 
 **Important limitation:** the present exemplar atlas is analytical and biome-specific; it is not yet populated from surveyed DEM tiles. This is a real slope-pattern WFC terrain generator, but not yet an example-based reconstruction of measured geological terrain. The next fidelity increment is to curate and license alpine and tropical/subtropical DEM exemplars, derive the pattern vocabulary from those measured surfaces, and compare output distributions against held-out source terrain.
 
@@ -58,5 +58,6 @@ The generated terrain field is authoritative in the snowglobe renderer. GPU ray 
 - Merrell, P. and Manocha, D. (2010). *Model Synthesis: A General Procedural Modeling Algorithm*. IEEE Transactions on Visualization and Computer Graphics.
 - Scholz, D. (2019). *Tile-Based Procedural Terrain Generation*. TU Wien, Bachelor thesis.
 - Dajkhosh, S. (2024). *Utilizing WaveFunctionCollapse Algorithm for Procedural Generation of Terrains using Remotely Sensed Elevation Data*. arXiv:2412.04688. Preliminary research.
+- U.S. Geological Survey, EROS Center (2019). *Shuttle Radar Topography Mission 1 Arc-Second Digital Terrain Elevation Data — Global*. 30 m, public distribution. DOI: 10.5066/F7PR7TFT. This is the proposed measured-elevation source for replacing the analytical prototype atlas.
 - Gain, J., Merry, B. and Marais, P. (2015). *Parallel, Realistic and Controllable Terrain Synthesis*. Computer Graphics Forum 34(2), 105–116. DOI: 10.1111/cgf.12545.
 - Fischer, R. et al. (2020). *AutoBiomes: procedural generation of multi-biome landscapes*. The Visual Computer 36, 2263–2272. DOI: 10.1007/s00371-020-01920-7.
