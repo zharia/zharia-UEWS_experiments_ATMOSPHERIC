@@ -142,6 +142,15 @@ Milestones are sequential where dependencies require it, but implementation may 
 
 The phase partition is a visual near-surface approximation. It does not model an elevated melting layer, wet-bulb-zero height, hail growth or hydrometeor size distributions.
 
+### Shear-driven cloud-top billows
+
+- [x] Reuse the existing shear vector to orient Kelvin–Helmholtz-inspired billows along the flow.
+- [x] Confine the wave train to the upper cloud boundary and fade it continuously with shear strength.
+- [x] Reuse the existing shape/detail sampling path; add no texture fetches, simulation grids, render passes or ray-march steps.
+- [ ] Visually tune crest scale and amplitude across stratocumulus, altocumulus and cumulonimbus scenes.
+
+**Acceptance:** strong shear produces legible, flowing cloud-top billows; calm scenes remain unaffected; the effect does not read as a regular static stripe pattern.
+
 ### M3 — Cloud morphology and precipitation coherence
 
 **Purpose:** strengthen the visual identity of cloud forms and make precipitation appear to originate from plausible atmospheric conditions.

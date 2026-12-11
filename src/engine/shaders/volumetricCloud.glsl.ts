@@ -191,6 +191,28 @@ float sampleCloudDensity(vec3 p, float baseY, float thickY, float hFrac, bool sa
     : 0.0;
   vec3 morphologyPos = wp;
   morphologyPos.xz *= 1.0 - anvilExpansion * 0.32;
+
+  // Kelvin–Helmholtz billows: a cheap, shear-aligned cloud-top wave train.
+  // It is dormant at low shear and confined to the upper cloud boundary, so
+  // ordinary cloud scenes pay only a few scalar operations and no extra samples.
+  float shearMagnitude = length(uShearVector);
+  float khStrength = smoothstep(0.14, 0.48, shearMagnitude)
+    * mix(0.62, 1.0, clamp(uTurbulence, 0.0, 1.0));
+  float khLayer = smoothstep(0.62, 0.80, hFrac)
+    * (1.0 - smoothstep(0.94, 1.0, hFrac));
+  if (khStrength > 0.001 && khLayer > 0.001) {
+    vec2 khAxis = normalize(uShearVector + vec2(0.0001, 0.0));
+    vec2 khNormal = vec2(-khAxis.y, khAxis.x);
+    float alongFlow = dot(wp.xz, khAxis);
+    float acrossFlow = dot(wp.xz, khNormal);
+    float khPhase = acrossFlow * 3.1 + alongFlow * 0.12
+      + uTime * 0.16 + weather.b * 2.4;
+    float billow = 0.5 + 0.5 * sin(khPhase + 0.24 * sin(khPhase * 0.52));
+    morphologyPos.xz += khNormal * (billow - 0.5)
+      * (0.10 * khStrength * khLayer);
+    waveMod *= mix(1.0, 0.72 + 0.56 * billow, khStrength * khLayer);
+  }
+
   vec3 shapeCoord = morphologyPos * noiseScale;
   if (uDomainWarp > 0.01) {
     // RGB stores three scalar Worley fields, repurposed as bounded decorrelated

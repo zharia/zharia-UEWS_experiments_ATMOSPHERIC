@@ -20,6 +20,12 @@ A citation establishes intellectual provenance, not scientific validity of the r
 
 
 
+## 1B. Shear-driven cloud-top billows
+
+The cloud-density shader adds a Kelvin–Helmholtz-inspired billow train at the upper cloud boundary. The effect is aligned to the existing analytic shear vector, its amplitude rises smoothly with shear and turbulence, and its vertical envelope confines it to the cloud-top region. A nested sinusoidal phase perturbs the crest spacing and a small cross-shear domain displacement carries the billow into the existing shape/detail sampling.
+
+This is a deliberately inexpensive visual analogue, not a solution of the Kelvin–Helmholtz instability equations. It adds no texture fetch, simulation state, render pass, or extra ray-march step. At weak shear the effect fades away; under stronger shear it produces repeating rolled crests that break the otherwise smooth cloud-top silhouette.
+
 ## 1A. Product objective and fidelity policy
 
 **Primary objective: a live, real-time atmospheric visual system.** ATMOSPHERIC is not intended to become a digital twin, numerical weather-prediction model, climate model, or comprehensive physical simulation. Its purpose is to create a coherent, responsive and temporally convincing atmosphere whose state evolves continuously while remaining within a practical interactive rendering budget.
