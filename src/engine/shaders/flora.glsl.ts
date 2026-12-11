@@ -107,15 +107,12 @@ float sampleFloraCloudShadow(vec3 gp) {
 }
 
 void main() {
-  // Keep all flora strictly inside the Snowglobe glass shell
-  if (length(vWorldPos - GLOBE_CENTER) >= GLOBE_RADIUS - 0.15) {
-    discard;
-  }
+  // Diagnostic isolation: bypass shell, climate and lighting rejection so
+  // the browser acceptance frame proves whether instanced flora reaches the
+  // flora render target at all. Replace with production shading after capture.
+  fragColor = vec4(1.0, 0.0, 1.0, 1.0);
+  return;
 
-  // Terrain occlusion is resolved in the composite pass using this fragment's
-  // hardware depth against the analytic terrain ray hit. Do not compare each
-  // canopy vertex to the ground directly: overhanging crowns cross steep
-  // slopes in XZ and that test erases valid foliage.
   vec3 n = normalize(vWorldNormal);
   vec3 viewDir = normalize(uCameraPos - vWorldPos);
 
