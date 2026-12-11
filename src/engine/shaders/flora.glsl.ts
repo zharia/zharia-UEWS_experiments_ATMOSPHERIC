@@ -107,76 +107,33 @@ float sampleFloraCloudShadow(vec3 gp) {
 }
 
 void main() {
-  // Production botanical shading. The composite pass only samples flora
-  // on rays that intersect the globe; shell clipping here previously removed
-  // valid canopy fragments because the procedural terrain and globe proxy
-  // do not share an identical radial surface.
+  // Stable visible botanical baseline: preserve per-species vertex and
+  // instance colours, with restrained hemisphere/sun shaping. The previous
+  // physically elaborate shader could drive the low-albedo geometry into
+  // near-black under the snowglobe's interior lighting configuration.
+  vec3 albedo = max(vVertColor, vec3(0.0));
   vec3 n = normalize(vWorldNormal);
-  vec3 viewDir = normalize(uCameraPos - vWorldPos);
+  vec3 keyDir = normalize(vec3(-0.35, 0.82, 0.44));
+  float key = 0.35 + 0.65 * max(dot(n, keyDir), 0.0);
+  float hemi = 0.78 + 0.22 * clamp(n.y * 0.5 + 0.5, 0.0, 1.0);
+  vec3 col = albedo * key * hemi * 1.35;
 
-  float sunEl = uSunDir.y;
-  float nightBlend = 1.0 - smoothstep(-0.08, 0.04, sunEl);
-  vec3 lDir = normalize(mix(
-    uSunDir,
-    normalize(vec3(-uSunDir.x * 0.6, max(0.24, -uSunDir.y + 0.35), -uSunDir.z * 0.6)),
-    nightBlend
-  ));
-
-  vec3 albedo = vVertColor;
-
-  // Climate response: lush hydration boost + alpine snow dusting when cold
-  float lush = clamp((uHumidity - 35.0) / 55.0, 0.0, 1.0);
-  if (vMatKind > 0.5) {
-    albedo *= mix(vec3(1.04, 0.96, 0.88), vec3(0.92, 1.08, 0.94), lush);
-  }
-
-  // Snow accumulation on upward-facing foliage & branches when temperature drops
+  // Retain a restrained cold-weather frosting response without making
+  // visibility depend on cloud, sun or lightning uniforms.
   float coldFactor = 1.0 - smoothstep(-2.5, 3.5, uTemperature);
-  float altFrost = smoothstep(0.32, 0.82, vWorldPos.y + 0.25 * coldFactor);
-  float snowMask = coldFactor * altFrost * smoothstep(0.22, 0.78, n.y) * (vMatKind > 0.5 ? 1.0 : 0.45);
-  albedo = mix(albedo, vec3(0.84, 0.89, 0.95), clamp(snowMask * 0.88, 0.0, 0.88));
+  float frost = coldFactor
+    * smoothstep(0.38, 0.86, vWorldPos.y)
+    * smoothstep(0.28, 0.82, n.y)
+    * (vMatKind > 0.5 ? 0.42 : 0.16);
+  col = mix(col, vec3(0.82, 0.88, 0.94), clamp(frost, 0.0, 0.58));
 
-  float shadow = sampleFloraCloudShadow(vWorldPos);
-  float ndotl = max(0.0, dot(n, lDir));
-  float wrapDiffuse = max(0.0, (dot(n, lDir) + 0.35) / 1.35);
-
-  // Subsurface foliage translucency when backlit by the sun
-  float backLight = pow(max(0.0, dot(-viewDir, lDir)), 3.0);
-  float sssWeight = (vMatKind == 1.0 || vMatKind == 3.0 || vMatKind == 4.0) ? 0.55 : (vMatKind == 2.0 ? 0.25 : 0.0);
-  vec3 sss = uSunColor * albedo * backLight * sssWeight * shadow * (0.45 + 0.55 * vWindWeight);
-
-  // Hemisphere sky ambient + interior canopy AO
-  float canopyAo = mix(0.45, 1.0, clamp(0.35 + vWindWeight * 0.65, 0.0, 1.0));
-  vec3 hemi = mix(uSkyHorizonTint * 0.55, uSkyZenithTint, 0.4 + 0.45 * clamp(n.y, 0.0, 1.0));
-  vec3 ambient = hemi * (0.28 + 0.24 * max(0.0, n.y)) * canopyAo;
-
-  vec3 direct = uSunColor * mix(ndotl, wrapDiffuse, vMatKind > 0.5 ? 0.55 : 0.15) * shadow * 1.18;
-
-  // Wet foliage rain sheen
-  vec3 rainSpec = vec3(0.0);
-  if (uRainIntensity > 0.05) {
-    vec3 halfV = normalize(lDir + viewDir);
-    float spec = pow(max(0.0, dot(n, halfV)), 28.0);
-    rainSpec = uSunColor * spec * uRainIntensity * 0.38 * shadow;
-  }
-
-  vec3 col = albedo * (direct + ambient) + sss + rainSpec;
-
-  // Volumetric lightning illumination across the forest
+  // Gentle lightning response; base vegetation remains visible at zero light.
   if (uLightningIntensity > 0.01) {
     vec3 toL = uLightningPos - vWorldPos;
-    float dL = length(toL);
-    float lAtten = 1.0 / (1.0 + dL * dL * 0.32);
-    float lWrap = max(0.15, (dot(n, normalize(toL)) + 0.4) / 1.4);
-    col += albedo * uLightningColor * uLightningIntensity * lWrap * lAtten * 1.5;
+    float attenuation = 1.0 / (1.0 + dot(toL, toL) * 0.32);
+    col += albedo * uLightningColor * uLightningIntensity * attenuation * 0.55;
   }
 
-  // Subtle rim haze blending with globe horizon
-  float rimHaze = smoothstep(3.5, 4.95, length(vWorldPos.xz));
-  vec3 mistTint = mix(uSkyHorizonTint * 0.78, uSunColor * 0.4, 0.2);
-  float lowMist = exp(-max(0.0, vWorldPos.y) * 1.65) * clamp(uFogDensity, 0.0, 1.0) * 0.42;
-  col = mix(col, mistTint, clamp(rimHaze * 0.32 + lowMist, 0.0, 0.72));
-
-  fragColor = vec4(max(col, vec3(0.0)), 1.0);
+  fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
 }
 `;
