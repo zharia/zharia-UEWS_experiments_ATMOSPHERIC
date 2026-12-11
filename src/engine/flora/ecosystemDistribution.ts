@@ -20,6 +20,7 @@ import {
 } from './floraGenerator';
 import { fbm2D, generatedTerrainNormal } from './terrainHeight';
 import type { GeneratedTerrainField } from '../worldgen/generatedTerrainField';
+import { collapseHabitatPatch, sampleHabitatAt, type HabitatTile } from '../worldgen/proceduralWorld';
 import type { FloraPalette } from '../../types/atmosphere';
 
 export interface FloraBatch {
@@ -150,6 +151,14 @@ export function buildSnowglobeFloraSystem(
   terrainField?: GeneratedTerrainField
 ): FloraSystem {
   if (!terrainField) throw new Error('Flora placement requires the authoritative generated terrain field');
+  const worldBiome = palette === 'alpine' ? 'alpine' : 'tropical_subtropical';
+  // 19x19 at 0.55 units spans +/-4.95, enclosing every flora candidate
+  // while keeping the WFC resolution coarse enough for coherent habitat patches.
+  const habitatWidth = 19;
+  const habitatCellSize = 0.55;
+  const habitats = collapseHabitatPatch(seed, habitatWidth, habitatWidth, worldBiome, habitatCellSize);
+  const habitatAt = (x: number, z: number): HabitatTile | null =>
+    sampleHabitatAt(habitats, habitatWidth, habitatWidth, habitatCellSize, x, z)?.tile ?? null;
   const rng = mulberry32(seed ^ 0x6c8e9cf5);
 
   const placements: Record<FloraSpeciesId, PlacementSpec[]> = {
@@ -499,6 +508,37 @@ export function buildSnowglobeFloraSystem(
           : species === 'croton' ? 0.82 : 0.26,
       });
     }
+  }
+
+    // WFC is the ecological constraint layer, not merely a visual biome label.
+  // Apply it after candidate generation so every stratum—including the
+  // deterministic canopy belt—obeys the same habitat assignment.
+  const habitatSuitability: Record<FloraSpeciesId, HabitatTile[]> = {
+    birch: ['forest', 'woodland'],
+    oak: ['forest', 'woodland', 'riparian'],
+    spruce: ['forest', 'woodland', 'riparian'],
+    pine: ['forest', 'woodland', 'rock'],
+    krummholz: ['woodland', 'rock', 'grassland'],
+    fern: ['forest', 'woodland', 'riparian', 'wetland'],
+    shrub: ['woodland', 'grassland', 'forest'],
+    reed: ['wetland', 'riparian'],
+    grass: ['grassland', 'woodland', 'wetland', 'riparian'],
+    moss: ['forest', 'woodland', 'riparian', 'wetland'],
+    lichen: ['rock', 'woodland', 'grassland'],
+    alpine_rosette: ['grassland', 'rock', 'woodland'],
+    ficus: ['forest', 'woodland', 'riparian'],
+    monstera: ['forest', 'riparian', 'wetland'],
+    alocasia: ['forest', 'riparian', 'wetland'],
+    croton: ['woodland', 'forest', 'grassland'],
+    palm: ['forest', 'woodland', 'grassland'],
+    tropical_fern: ['forest', 'woodland', 'riparian', 'wetland'],
+  };
+  for (const species of Object.keys(placements) as FloraSpeciesId[]) {
+    const allowed = habitatSuitability[species];
+    placements[species] = placements[species].filter((plant) => {
+      const tile = habitatAt(plant.x, plant.z);
+      return tile !== null && allowed.includes(tile);
+    });
   }
 
   // Several independently seeded procedural exemplars per species prevent
