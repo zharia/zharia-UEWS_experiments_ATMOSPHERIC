@@ -14,7 +14,6 @@ export type FloraSpeciesId =
   | 'moss'
   | 'lichen'
   | 'alpine_rosette'
-  | 'tropical_broadleaf'
   | 'ficus'
   | 'monstera'
   | 'alocasia'
