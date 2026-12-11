@@ -1045,17 +1045,17 @@ export function generateFicusTree(seed: number): THREE.BufferGeometry {
   const trunkTop = new THREE.Vector3((rng() - 0.5) * 0.05, 0.53, (rng() - 0.5) * 0.05);
   addTaperedTubeSegment(b, new THREE.Vector3(0, -0.025, 0), trunkTop, 0.028, 0.010, 7,
     [0.25, 0.18, 0.12], [0.36, 0.25, 0.16], 0, 0.8);
-  const branches = 9;
+  const branches = 11;
   for (let i = 0; i < branches; i++) {
     const yaw = i * 2.399963229728653 + rng() * 0.35;
     const start = trunkTop.clone().multiplyScalar(0.56 + rng() * 0.36);
-    const end = start.clone().add(new THREE.Vector3(Math.cos(yaw) * (0.17 + rng() * 0.08), 0.10 + rng() * 0.10, Math.sin(yaw) * (0.17 + rng() * 0.08)));
+    const end = start.clone().add(new THREE.Vector3(Math.cos(yaw) * (0.20 + rng() * 0.09), 0.12 + rng() * 0.10, Math.sin(yaw) * (0.20 + rng() * 0.09)));
     addTaperedTubeSegment(b, start, end, 0.009, 0.003, 5, [0.30, 0.21, 0.14], [0.34, 0.24, 0.15], 0.2, 0.8);
-    for (let leaf = 0; leaf < 7; leaf++) {
-      const t = 0.25 + leaf * 0.105;
+    for (let leaf = 0; leaf < 8; leaf++) {
+      const t = 0.18 + leaf * 0.092;
       const p = start.clone().lerp(end, t);
-      addTropicalLamina(b, p, yaw + (rng() - 0.5) * 1.1, 0.105 + rng() * 0.045, 0.032 + rng() * 0.012,
-        'ficus', [0.045, 0.20, 0.075], [0.12, 0.36, 0.12], rng, 0.45);
+      addTropicalLamina(b, p, yaw + (rng() - 0.5) * 1.1, 0.17 + rng() * 0.055, 0.052 + rng() * 0.018,
+        'ficus', [0.12, 0.42, 0.15], [0.22, 0.58, 0.20], rng, 0.45);
     }
   }
   return finalizeBuilder(b);
@@ -1071,7 +1071,7 @@ export function generateMonstera(seed: number): THREE.BufferGeometry {
     addTaperedTubeSegment(b, new THREE.Vector3(0, -0.015, 0), origin, 0.004, 0.002, 4,
       [0.12, 0.24, 0.10], [0.16, 0.30, 0.12], 0.1, 0.9);
     addTropicalLamina(b, origin, yaw, 0.34 + rng() * 0.12, 0.105 + rng() * 0.025,
-      'monstera', [0.025, 0.18, 0.075], [0.08, 0.34, 0.12], rng, 0.95);
+      'monstera', [0.10, 0.38, 0.14], [0.22, 0.56, 0.22], rng, 0.95);
   }
   return finalizeBuilder(b);
 }
@@ -1087,7 +1087,7 @@ export function generateAlocasia(seed: number): THREE.BufferGeometry {
     addTaperedTubeSegment(b, new THREE.Vector3(0, -0.02, 0), origin, 0.0045, 0.002, 4,
       [0.18, 0.23, 0.12], [0.27, 0.31, 0.17], 0.05, 0.9);
     addTropicalLamina(b, origin, yaw, length, 0.105 + rng() * 0.025, 'alocasia',
-      [0.035, 0.16, 0.085], [0.09, 0.30, 0.14], rng, 0.72);
+      [0.09, 0.33, 0.14], [0.18, 0.50, 0.20], rng, 0.72);
   }
   return finalizeBuilder(b);
 }
@@ -1101,7 +1101,7 @@ export function generateCroton(seed: number): THREE.BufferGeometry {
     const height = 0.07 + (i / leaves) * 0.25;
     const origin = new THREE.Vector3(Math.cos(yaw) * 0.035, height, Math.sin(yaw) * 0.035);
     addTropicalLamina(b, origin, yaw, 0.13 + rng() * 0.08, 0.025 + rng() * 0.012,
-      'croton', [0.10, 0.27, 0.075], [0.70, 0.34, 0.075], rng, 0.62);
+      'croton', [0.18, 0.42, 0.10], [0.78, 0.46, 0.09], rng, 0.62);
   }
   return finalizeBuilder(b);
 }
@@ -1118,7 +1118,7 @@ export function generatePalm(seed: number): THREE.BufferGeometry {
     const yaw = f * (Math.PI * 2 / fronds) + rng() * 0.16;
     const length = 0.40 + rng() * 0.12;
     const tip = trunkTop.clone().add(new THREE.Vector3(Math.cos(yaw) * length * 0.42, -length * 0.58, Math.sin(yaw) * length * 0.42));
-    addTaperedTubeSegment(b, trunkTop, tip, 0.0045, 0.0018, 4, [0.10, 0.25, 0.10], [0.16, 0.34, 0.13], 0.55, 0.9, 1);
+    addTaperedTubeSegment(b, trunkTop, tip, 0.0045, 0.0018, 4, [0.11, 0.32, 0.12], [0.22, 0.48, 0.16], 0.55, 0.9, 1);
     const leaflets = 11;
     for (let n = 1; n < leaflets; n++) {
       const t = n / leaflets;
@@ -1129,7 +1129,7 @@ export function generatePalm(seed: number): THREE.BufferGeometry {
           .addScaledVector(side, sign * Math.sin(Math.PI * t) * 0.095)
           .add(new THREE.Vector3(0, -0.035 - 0.018 * Math.sin(Math.PI * t), 0));
         addTaperedTubeSegment(b, rachis, leafletTip, 0.0035, 0.0005, 3,
-          [0.09, 0.24, 0.09], [0.18, 0.39, 0.14], 0.75, 0.9, 1);
+          [0.10, 0.30, 0.11], [0.25, 0.50, 0.18], 0.75, 0.9, 1);
       }
     }
   }
@@ -1148,7 +1148,7 @@ export function generateTropicalFern(seed: number): THREE.BufferGeometry {
     const right = new THREE.Vector3(-Math.sin(yaw), 0, Math.cos(yaw));
     const base = new THREE.Vector3(0, 0.018, 0);
     const tip = base.clone().addScaledVector(forward, length).add(new THREE.Vector3(0, 0.16 + rng() * 0.08, 0));
-    addTaperedTubeSegment(b, base, tip, 0.0035, 0.001, 4, [0.12, 0.22, 0.10], [0.20, 0.36, 0.15], 0.35, 1, 1);
+    addTaperedTubeSegment(b, base, tip, 0.0035, 0.001, 4, [0.10, 0.30, 0.11], [0.25, 0.50, 0.18], 0.35, 1, 1);
     for (let n = 1; n < 10; n++) {
       const t = n / 10;
       const p = base.clone().lerp(tip, t);
@@ -1156,7 +1156,7 @@ export function generateTropicalFern(seed: number): THREE.BufferGeometry {
       for (const sign of [-1, 1]) {
         const leaflet = p.clone().addScaledVector(right, sign * envelope).add(new THREE.Vector3(0, -0.025, 0));
         addTaperedTubeSegment(b, p, leaflet, 0.0026, 0.0004, 3,
-          [0.10, 0.25, 0.10], [0.22, 0.42, 0.18], 0.7, 1, 1);
+          [0.10, 0.32, 0.12], [0.26, 0.52, 0.20], 0.7, 1, 1);
       }
     }
   }
