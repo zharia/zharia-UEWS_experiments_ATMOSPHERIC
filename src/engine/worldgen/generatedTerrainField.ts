@@ -14,7 +14,7 @@ export interface GeneratedTerrainField {
 }
 
 const TERRAIN_BASE = -0.32;
-const TERRAIN_RELIEF = 2.1;
+const TERRAIN_RELIEF = 4.4;
 
 /**
  * Materialises the seeded hierarchical geomorphology into one finite-resolution field.
