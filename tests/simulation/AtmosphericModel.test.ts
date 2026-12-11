@@ -214,8 +214,8 @@ test('meteorological cloud mass and erosion respond coherently to the shared lif
   const waveFromLifecycle = samples.map(
     (sample) => (sample.lifecycleFactor - 0.86) / 0.28
   );
-  const erosionPerLifecycle = samples.map(
-    (sample) => sample.effectiveErosion / (1.08 - 0.16 * waveFromLifecycle[samples.indexOf(sample)])
+  const erosionPerLifecycle = samples.map((sample, index) =>
+    sample.effectiveErosion / (1.08 - 0.16 * waveFromLifecycle[index])
   );
 
   assert.ok(Math.max(...densityPerLifecycle) - Math.min(...densityPerLifecycle) < 1e-10);
