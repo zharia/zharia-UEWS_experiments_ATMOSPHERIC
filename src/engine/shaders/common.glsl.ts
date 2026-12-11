@@ -15,7 +15,6 @@ const vec3 GLOBE_CENTER = vec3(0.0, 1.4, 0.0);
 const float GLOBE_RADIUS = 5.2;
 const float GLOBE_SEA_Y = 0.0;
 uniform sampler2D uTerrainHeightMap;
-uniform vec2 uTerrainHeightTexel;
 
 // Analytical cancellation ray-sphere intersection for Earth shell
 vec2 rayEarthLayer(vec3 ro, vec3 rd, float h) {
