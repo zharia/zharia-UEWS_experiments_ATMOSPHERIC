@@ -80,8 +80,10 @@ float remap(float val, float oldMin, float oldMax, float newMin, float newMax) {
 
 void getActiveCloudBounds(out float baseY, out float thickY) {
   if (uWorldFraming == 0) {
-    // Map km controls cleanly inside the Snowglobe dome (y = 0.65 .. 5.85)
-    baseY = 0.72 + clamp((uCloudBaseKm - 0.6) / 8.5, 0.0, 1.0) * 3.1;
+    // Keep cloud decks visibly aloft within the Snowglobe dome. The previous
+    // lower bound placed ordinary cumulus almost on the terrain horizon.
+    // Preserve the altitude response while lifting the whole layer by 0.55 units.
+    baseY = 1.27 + clamp((uCloudBaseKm - 0.6) / 8.5, 0.0, 1.0) * 3.1;
     thickY = clamp(uCloudThicknessKm * 0.56, 0.55, 3.25);
   } else {
     baseY = uCloudBaseKm;
