@@ -90,9 +90,11 @@ function buildExemplar(definition, tile) {
     Number(Math.max(0, Math.min(1, (value - low) / (high - low))).toFixed(5))
   );
 
+  const latitude = (definition.tile[0] === 'S' ? -1 : 1) * (Number(definition.tile.slice(1, 3)) + 0.5);
   return {
     name: definition.name,
     biome: definition.biome,
+    latitude,
     width: SIZE,
     height: SIZE,
     elevations,
@@ -118,6 +120,7 @@ export type TerrainExemplarBiome = 'alpine' | 'tropical_subtropical';
 export interface TerrainExemplarData {
   readonly name: string;
   readonly biome: TerrainExemplarBiome;
+  readonly latitude: number;
   readonly width: number;
   readonly height: number;
   /** Row-major, north-to-south, normalised elevation samples in [0, 1]. */
