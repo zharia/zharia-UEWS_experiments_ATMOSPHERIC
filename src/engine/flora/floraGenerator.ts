@@ -13,7 +13,8 @@ export type FloraSpeciesId =
   | 'grass'
   | 'moss'
   | 'lichen'
-  | 'alpine_rosette';
+  | 'alpine_rosette'
+  | 'tropical_broadleaf';
 
 export interface FloraMeshBuilder {
   positions: number[];
@@ -993,5 +994,101 @@ export function generateFjordReed(seed: number): THREE.BufferGeometry {
     }
   }
 
+  return finalizeBuilder(b);
+}
+
+
+/**
+ * Tropical/subtropical broadleaf canopy archetype.
+ * A deterministic mixture of entire ovate (Ficus-like), sagittate (aroid-like)
+ * and deeply lobed (Monstera-like) leaves, carried on petioles from a woody
+ * central framework. This is intentionally a distinct geometry family rather
+ * than an alpine birch/oak mesh with a different shader colour.
+ */
+export function generateTropicalBroadleaf(seed: number): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+  const morph = Math.floor(rng() * 3); // ovate, sagittate, lobed
+  const stem: [number, number, number] = [0.25, 0.17, 0.11];
+  const leafBase: [number, number, number] = [0.075, 0.24, 0.095];
+  const leafTip: [number, number, number] = [0.20, 0.43, 0.15];
+  const leafCount = morph === 2 ? 7 : 9;
+  const stations = [0, 0.16, 0.34, 0.52, 0.70, 0.86, 1];
+  const across = [-1, 0, 1];
+
+  // A short, tapered central stem and radiating petioles establish a broad,
+  // layered understory crown rather than the compact alpine rosette silhouette.
+  const crown = new THREE.Vector3(0, 0.16 + rng() * 0.06, 0);
+  addTaperedTubeSegment(
+    b, new THREE.Vector3(0, -0.025, 0), crown,
+    0.012, 0.006, 6, stem, stem, 0.0, 0.18
+  );
+
+  for (let i = 0; i < leafCount; i++) {
+    const yaw = i * 2.399963229728653 + (rng() - 0.5) * 0.42;
+    const length = (morph === 2 ? 0.25 : 0.29) + rng() * 0.075;
+    const elevation = morph === 1 ? 0.30 + rng() * 0.24 : 0.12 + rng() * 0.32;
+    const forward = new THREE.Vector3(
+      Math.cos(yaw) * Math.cos(elevation),
+      Math.sin(elevation),
+      Math.sin(yaw) * Math.cos(elevation)
+    ).normalize();
+    const right = new THREE.Vector3(-Math.sin(yaw), 0, Math.cos(yaw)).normalize();
+    const normal = new THREE.Vector3().crossVectors(right, forward).normalize();
+    const petioleStart = new THREE.Vector3(0, 0.045 + rng() * 0.09, 0);
+    const petioleEnd = petioleStart.clone().addScaledVector(forward, length * 0.30)
+      .add(new THREE.Vector3(0, length * 0.16, 0));
+    addTaperedTubeSegment(b, petioleStart, petioleEnd, 0.0048, 0.0022, 4, stem, leafBase, 0.12, 0.42);
+
+    const bladeLength = length * (morph === 2 ? 0.78 : 0.88);
+    const halfWidth = length * (morph === 1 ? 0.39 : morph === 2 ? 0.34 : 0.31);
+    const first = b.positions.length / 3;
+    for (let s = 0; s < stations.length; s++) {
+      const t = stations[s];
+      const envelope = Math.pow(Math.max(0, Math.sin(Math.PI * Math.pow(t, 0.86))), 0.72);
+      for (let a = 0; a < across.length; a++) {
+        const side = across[a];
+        let margin = 1.0;
+        if (morph === 2) {
+          // Repeated deep lobes along the margin; the central midrib remains
+          // continuous and the outline is visibly unlike an ovate alpine leaf.
+          margin = 0.72 + 0.28 * Math.cos(t * Math.PI * 8.0 + 0.35);
+        } else if (morph === 1) {
+          // Sagittate aroid blade: broad basal shoulders and a tapered apex.
+          margin = 0.82 + 0.18 * Math.sin(t * Math.PI * 1.35);
+        }
+        const width = halfWidth * envelope * margin;
+        const camber = (1 - side * side) * length * 0.055;
+        const point = petioleEnd.clone()
+          .addScaledVector(forward, bladeLength * t)
+          .addScaledVector(right, side * width)
+          .addScaledVector(normal, camber + Math.sin(Math.PI * t) * length * 0.018);
+        const mix = Math.pow(t, 0.78);
+        const colour: [number, number, number] = [
+          leafBase[0] * (1 - mix) + leafTip[0] * mix,
+          leafBase[1] * (1 - mix) + leafTip[1] * mix,
+          leafBase[2] * (1 - mix) + leafTip[2] * mix,
+        ];
+        pushVertex(
+          b, point.x, point.y, point.z,
+          normal.x, normal.y, normal.z,
+          colour[0], colour[1], colour[2],
+          (side + 1) * 0.5, t, 0.38 + t * 0.58, 1
+        );
+      }
+    }
+    for (let s = 0; s < stations.length - 1; s++) {
+      const row0 = first + s * 3;
+      const row1 = row0 + 3;
+      for (let a = 0; a < 2; a++) {
+        const v0 = row0 + a;
+        const v1 = v0 + 1;
+        const v2 = row1 + a;
+        const v3 = v2 + 1;
+        b.indices.push(v0, v1, v2, v1, v3, v2);
+        b.indices.push(v0, v2, v1, v1, v2, v3);
+      }
+    }
+  }
   return finalizeBuilder(b);
 }
