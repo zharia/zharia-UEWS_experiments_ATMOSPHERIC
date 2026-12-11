@@ -983,8 +983,8 @@ function addTropicalLamina(
       const u = j / across;
       const lateral = u * 2 - 1;
       let shape = 1;
-      if (kind === 'alocasia') shape = 0.24 + 0.76 * Math.pow(t, 0.72);
-      if (kind === 'monstera') shape *= 0.82 + 0.18 * Math.cos(t * Math.PI * 9);
+      if (kind === 'alocasia') shape = 0.78 + 0.22 * Math.sin(Math.PI * t);
+      // Fenestrations are cut from the mesh below; keep the lamina envelope smooth.
       if (kind === 'croton') shape *= 0.72 + 0.28 * Math.sin(t * Math.PI * 3);
       const half = width * envelope * shape;
       const camber = (1 - lateral * lateral) * width * 0.11;
