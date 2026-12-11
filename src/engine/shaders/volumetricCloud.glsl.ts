@@ -453,8 +453,8 @@ void main() {
           float mt = mix(fStart, fEnd, (float(m) + temporalJitter) / 5.0);
           vec3 mp = ro + rd * mt;
           float lowBand = exp(-max(0.0, mp.y - 0.05) * 1.55) * step(-0.15, mp.y);
-          float wCurl = 0.65 + 0.55 * valueNoise2D(mp.xz * 0.7 - uWindVector.xz * uTime * 4.0);
-          mistIntegral += lowBand * wCurl * segLen;
+          float windModulation = 0.65 + 0.55 * valueNoise2D(mp.xz * 0.7 - uWindVector.xz * uTime * 4.0);
+          mistIntegral += lowBand * windModulation * segLen;
         }
         float mistAmount = 1.0 - exp(-mistIntegral * 0.36 * uFogDensity);
         vec3 mistCol = mix(uSkyHorizonTint * 0.78, uSunColor * 0.42, pow(max(0.0, cosTheta), 3.0) * 0.38);
