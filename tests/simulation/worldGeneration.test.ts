@@ -56,7 +56,7 @@ test('world-space habitat sampling is stable, centred and bounded', () => {
   assert.equal(sampleHabitatAt(cells, width, width, cellSize, 4.95, 0), cells[9 * width + 18]);
   assert.equal(sampleHabitatAt(cells, width, width, cellSize, 5.01, 0), null);
   assert.equal(sampleHabitatAt(cells, width, width, cellSize, 0, -5.01), null);
-  assert.throws(() => sampleHabitatAt(cells, width, width, 0, 0, 0, 0));
+  assert.throws(() => sampleHabitatAt(cells, width, width, 0, 0, 0));
 });
 
 test('renderer-scale WFC patches collapse deterministically for both biomes', () => {
