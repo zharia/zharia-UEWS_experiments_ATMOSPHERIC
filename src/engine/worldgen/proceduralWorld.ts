@@ -72,6 +72,54 @@ function warpedCoordinates(x: number, z: number, seed: number, amount: number): 
 }
 
 /**
+ * Coherent geomorphology assembled from continental structure, uplift belts,
+ * plateau margins, erosional valleys and nested surface relief. The fields are
+ * seed-derived and domain-warped; no fixed landmark coordinates are authored.
+ */
+function landformElevation(x: number, z: number, seed: number, biome: WorldBiome): number {
+  const tropical = biome === 'tropical_subtropical';
+  const [wx, wz] = warpedCoordinates(x, z, seed, tropical ? 2.15 : 1.75);
+  const continental = fractalNoise2D(wx * 0.062, wz * 0.062, seed ^ 0x2c1b3c6d, 4);
+  const regional = fractalNoise2D(wx * 0.145, wz * 0.145, seed ^ 0x297a2d39, 5);
+  const detail = fractalNoise2D(wx * 0.62, wz * 0.62, seed ^ 0x1b56c4e9, 5);
+  const micro = fractalNoise2D(wx * 1.75, wz * 1.75, seed ^ 0x4cf5ad43, 3);
+  const rangeSpines = ridgedFractal2D(wx * 0.105, wz * 0.105, seed ^ 0x5bd1e995, 5);
+  const secondaryRidges = ridgedFractal2D(wx * 0.29, wz * 0.29, seed ^ 0x6a09e667, 4);
+  const basinField = fractalNoise2D(wx * 0.09 + 31, wz * 0.09 - 17, seed ^ 0x3c6ef372, 4);
+  const valleyField = fractalNoise2D(wx * 0.19 - 13, wz * 0.19 + 23, seed ^ 0xbb67ae85, 4);
+  const uplift = smoothstep(-0.18, 0.34, continental);
+  const basin = Math.max(0, -basinField - 0.015);
+  const valley = Math.max(0, -valleyField - 0.035);
+
+  if (tropical) {
+    // Tropical/subtropical geography: broad lowlands, raised plateaux with
+    // dissected escarpments, isolated uplands and deeply weathered basins.
+    const plateau = smoothstep(-0.08, 0.30, regional + continental * 0.48);
+    const escarpment = plateau * (1 - plateau) * 4;
+    const upland = uplift * (0.075 + rangeSpines * 0.16);
+    const dissected = secondaryRidges * (0.025 + plateau * 0.055);
+    return clamp(
+      0.39 + continental * 0.16 + plateau * 0.15 + upland + dissected
+      + escarpment * 0.035 + detail * 0.075 + micro * 0.018
+      - basin * 0.13 - valley * (0.035 + uplift * 0.045),
+      0.025, 0.98,
+    );
+  }
+
+  // Alpine geography: linked mountain belts, high massifs, broad glacial
+  // troughs, cirque-like local depressions and lower intermontane basins.
+  const massif = uplift * (0.13 + rangeSpines * 0.34);
+  const crest = secondaryRidges * (0.035 + uplift * 0.095);
+  const glacialValleys = valley * (0.055 + uplift * 0.12);
+  const intermontaneBasin = basin * (0.075 + (1 - uplift) * 0.055);
+  return clamp(
+    0.43 + continental * 0.19 + regional * 0.075 + massif + crest
+    + detail * 0.065 + micro * 0.018 - glacialValleys - intermontaneBasin,
+    0.025, 0.98,
+  );
+}
+
+/**
  * Continuous terrain field. Coordinates are world-space; no hand-authored peak,
  * ridge or fjord coordinates are embedded in the generator.
  */
@@ -82,41 +130,28 @@ export function sampleProceduralTerrain(
   biome: WorldBiome,
 ): TerrainSample {
   const tropical = biome === 'tropical_subtropical';
-  const warp = tropical ? 1.25 : 0.92;
-  const [wx, wz] = warpedCoordinates(x, z, seed, warp);
-  const broad = fractalNoise2D(wx * (tropical ? 0.105 : 0.14), wz * (tropical ? 0.105 : 0.14), seed ^ 0x2c1b3c6d, 6);
-  const medium = fractalNoise2D(wx * 0.34, wz * 0.34, seed ^ 0x297a2d39, 5);
-  const fine = fractalNoise2D(wx * 1.15, wz * 1.15, seed ^ 0x1b56c4e9, 4);
-  const ridges = ridgedFractal2D(wx * 0.22, wz * 0.22, seed ^ 0x5bd1e995, 5);
-  const basin = fractalNoise2D(wx * 0.075 + 31, wz * 0.075 - 17, seed ^ 0x6a09e667, 3);
-
-  // Tropical lowlands have subdued relief and broad alluvial basins;
-  // alpine terrain has stronger ridge uplift and sharper relief.
-  const relief = tropical
-    ? 0.34 + broad * 0.10 + medium * 0.075 + fine * 0.018 + ridges * 0.035 - Math.max(0, -basin) * 0.035
-    : 0.52 + broad * 0.19 + medium * 0.13 + fine * 0.035 + ridges * 0.17;
-  const elevation = clamp(relief, 0.025, 0.98);
-
+  const elevation = landformElevation(x, z, seed, biome);
   const e = 0.035;
-  const hL = sampleHeightOnly(x - e, z, seed, biome);
-  const hR = sampleHeightOnly(x + e, z, seed, biome);
-  const hD = sampleHeightOnly(x, z - e, seed, biome);
-  const hU = sampleHeightOnly(x, z + e, seed, biome);
-  const slope = clamp(Math.hypot((hR - hL) / (2 * e), (hU - hD) / (2 * e)) / 1.8, 0, 1);
+  const hL = landformElevation(x - e, z, seed, biome);
+  const hR = landformElevation(x + e, z, seed, biome);
+  const hD = landformElevation(x, z - e, seed, biome);
+  const hU = landformElevation(x, z + e, seed, biome);
+  const slope = clamp(Math.hypot((hR - hL) / (2 * e), (hU - hD) / (2 * e)) / 1.35, 0, 1);
 
-  // A cheap deterministic convergence proxy: low terrain and convergent
-  // broad-scale potential favour wetter, depositional sites.
-  const convergence = 1 - smoothstep(0.025, 0.24, elevation);
+  // Low-gradient convergent terrain accumulates moisture; exposed uplands
+  // cool with elevation and lose soil on steep slopes.
+  const convergence = 1 - smoothstep(0.035, 0.30, elevation);
   const rainfall = fractalNoise2D(x * 0.19 + 8, z * 0.19 - 11, seed ^ 0x3c6ef372, 4) * 0.5 + 0.5;
-  const moisture = clamp((tropical ? 0.68 : 0.42) + rainfall * 0.24 + convergence * 0.22 - slope * 0.28, 0, 1);
-  const drainage = clamp(0.18 + slope * 0.64 + (1 - moisture) * 0.18, 0, 1);
-  const temperature = clamp((tropical ? 0.78 : 0.48) - elevation * (tropical ? 0.22 : 0.62) + rainfall * 0.035, 0, 1);
+  const orographic = smoothstep(0.42, 0.82, elevation) * (tropical ? 0.06 : 0.14);
+  const moisture = clamp((tropical ? 0.66 : 0.40) + rainfall * 0.22 + convergence * 0.18 - slope * 0.30 - orographic, 0, 1);
+  const drainage = clamp(0.14 + slope * 0.68 + (1 - moisture) * 0.18, 0, 1);
+  const temperature = clamp((tropical ? 0.82 : 0.54) - elevation * (tropical ? 0.28 : 0.70) + rainfall * 0.025, 0, 1);
 
-  const substrate = elevation < 0.12 && slope < 0.16
+  const substrate = elevation < 0.15 && slope < 0.18
     ? 'sediment'
-    : slope > 0.66 || (elevation > 0.82 && !tropical)
+    : slope > 0.58 || (elevation > 0.78 && !tropical)
       ? 'exposed_rock'
-      : slope > 0.42
+      : slope > 0.34
         ? 'shallow_soil'
         : 'loam';
 
@@ -124,16 +159,7 @@ export function sampleProceduralTerrain(
 }
 
 function sampleHeightOnly(x: number, z: number, seed: number, biome: WorldBiome): number {
-  const tropical = biome === 'tropical_subtropical';
-  const [wx, wz] = warpedCoordinates(x, z, seed, tropical ? 1.25 : 0.92);
-  const broad = fractalNoise2D(wx * (tropical ? 0.105 : 0.14), wz * (tropical ? 0.105 : 0.14), seed ^ 0x2c1b3c6d, 6);
-  const medium = fractalNoise2D(wx * 0.34, wz * 0.34, seed ^ 0x297a2d39, 5);
-  const fine = fractalNoise2D(wx * 1.15, wz * 1.15, seed ^ 0x1b56c4e9, 4);
-  const ridges = ridgedFractal2D(wx * 0.22, wz * 0.22, seed ^ 0x5bd1e995, 5);
-  const basin = fractalNoise2D(wx * 0.075 + 31, wz * 0.075 - 17, seed ^ 0x6a09e667, 3);
-  return clamp(tropical
-    ? 0.34 + broad * 0.10 + medium * 0.075 + fine * 0.018 + ridges * 0.035 - Math.max(0, -basin) * 0.035
-    : 0.52 + broad * 0.19 + medium * 0.13 + fine * 0.035 + ridges * 0.17, 0.025, 0.98);
+  return landformElevation(x, z, seed, biome);
 }
 
 const TILE_WEIGHTS: Record<HabitatTile, number> = {
