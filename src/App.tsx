@@ -183,6 +183,9 @@ export default function App() {
   }, [config]);
 
   const handleLoadScene = useCallback((scene: SerializedScene) => {
+    // Synchronize renderer configuration before restoring controller state;
+    // React's config effect runs after this callback returns.
+    rendererRef.current?.updateConfig(scene.config);
     setConfig(scene.config);
     rendererRef.current?.setSimTime(scene.simTime);
     rendererRef.current?.applyCameraSnapshot(
