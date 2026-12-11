@@ -302,7 +302,7 @@ export class CloudRenderer {
       depthWrite: true,
       uniforms: {
         uCameraPos: { value: new THREE.Vector3() },
-        uFloraPalette: { value: initialConfig.floraPalette === 'tropical_subtropical' ? 1.0 : 0.0 },
+        uFloraPalette: { value: initialConfig.floraPalette ? 1.0 : 0.0 },
         uTime: { value: 0 },
         uSunDir: { value: new THREE.Vector3(0, 0.3, -1) },
         uSunColor: { value: new THREE.Vector3(1, 0.9, 0.8) },
@@ -582,7 +582,7 @@ export class CloudRenderer {
         this.floraScene.remove(batch.mesh);
       }
       this.floraSystem.dispose();
-      this.floraSystem = buildSnowglobeFloraSystem(next.seed, this.floraMat, next.floraPalette === 'tropical_subtropical');
+      this.floraSystem = buildSnowglobeFloraSystem(next.seed, this.floraMat, next.floraPalette);
       for (const batch of this.floraSystem.batches) {
         batch.mesh.renderOrder = 1;
         this.floraScene.add(batch.mesh);
