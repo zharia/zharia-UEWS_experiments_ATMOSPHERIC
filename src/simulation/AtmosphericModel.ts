@@ -150,13 +150,19 @@ export class AtmosphericModel {
       );
 
       effectiveDensity = clamp(
-        sculpture.density * lerp(0.75, 1.28, moistureFactor * 0.6 + convectiveDrive * 0.4),
+        sculpture.density *
+          lerp(0.75, 1.28, moistureFactor * 0.6 + convectiveDrive * 0.4) *
+          lifecycleFactor,
         0.2,
         2.5
       );
 
+      // Growing/mature phases retain more connected mass; dissipating phases
+      // expose more detail through erosion. Both derive from the same cycle.
       effectiveErosion = clamp(
-        sculpture.erosion * lerp(0.8, 1.2, atmosphere.turbulence),
+        sculpture.erosion *
+          lerp(0.8, 1.2, atmosphere.turbulence) *
+          lerp(1.08, 0.92, lifeWave),
         0.05,
         0.98
       );
