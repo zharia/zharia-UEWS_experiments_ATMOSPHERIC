@@ -11,6 +11,7 @@ import {
   generateAlpineRosette,
   generatePhyllotaxisFern,
   generateSpaceColonizationTree,
+  generateTropicalBroadleaf,
 } from './floraGenerator';
 import { fbm2D, globeTerrainHeight, globeTerrainNormal } from './terrainHeight';
 
@@ -135,7 +136,8 @@ interface PlacementSpec {
  */
 export function buildSnowglobeFloraSystem(
   seed: number,
-  material: THREE.ShaderMaterial
+  material: THREE.ShaderMaterial,
+  tropicalStudy = false
 ): FloraSystem {
   const rng = mulberry32(seed ^ 0x6c8e9cf5);
 
@@ -152,6 +154,7 @@ export function buildSnowglobeFloraSystem(
     moss: [],
     lichen: [],
     alpine_rosette: [],
+    tropical_broadleaf: [],
   };
 
   // Stratum 1: Primary Canopy Trees (Birch, Oak, Spruce, Scots Pine)
@@ -430,6 +433,29 @@ export function buildSnowglobeFloraSystem(
     });
   }
 
+  // In the tropical study, lowland deciduous canopy positions are reassigned
+  // to a genuinely different broadleaf architecture. Alpine conifers remain
+  // on upper slopes, preserving an elevational transition rather than merely
+  // repainting the entire alpine assemblage.
+  if (tropicalStudy) {
+    placements.tropical_broadleaf.push(...placements.birch, ...placements.oak);
+    placements.birch.length = 0;
+    placements.oak.length = 0;
+    // Moist forest-floor fern sites become smaller aroid/broadleaf understory
+    // specimens; their original alpine fern geometry is retained in baseline.
+    for (const fern of placements.fern) {
+      if (fern.moisture > 0.42 && rng() < 0.58) {
+        placements.tropical_broadleaf.push({
+          ...fern,
+          species: 'tropical_broadleaf',
+          scale: fern.scale * 0.58,
+          tint: [0.96, 0.98, 0.92],
+        });
+      }
+    }
+    placements.fern = placements.fern.filter((fern) => fern.moisture <= 0.42 || rng() >= 0.58);
+  }
+
   // Several independently seeded procedural exemplars per species prevent
   // the forest from reading as hundreds of rotated copies of one model.
   const prototypeGeos: Record<FloraSpeciesId, THREE.BufferGeometry[]> = {
@@ -445,6 +471,7 @@ export function buildSnowglobeFloraSystem(
     moss: [0, 1, 2, 3].map((i) => generateMossCushion(seed + 263 + i * 7919)),
     lichen: [0, 1, 2, 3].map((i) => generateLichenPatch(seed + 281 + i * 7919)),
     alpine_rosette: [0, 1, 2, 3].map((i) => generateAlpineRosette(seed + 307 + i * 7919)),
+    tropical_broadleaf: [0, 1, 2, 3].map((i) => generateTropicalBroadleaf(seed + 331 + i * 7919)),
   };
 
   const dummy = new THREE.Object3D();
