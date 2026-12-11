@@ -383,7 +383,8 @@ function collapsePatterns(
   height: number,
   library: TerrainPatternLibrary,
   preferredSourceMapIndex?: number,
- ): CollapsedPatternField {
+  preferredCropOrigin?: { x: number; y: number },
+): CollapsedPatternField {
   const count = width * height;
   const patterns = library.patterns;
   const patternCount = patterns.length;
