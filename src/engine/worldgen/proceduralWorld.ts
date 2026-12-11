@@ -177,14 +177,17 @@ function candidates(sample: TerrainSample, biome: WorldBiome, flowAccumulation: 
 }
 
 function compatible(a: HabitatTile, b: HabitatTile): boolean {
+  // Symmetric ecological transitions. Exposed rock may border every
+  // neighbouring habitat; river channels may also cut through rocky terrain.
+  // Suitability remains enforced by candidates(), not by adjacency relaxation.
   const rules: Record<HabitatTile, HabitatTile[]> = {
-    water: ['water', 'wetland', 'riparian'],
-    wetland: ['water', 'wetland', 'riparian', 'grassland'],
-    riparian: ['water', 'wetland', 'riparian', 'forest', 'woodland', 'grassland'],
-    forest: ['riparian', 'forest', 'woodland', 'grassland'],
+    water: ['water', 'wetland', 'riparian', 'rock'],
+    wetland: ['water', 'wetland', 'riparian', 'grassland', 'forest', 'rock'],
+    riparian: ['water', 'wetland', 'riparian', 'forest', 'woodland', 'grassland', 'rock'],
+    forest: ['wetland', 'riparian', 'forest', 'woodland', 'grassland', 'rock'],
     woodland: ['riparian', 'forest', 'woodland', 'grassland', 'rock'],
     grassland: ['wetland', 'riparian', 'forest', 'woodland', 'grassland', 'rock'],
-    rock: ['woodland', 'grassland', 'rock'],
+    rock: ['water', 'wetland', 'riparian', 'forest', 'woodland', 'grassland', 'rock'],
   };
   return rules[a].includes(b);
 }
