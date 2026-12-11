@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { AtmosphericModel } from '../simulation/AtmosphericModel';
 import { interpolateWeatherConfig, WEATHER_PRESET_TRANSITION_SECONDS } from '../simulation/weatherTransition';
 import { advanceSimulationClock } from '../simulation/clock';
+import { getSnowglobeEnvironmentState } from '../simulation/snowglobeEnvironment';
 import { clamp } from '../simulation/prng';
 import { MORPHOLOGY_PROFILES } from '../simulation/presets';
 import type {
@@ -389,6 +390,10 @@ export class CloudRenderer {
         uResolution: { value: new THREE.Vector2(width, height) },
         uTime: { value: 0 },
         uWorldFraming: { value: initialConfig.worldFraming === 'snowglobe' ? 0 : 1 },
+        uEnvironmentFrom: { value: 0 },
+        uEnvironmentTo: { value: 1 },
+        uEnvironmentBlend: { value: 0 },
+        uEnvironmentSeed: { value: initialConfig.seed },
         uSunDir: { value: new THREE.Vector3(0, 0.3, -1) },
         uSunColor: { value: new THREE.Vector3(1, 0.9, 0.8) },
         uSkyZenithTint: { value: new THREE.Vector3(0.15, 0.35, 0.78) },
@@ -923,6 +928,11 @@ export class CloudRenderer {
     fu.uResolution.value.set(width, height);
     fu.uTime.value = this.simTime;
     fu.uWorldFraming.value = this.config.worldFraming === 'snowglobe' ? 0 : 1;
+    const environment = getSnowglobeEnvironmentState(this.simTime, this.config.seed);
+    fu.uEnvironmentFrom.value = environment.from;
+    fu.uEnvironmentTo.value = environment.to;
+    fu.uEnvironmentBlend.value = environment.blend;
+    fu.uEnvironmentSeed.value = this.config.seed;
 
     fu.uSunDir.value.copy(cu.uSunDir.value);
     fu.uSunColor.value.copy(_sunColorVec);
