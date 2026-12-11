@@ -370,7 +370,7 @@ function collapsePatterns(seed: number, width: number, height: number, patterns:
   }
   const { right, down } = compatibility;
 
-  for (let attempt = 0; attempt < 24; attempt++) {
+  for (let attempt = 0; attempt < 48; attempt++) {
     const random = makeRandom(seed ^ Math.imul(attempt + 1, 0x9e3779b9));
     const domains = Array.from({ length: count }, () => Array.from({ length: patternCount }, (_, i) => i));
     const versions = new Uint32Array(count);
@@ -460,7 +460,7 @@ function collapsePatterns(seed: number, width: number, height: number, patterns:
       return solution;
     }
   }
-  throw new Error('Slope-pattern terrain WFC could not find a consistent field after 24 deterministic restarts');
+  throw new Error('Slope-pattern terrain WFC could not find a consistent field after 48 deterministic restarts');
 }
 
 function decodeSlope(code: number): [number, number] {
@@ -562,12 +562,12 @@ export function synthesizeTerrainWfc(
   // A 13x13 WFC patch is the largest synthesis domain that can be directly
   // supported by those overlapping source patterns; the renderer's larger
   // field is resampled from the hierarchical solution.
-  const fineSize = Math.min(size, 13);
+  const fineSize = Math.min(size, 9);
   const fine = solveScale(seed, fineSize);
   if (fineSize <= 7) return fineSize === size ? fine : resampleHeightfield(fine, fineSize, size);
 
-  const coarseSize = 7;
-  const middleSize = Math.min(fineSize, 9);
+  const coarseSize = 5;
+  const middleSize = Math.min(fineSize, 7);
   const coarse = resampleHeightfield(
     solveScale(seed ^ 0x6d2b79f5, coarseSize), coarseSize, size,
   );
