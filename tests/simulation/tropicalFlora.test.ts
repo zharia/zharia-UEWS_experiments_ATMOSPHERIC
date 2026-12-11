@@ -11,6 +11,7 @@ import {
   generateTropicalFern,
 } from '../../src/engine/flora/floraGenerator';
 import { buildSnowglobeFloraSystem } from '../../src/engine/flora/ecosystemDistribution';
+import { createGeneratedTerrainField } from '../../src/engine/worldgen/generatedTerrainField';
 
 const tropicalGenerators = [
   ['Ficus', generateFicusTree],
@@ -53,8 +54,10 @@ test('Ficus geometry separates woody scaffold from broadleaf laminae', () => {
 
 test('biome selection builds mutually exclusive alpine and tropical flora batches', () => {
   const material = new THREE.ShaderMaterial();
-  const alpine = buildSnowglobeFloraSystem(73, material, 'alpine');
-  const tropical = buildSnowglobeFloraSystem(73, material, 'tropical_subtropical');
+  const alpineTerrain = createGeneratedTerrainField(73, 'alpine', 65);
+  const tropicalTerrain = createGeneratedTerrainField(73, 'tropical_subtropical', 65);
+  const alpine = buildSnowglobeFloraSystem(73, material, 'alpine', alpineTerrain);
+  const tropical = buildSnowglobeFloraSystem(73, material, 'tropical_subtropical', tropicalTerrain);
 
   const alpineSpecies = new Set(alpine.batches.map((batch) => batch.species));
   const tropicalSpecies = new Set(tropical.batches.map((batch) => batch.species));
@@ -70,5 +73,7 @@ test('biome selection builds mutually exclusive alpine and tropical flora batche
 
   alpine.dispose();
   tropical.dispose();
+  alpineTerrain.dispose();
+  tropicalTerrain.dispose();
   material.dispose();
 });
