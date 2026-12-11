@@ -659,7 +659,11 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                         { key: 'volumetricLighting', label: 'Volumetric God-Rays' },
                         { key: 'temporalAccumulation', label: 'Temporal Accumulation' },
                         { key: 'dynamicResolution', label: 'Dynamic Res' },
-                        { key: 'postProcessing', label: 'ACES & Post-FX' },
+                        { key: 'postProcessing', label: 'Post-FX Master' },
+                        { key: 'celShading', label: 'Soft Cel Bands' },
+                        { key: 'edgeDefinition', label: 'Depth / Normal Edges' },
+                        { key: 'ambientOcclusion', label: 'Contact Occlusion' },
+                        { key: 'bloom', label: 'Subtle Bloom' },
                       ] as { key: keyof RenderConfigParams; label: string }[]
                     ).map((item) => {
                       const checked = Boolean(config.rendering[item.key]);
