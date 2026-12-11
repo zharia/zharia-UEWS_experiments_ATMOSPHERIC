@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   prepare:
@@ -34,3 +34,12 @@ jobs:
           path: src/engine/worldgen/terrainExemplarAtlas.generated.ts
           if-no-files-found: error
           retention-days: 14
+
+      - name: Commit generated measured exemplar atlas
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add src/engine/worldgen/terrainExemplarAtlas.generated.ts
+          git diff --cached --quiet && exit 0
+          git commit -m "Add measured SRTM terrain exemplar atlas"
+          git push
