@@ -156,7 +156,7 @@ export function buildSnowglobeFloraSystem(
 
     let species: FloraSpeciesId;
     let tint: [number, number, number];
-    let scale = 1.85 + rng() * 0.65;
+    let scale = 3.0 + rng() * 0.65;
 
     if (c.y < 0.36) {
       // Lower fjord valleys: deciduous oaks & birches + occasional riverside spruce
@@ -213,13 +213,13 @@ export function buildSnowglobeFloraSystem(
   // ecologically selective; on some seeds/terrain combinations it can leave
   // broad slopes without any canopy trees. This deterministic, jittered grid
   // guarantees visible woodland while still respecting the terrain mask.
-  for (let gx = -3.75; gx <= 3.75; gx += 0.34) {
-    for (let gz = -3.75; gz <= 3.75; gz += 0.34) {
+  for (let gx = -3.75; gx <= 3.75; gx += 0.30) {
+    for (let gz = -3.75; gz <= 3.75; gz += 0.30) {
       const x = gx + (rng() - 0.5) * 0.12;
       const z = gz + (rng() - 0.5) * 0.12;
       const c = evaluateCandidate(x, z);
-      if (!c || c.slope < 0.28 || c.y < 0.035 || c.y > 0.82) continue;
-      if (rng() > 0.48) continue;
+      if (!c || Math.hypot(c.x, c.z) > 3.95 || c.slope < 0.28 || c.y < 0.035 || c.y > 0.82) continue;
+      if (rng() > 0.62) continue;
 
       let species: FloraSpeciesId;
       let tint: [number, number, number];
@@ -238,7 +238,7 @@ export function buildSnowglobeFloraSystem(
         x: c.x,
         y: c.y,
         z: c.z,
-        scale: 2.75 + rng() * 0.85,
+        scale: 3.45 + rng() * 0.65,
         rotY: rng() * Math.PI * 2,
         tiltX: (rng() - 0.5) * 0.045,
         tiltZ: (rng() - 0.5) * 0.045,
