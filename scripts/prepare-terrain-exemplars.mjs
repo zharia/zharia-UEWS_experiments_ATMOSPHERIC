@@ -10,7 +10,7 @@ const TILE_SOURCES = [
   { tile: 'S29E029', biome: 'tropical_subtropical', name: 'Maloti-Drakensberg' },
   { tile: 'S23E030', biome: 'tropical_subtropical', name: 'Southern African plateau' },
   { tile: 'N00E023', biome: 'tropical_subtropical', name: 'Congo Basin' },
-  { tile: 'S13W078', biome: 'tropical_subtropical', name: 'Tropical Andes' },
+  { tile: 'S13W072', biome: 'tropical_subtropical', name: 'Tropical Andes' },
 ];
 
 function tileUrl(tile) {
