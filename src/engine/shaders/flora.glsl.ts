@@ -13,6 +13,7 @@ uniform float uTurbulence;
 
 out vec3 vWorldPos;
 out vec3 vWorldNormal;
+out vec3 vViewNormal;
 out vec3 vVertColor;
 out vec2 vUv;
 out float vMatKind;
@@ -47,6 +48,7 @@ void main() {
 
   vWorldPos = localWorld.xyz;
   vWorldNormal = worldN;
+  vViewNormal = normalize(mat3(viewMatrix) * worldN);
   vVertColor = color * instanceColor;
   vUv = uv;
   vMatKind = aMatKind;
@@ -62,6 +64,7 @@ precision highp float;
 
 in vec3 vWorldPos;
 in vec3 vWorldNormal;
+in vec3 vViewNormal;
 in vec3 vVertColor;
 in vec2 vUv;
 in float vMatKind;
@@ -70,6 +73,7 @@ in vec4 vInstParam;
 
 layout(location = 0) out vec4 fragColor;
 layout(location = 1) out vec4 materialData;
+layout(location = 2) out vec4 normalData;
 
 uniform sampler2D uWeatherMap;
 
@@ -447,5 +451,8 @@ void main() {
   // non-flora geometry (terrain) and cleared background; valid flora IDs are 1..8.
   float materialId = floor(vMatKind + 0.5) + 1.0;
   materialData = vec4(materialId / 255.0, 0.0, 0.0, 1.0);
+  vec3 outputNormal = normalize(vViewNormal);
+  if (!gl_FrontFacing) outputNormal = -outputNormal;
+  normalData = vec4(outputNormal * 0.5 + 0.5, 1.0);
 }
 `;
