@@ -731,11 +731,9 @@ void main() {
         interiorBg = abyss;
       }
 
-      // Composite the rendered botanical fragments inside the glass shell.
-      // Terrain visibility is temporarily left to the flora pass depth buffer;
-      // this isolates whether the analytic ray-depth comparison was rejecting
-      // the complete forest. Restore analytic terrain occlusion after visual
-      // acceptance of the actual procedural geometry.
+      // Composite botanical fragments only after the flora depth prepass
+      // has tested them against the same generated heightfield used by this
+      // terrain ray intersection. Plants behind ridges therefore remain hidden.
       vec4 floraSample = texture(uFloraTex, vUv);
       if (floraSample.a > 0.5) {
         interiorBg = floraSample.rgb;
