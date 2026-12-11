@@ -230,7 +230,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                       <option value="tropical_subtropical">Tropical / subtropical lowlands</option>
                     </select>
                     <span className="text-[10px] leading-relaxed text-slate-500">
-                      Adds tropical broadleaf canopy forms in moist lowlands; alpine conifers remain on upper slopes.
+                      Switches to Ficus and palm canopy with Monstera, Alocasia, Croton and tropical ferns in the moist understory.
                     </span>
                   </div>
 
