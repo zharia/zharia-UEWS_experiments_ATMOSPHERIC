@@ -324,9 +324,9 @@ void main() {
     float shootRidge = exp(-abs(vUv.x - 0.5) * 18.0);
     albedo *= vec3(0.92 + shootRidge * 0.08, 0.95 + shootTip * 0.06, 0.90 + shootRidge * 0.05);
   } else if (vMatKind > 5.5 && vMatKind < 6.5) {
-    float thallusGrain = floraFilteredNoise3(vWorldPos * 92.0);
+    float thallusGrain = floraFilteredNoise3(vWorldPos * 148.0);
     float lobeEdge = smoothstep(0.66, 0.96, abs(vUv.x - 0.5) * 2.0);
-    albedo *= vec3(0.92 + thallusGrain * 0.12, 0.93 + thallusGrain * 0.10, 0.88 + lobeEdge * 0.08);
+    albedo *= vec3(0.82 + thallusGrain * 0.34, 0.84 + thallusGrain * 0.30, 0.78 + lobeEdge * 0.18);
   } else if (vMatKind > 6.5 && vMatKind < 7.5) {
     float leafRidge = exp(-abs(vUv.x - 0.5) * 82.0);
     albedo *= vec3(0.92 + leafRidge * 0.12, 0.96 + leafRidge * 0.13, 0.90 + leafRidge * 0.08);
@@ -391,12 +391,32 @@ void main() {
   vec3 phaseOffset = vec3(plantSeed * 2.17, plantSeed * 0.73, -plantSeed * 1.61);
   float broadPigment = floraFilteredNoise3(vWorldPos * 3.8 + phaseOffset);
   float finePigment = floraFilteredNoise3(vWorldPos * 18.0 + phaseOffset * 1.9);
-  float microPigment = floraFilteredNoise3(vWorldPos * 48.0 + phaseOffset * 3.1);
+  float microPigment = floraFilteredNoise3(vWorldPos * 96.0 + phaseOffset * 3.1);
+  float ultraMicro = floraFilteredNoise3(vWorldPos * 168.0 + phaseOffset * 4.7);
   float clusterPigment = floraFilteredNoise3(vWorldPos * 2.25 + phaseOffset * 0.6);
-  float pigment = (broadPigment - 0.5) * 0.34
-    + (finePigment - 0.5) * 0.13
-    + (microPigment - 0.5) * 0.045
-    + (clusterPigment - 0.5) * (vMatKind > 0.5 && vMatKind < 2.5 ? 0.18 : 0.07);
+  float pigment = (broadPigment - 0.5) * 0.38
+    + (finePigment - 0.5) * 0.20
+    + (microPigment - 0.5) * 0.105
+    + (ultraMicro - 0.5) * 0.055
+    + (clusterPigment - 0.5) * (vMatKind > 0.5 && vMatKind < 2.5 ? 0.22 : 0.11);
+
+  // High-frequency organ-local pigment is deliberately stronger than the
+  // previous barely perceptible colour wash. Derivative filtering fades it
+  // before it aliases, while the UV domain keeps veins aligned to each leaf.
+  float uvFootprint = max(fwidth(vUv.x), fwidth(vUv.y));
+  float uvDetailWeight = 1.0 - smoothstep(0.018, 0.075, uvFootprint);
+  float organGrain = floraNoise3(vec3(vUv * vec2(190.0, 270.0), plantSeed * 0.37));
+  float organMottle = floraNoise3(vec3(vUv * vec2(74.0, 112.0), plantSeed * 0.61 + 3.7));
+  float veinFiligree = 1.0 - smoothstep(0.012, 0.055,
+    abs(fract(vUv.y * 17.0 + (vUv.x - 0.5) * 8.0) - 0.5));
+  float organContrast = (organGrain - 0.5) * 0.22
+    + (organMottle - 0.5) * 0.18;
+  if (vMatKind > 0.5 && vMatKind < 1.5) {
+    organContrast += (veinFiligree - 0.5) * 0.16;
+  } else if (vMatKind > 1.5 && vMatKind < 2.5) {
+    organContrast += (exp(-abs(fract(vUv.x * 9.0) - 0.5) * 12.0) - 0.25) * 0.18;
+  }
+  pigment += organContrast * uvDetailWeight;
 
   float barkGrain = floraFilteredNoise3(vec3(
     vWorldPos.x * 48.0 + plantSeed,
@@ -409,7 +429,7 @@ void main() {
   vec3 chromatogram = floraChromatography(vUv, vWorldPos, plantSeed, vMatKind);
   // Blend pigment separation into the generated species colours; this is
   // organ-local diffusion, while the earlier climate tint remains regional.
-  float chromatogramStrength = vMatKind < 0.5 ? 0.42 : 0.52;
+  float chromatogramStrength = vMatKind < 0.5 ? 0.58 : 0.68;
   albedo *= mix(vec3(1.0), chromatogram, chromatogramStrength);
 
   // Moisture is spatially varying per plant and affects both pigment and
