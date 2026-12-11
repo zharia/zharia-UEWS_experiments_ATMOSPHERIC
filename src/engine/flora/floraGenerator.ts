@@ -436,10 +436,10 @@ export function generateSpaceColonizationTree(
   // Root flare widening
   nodes[0].radius *= 1.42;
 
-  const barkBase: [number, number, number] = isBirch ? [0.76, 0.74, 0.68] : [0.22, 0.16, 0.12];
-  const barkTip: [number, number, number] = isBirch ? [0.42, 0.39, 0.35] : [0.28, 0.22, 0.17];
-  const leafBase: [number, number, number] = isBirch ? [0.18, 0.34, 0.12] : [0.10, 0.24, 0.09];
-  const leafTip: [number, number, number] = isBirch ? [0.42, 0.56, 0.18] : [0.24, 0.42, 0.14];
+  const barkBase: [number, number, number] = isBirch ? [0.79, 0.76, 0.68] : [0.25, 0.19, 0.14];
+  const barkTip: [number, number, number] = isBirch ? [0.55, 0.51, 0.44] : [0.34, 0.27, 0.20];
+  const leafBase: [number, number, number] = isBirch ? [0.23, 0.36, 0.16] : [0.13, 0.27, 0.12];
+  const leafTip: [number, number, number] = isBirch ? [0.43, 0.53, 0.25] : [0.30, 0.44, 0.19];
 
   // 5. Sweep branches & attach Fibonacci leaf rosettes on terminal twigs
   const maxHeight = Math.max(0.5, crownCenterY + crownRy);
@@ -501,16 +501,16 @@ export function generateLSystemConifer(
   const baseRadius = isSpruce ? 0.032 : isKrummholz ? 0.022 : 0.030;
 
   const barkCol: [number, number, number] = isSpruce
-    ? [0.21, 0.15, 0.11]
-    : [0.36, 0.21, 0.13]; // Scots pine russet upper bark
+    ? [0.27, 0.21, 0.16]
+    : [0.43, 0.29, 0.19]; // Scots pine russet upper bark
   const needleBase: [number, number, number] = isSpruce
-    ? [0.06, 0.16, 0.08]
+    ? [0.10, 0.22, 0.13]
     : isKrummholz
-      ? [0.09, 0.20, 0.11]
-      : [0.08, 0.21, 0.11];
+      ? [0.14, 0.25, 0.15]
+      : [0.13, 0.27, 0.15];
   const needleTip: [number, number, number] = isSpruce
-    ? [0.14, 0.31, 0.15]
-    : [0.18, 0.36, 0.17];
+    ? [0.23, 0.37, 0.20]
+    : [0.27, 0.40, 0.22];
 
   // Build stochastic curved main trunk from root flare (-0.025)
   const trunkPts: THREE.Vector3[] = [new THREE.Vector3(0, -0.025, 0)];
@@ -633,8 +633,8 @@ export function generatePhyllotaxisFern(seed: number): THREE.BufferGeometry {
   const frondCount = 9;
   const goldenAngle = Math.PI * (3 - Math.sqrt(5));
   const segs = 6;
-  const baseCol: [number, number, number] = [0.09, 0.24, 0.08];
-  const tipCol: [number, number, number] = [0.28, 0.52, 0.15];
+  const baseCol: [number, number, number] = [0.15, 0.29, 0.14];
+  const tipCol: [number, number, number] = [0.34, 0.48, 0.23];
 
   for (let f = 0; f < frondCount; f++) {
     const phi = f * goldenAngle + rng() * 0.15;
@@ -728,9 +728,9 @@ export function generateFloweringShrub(seed: number): THREE.BufferGeometry {
   const rng = mulberry32(seed);
   const b = createBuilder();
 
-  const stemCol: [number, number, number] = [0.26, 0.18, 0.12];
-  const leafBase: [number, number, number] = [0.11, 0.27, 0.10];
-  const leafTip: [number, number, number] = [0.24, 0.44, 0.16];
+  const stemCol: [number, number, number] = [0.34, 0.25, 0.17];
+  const leafBase: [number, number, number] = [0.16, 0.30, 0.15];
+  const leafTip: [number, number, number] = [0.32, 0.47, 0.23];
 
   // Pick floral hue (alpine heather violet-rose or golden buttercup)
   const petalCol: [number, number, number] =
@@ -768,10 +768,10 @@ export function generateMeadowTuft(seed: number): THREE.BufferGeometry {
   const b = createBuilder();
   const blades = 13 + Math.floor(rng() * 6);
   const rootPalette: [number, number, number][] = [
-    [0.10, 0.20, 0.065], [0.14, 0.25, 0.075], [0.17, 0.27, 0.085],
+    [0.16, 0.24, 0.105], [0.20, 0.29, 0.13], [0.23, 0.31, 0.15],
   ];
   const tipPalette: [number, number, number][] = [
-    [0.30, 0.43, 0.14], [0.38, 0.49, 0.18], [0.43, 0.48, 0.20],
+    [0.38, 0.48, 0.23], [0.45, 0.53, 0.28], [0.50, 0.52, 0.30],
   ];
   const stations = [0, 0.22, 0.48, 0.74, 1];
 
@@ -846,8 +846,8 @@ export function generateMossCushion(seed: number): THREE.BufferGeometry {
   const b = createBuilder();
   const shoots = 34;
   const palette: [number, number, number][] = [
-    [0.12, 0.24, 0.075], [0.19, 0.32, 0.10],
-    [0.27, 0.38, 0.13], [0.34, 0.39, 0.17],
+    [0.17, 0.27, 0.12], [0.22, 0.34, 0.16],
+    [0.29, 0.39, 0.20], [0.38, 0.43, 0.25],
   ];
 
   for (let i = 0; i < shoots; i++) {
@@ -902,8 +902,8 @@ export function generateLichenPatch(seed: number): THREE.BufferGeometry {
   const sectors = 18;
   const rings = 3;
   const palette: [number, number, number][] = [
-    [0.48, 0.49, 0.31], [0.58, 0.55, 0.35],
-    [0.38, 0.43, 0.30], [0.65, 0.61, 0.43],
+    [0.48, 0.49, 0.38], [0.59, 0.56, 0.43],
+    [0.40, 0.46, 0.38], [0.68, 0.63, 0.49],
   ];
   const phase = rng() * Math.PI * 2;
   const col = palette[Math.floor(rng() * palette.length)];
@@ -953,8 +953,8 @@ export function generateAlpineRosette(seed: number): THREE.BufferGeometry {
   const rng = mulberry32(seed);
   const b = createBuilder();
   const leafCount = 7 + Math.floor(rng() * 3);
-  const base: [number, number, number] = [0.18, 0.34, 0.13];
-  const tip: [number, number, number] = [0.48, 0.55, 0.25];
+  const base: [number, number, number] = [0.20, 0.34, 0.18];
+  const tip: [number, number, number] = [0.48, 0.56, 0.32];
   addFoliageRosette(b, new THREE.Vector3(0, 0.002, 0), 0.045, leafCount, base, tip, 0.16, 7, rng, 0.12);
   return finalizeBuilder(b);
 }
