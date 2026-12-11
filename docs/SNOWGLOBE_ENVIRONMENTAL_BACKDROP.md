@@ -123,3 +123,7 @@ Weather and time-of-day remain authoritative for the globe's internal atmosphere
 - No permanent UI controls or environment selector required for the first implementation.
 - No high-frequency animated clouds or storms competing with the globe.
 - No external image-based skyboxes.
+
+### Interior atmospheric horizon
+
+The sky rendered inside the snow globe must not resolve into a conspicuous blue horizontal band. Retain a blue zenith where it contributes to atmospheric depth, but selectively desaturate low-angle Rayleigh scattering into a restrained warm-neutral limb. This treatment applies only near the atmospheric horizon; it must not flatten the entire sky, bleach the landscape, or remove the existing day/twilight/night variation.
