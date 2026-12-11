@@ -162,10 +162,16 @@ export function buildSnowglobeFloraSystem(
     lichen: [],
     alpine_rosette: [],
     tropical_broadleaf: [],
+    ficus: [],
+    monstera: [],
+    alocasia: [],
+    croton: [],
+    palm: [],
+    tropical_fern: [],
   };
 
 
-  if (palette === 'alpine') {
+  if (!tropicalStudy) {
     // Stratum 1: Primary Canopy Trees (Birch, Oak, Spruce, Scots Pine)
     const canopySamples = samplePoissonDisc(4.35, 0.72, rng);
     for (const pt of canopySamples) {
@@ -442,26 +448,7 @@ export function buildSnowglobeFloraSystem(
       });
     }
   
-    // In the tropical study, lowland deciduous canopy positions are reassigned
-    // to a genuinely different broadleaf architecture. Alpine conifers remain
-    // on upper slopes, preserving an elevational transition rather than merely
-    // repainting the entire alpine assemblage.
-    if (tropicalStudy) {
-      placements.tropical_broadleaf.push(...placements.birch, ...placements.oak);
-      placements.birch.length = 0;
-      placements.oak.length = 0;
-      // Moist forest-floor fern sites become smaller aroid/broadleaf understory
-      // specimens; their original alpine fern geometry is retained in baseline.
-      const remainingFern: PlacementSpec[] = [];
-      for (const fern of placements.fern) {
-        if (fern.moisture > 0.42 && rng() < 0.58) {
-          placements.tropical_broadleaf.push({
-            ...fern,
-            species: 'tropical_broadleaf',
-            scale: fern.scale * 0.58,
-            tint: [0.96, 0.98, 0.92],
-          });
-        } else {
+  } else {
           remainingFern.push(fern);
         }
       }
