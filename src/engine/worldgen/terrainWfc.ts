@@ -189,7 +189,7 @@ function addExemplarPatterns(exemplar: TerrainExemplarData, counts: Map<string, 
   // Reduce each measured tile to a compact, contiguous source lattice. Every
   // 3x3 window is extracted at stride one so WFC neighbours have real overlap;
   // subsampling disjoint windows would create a vocabulary with no adjacency.
-  const sourceSize = 11;
+  const sourceSize = 17;
   const original = Float64Array.from(exemplar.elevations);
   const source = new Float64Array(sourceSize * sourceSize);
   for (let y = 0; y < sourceSize; y++) {
@@ -558,23 +558,26 @@ export function synthesizeTerrainWfc(
     return integrateSlopes(codes, scaleSize, 10.04 / (scaleSize - 1));
   };
 
-  const fine = solveScale(seed, size);
-  if (size <= 7) return fine;
+  // The exemplar vocabulary is sampled from a contiguous 17x17 source lattice.
+  // A 13x13 WFC patch is the largest synthesis domain that can be directly
+  // supported by those overlapping source patterns; the renderer's larger
+  // field is resampled from the hierarchical solution.
+  const fineSize = Math.min(size, 13);
+  const fine = solveScale(seed, fineSize);
+  if (fineSize <= 7) return fineSize === size ? fine : resampleHeightfield(fine, fineSize, size);
 
-  // Three nested WFC scales separate regional structure, meso-landforms and
-  // fine relief. Coarse morphology dominates; the two finer fields can add
-  // complexity but cannot replace ranges and valleys with isolated peaks.
   const coarseSize = 7;
+  const middleSize = Math.min(fineSize, 9);
   const coarse = resampleHeightfield(
     solveScale(seed ^ 0x6d2b79f5, coarseSize), coarseSize, size,
   );
-  const middleSize = Math.min(size, 13);
-  const middle = middleSize > 7
-    ? resampleHeightfield(solveScale(seed ^ 0x51ed270b, middleSize), middleSize, size)
-    : fine;
+  const middle = resampleHeightfield(
+    solveScale(seed ^ 0x51ed270b, middleSize), middleSize, size,
+  );
+  const fineResampled = fineSize === size ? fine : resampleHeightfield(fine, fineSize, size);
   const combined = new Float32Array(size * size);
   for (let i = 0; i < combined.length; i++) {
-    combined[i] = coarse[i] * 0.68 + middle[i] * 0.24 + fine[i] * 0.08;
+    combined[i] = coarse[i] * 0.68 + middle[i] * 0.24 + fineResampled[i] * 0.08;
   }
   return normaliseHeightfield(combined);
 }
