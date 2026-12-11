@@ -1,0 +1,130 @@
+# M0 Runtime and State Audit
+
+**Date:** 2026-12-11  
+**Status:** source audit complete; runtime baseline pending  
+**Scope:** M0 / Sprints 0.1 and 0.2  
+**Audited branch:** `main`  
+**Purpose:** record what the current implementation actually does before introducing research-derived changes.
+
+This is a source-level audit. It does not claim that browser performance measurements, visual captures, or runtime acceptance tests have been performed.
+
+## 1. Executive findings
+
+1. The current atmosphere is a procedural visual system with a useful separation between configuration and derived state, but several calculations are explicitly heuristic.
+2. The current cloud-base value is a humidity-only mapping. Temperature and pressure do not enter the dewpoint or LCL estimate.
+3. Solar direction is an artistic time-of-day curve. The configuration contains no date, latitude, longitude, or time-zone input; this is not a solar ephemeris.
+4. Cloud motion already uses elapsed simulation time and a wind vector to advect existing noise/weather coordinates. This is a valuable foundation, but its units and coordinate-space scaling are implicit.
+5. The so-called curl-noise channel is not a vector curl field. The detail texture stores three Worley scalar channels plus one scalar periodic-Perlin channel; the shader reads the RGB channels as a vector for domain warping. The weather-map alpha channel stores a scalar flow value, but the cloud shader's sampled weather channels are RGB and do not consume that alpha flow value.
+6. Temporal reconstruction uses a fixed far-field proxy distance and camera reprojection with 3×3 neighbourhood clamping. It does not explicitly compensate for cloud-field advection or validate history against scene depth/motion.
+7. Current diagnostics report frame cadence/FPS and scaled target dimensions. They do not provide GPU timer-query measurements, CPU phase timings, or memory usage. The reported frame interval must not be labelled GPU frame time.
+8. The source tree and package manifest do not expose a dedicated automated numerical/unit-test runner. M0 should establish one only if the repository's existing CI/build conventions support it without disproportionate dependency cost.
+
+## 2. State and unit contract
+
+### User-authored atmospheric inputs
+
+| Field | Declared unit/range | Current use / audit note |
+|---|---|---|
+| `temperature` | °C, -20..42 | Used in sub-cloud dry-air heuristic and rendering/terrain response; not used in dewpoint/LCL calculation. |
+| `humidity` | %, 10..100 | Used as percentage in moisture and cloud-base heuristics. Shader uniforms retain percentage semantics. |
+| `pressure` | hPa, 965..1040 | Normalized offset from 1013 hPa contributes to convective drive; not a pressure-coordinate model. |
+| `windSpeed` | m/s, 0..45 | Converted to a compact scene displacement scale using multiplier 0.0022. The resulting vector is not expressed in m/s. |
+| `windDirection` | degrees, 0..360 | Converted to radians; vector convention is X = sin(direction), Z = -cos(direction). |
+| `windShear` | normalized 0..1 | Drives a perpendicular-ish shear vector and shader deformation; not a measured vertical wind profile. |
+| `instability` | normalized 0..1, CAPE-like | Artistic/heuristic convective drive, not CAPE in physical units. |
+| `updrafts` | normalized 0..1 | Used for lifecycle frequency and vertical wind-vector component. |
+| `turbulence` | normalized 0..1 | Modulates domain warp and erosion; not a resolved turbulence field. |
+| `solarIntensity` | 0.2..2.2 | Artistic intensity multiplier. |
+| `precipitation` | normalized 0..1 | Visual precipitation control, gated by humidity in Meteorological Mode. |
+| `fogDensity` | normalized 0..1 | Visual fog control with humidity/wind heuristic coupling. |
+
+### Cloud sculpture inputs
+
+- `altitude` and `thickness` are declared in kilometres.
+- Density, coverage, erosion, domain warp, anvil and wispy factors are dimensionless artistic controls.
+- Snowglobe mode remaps kilometre controls into the bounded dome's compact scene coordinates. Open Sky uses the kilometre-like world coordinate convention directly.
+- Renderer documentation states 1 scene unit = 1 km, but Snowglobe is intentionally a stylized compact mapping, not a literal geospatial scale.
+
+### Derived quantities
+
+- `lclAltitudeKm` is currently `clamp(0.45 + 0.125 * ((100 - RH) * 0.2), 0.45, 4.8)`. It is a humidity-only visual heuristic, not an LCL thermodynamic calculation.
+- `windVector` is a compact scene-space advection vector: horizontal components are wind speed multiplied by 0.0022; vertical component is updraft control multiplied by 0.012. Shader motion then multiplies this vector by simulation time and framing-specific factors (8 for Snowglobe, 28 for Open Sky).
+- `shearVector` is a dimensionless deformation control, not a velocity in m/s.
+- `timeOfDay` is a 0..24-hour scalar. Solar azimuth and elevation offset are artistic controls. There is no calendar date or geographic coordinate in `SimulationConfig`.
+
+## 3. Rendering and temporal audit
+
+### Current pass architecture
+
+1. Full-resolution flora/terrain depth pass (Snowglobe only).
+2. Scaled volumetric cloud ray-march pass.
+3. Temporal reprojection/accumulation pass.
+4. Full-resolution composite.
+
+The cloud and history targets use half-float when the relevant colour-buffer extension is available, otherwise unsigned-byte. The flora target is full resolution and includes a depth texture.
+
+### Performance instrumentation actually available
+
+- FPS and average frame interval are accumulated over approximately 350 ms.
+- Dynamic resolution uses frame-interval thresholds of 20.5 ms and 13.0 ms, with a 1.2-second update interval and scale multiplier bounded to 0.65..1.0.
+- Diagnostics expose render-target dimensions, effective scale, backend label, software-renderer detection and optional WebGPU availability.
+- Software WebGL uses a fence/poll pacing path and caps ray-march steps; this is a compatibility path, not a representative hardware performance baseline.
+- No GPU timer query is implemented. No explicit CPU phase breakdown or GPU/CPU memory accounting is exposed.
+
+**M0.1 consequence:** record FPS and frame interval as cadence proxies only. Do not claim GPU timings or memory measurements from the current diagnostics. A true GPU timing addition should be considered only after checking timer-query extension support and the perturbation/availability characteristics on target browsers.
+
+## 4. Motion and procedural field audit
+
+- Cloud/weather coordinates are translated using `uWindVector * uTime` with framing-specific scale factors.
+- Vertical shear displacement is applied as a height-dependent quadratic offset.
+- Detail-domain warping reads the detail texture's RGB channels. Those channels are Worley scalar fields, not the three components of a curl vector.
+- The fourth detail-texture channel is a scalar periodic-Perlin value; it is not sufficient to establish a divergence-free vector field.
+- The weather map stores coverage, moisture, height variation and a scalar flow channel. Current cloud-density sampling uses RGB channels; the flow alpha is not currently part of a documented vector-flow contract.
+- The shader includes a `sampleWeather` helper which should be checked for actual use before being treated as active behaviour.
+
+**M0.2 consequence:** M2 must first correct naming and semantics. Do not claim curl-noise advection or divergence-free turbulence until a valid vector field is actually constructed and tested. A low-cost deterministic analytic/vector field may be preferable to a new 3-D texture.
+
+## 5. Time, pause and determinism
+
+- Wall-clock delta is clamped to 0.001..0.1 seconds.
+- Simulation time advances by `rawDt * timeScale` only while not paused.
+- Render frames continue while paused; simulation-driven cloud motion and lifecycle time therefore stop while camera/rendering remain active.
+- The PRNG/noise textures are seeded from the configuration seed.
+- Lifecycle phase is derived from deterministic trigonometric functions of simulation time and seed.
+- Automatic lightning uses deterministic time slots and seeded hashes. Manual lightning is a stateful one-shot request.
+- Snapshot schema records simulation time, camera state and config. Runtime restoration and event replay should be covered by a later explicit acceptance test; the source audit alone does not prove full replay equivalence.
+
+## 6. Defects in claims and documentation to correct
+
+- Replace “solar ephemeris” with “artistic solar-position curve” until date/location-aware calculations exist.
+- Replace claims that the current model computes a thermodynamic LCL with “humidity-only cloud-base heuristic”.
+- Describe instability as a normalized CAPE-like artistic input, not a CAPE calculation.
+- Describe curl-noise as a proposed future method, not an implemented vector field.
+- Distinguish frame cadence from GPU frame time.
+- Treat weather-map alpha flow as generated data with no established runtime role until its use is verified.
+
+## 7. M0 completion status
+
+| Item | Status | Evidence / remaining work |
+|---|---|---|
+| Source-level state/unit audit | Complete | `src/types/atmosphere.ts`, `AtmosphericModel.ts`, `CloudRenderer.ts`, cloud and noise shaders audited. |
+| Existing instrumentation inventory | Complete | FPS/frame interval, scale and target dimensions identified. |
+| Fixed reproducible scene matrix | Pending | Must be captured in the running browser at fixed viewport, seed, camera, preset and quality. |
+| Hardware/browser performance baseline | Pending | Requires target browser/device execution; source inspection cannot supply it. |
+| GPU timing and memory baseline | Pending / not currently instrumented | Decide whether to add low-overhead measurement after checking extension support. |
+| Numerical test harness | Pending | No dedicated test runner is evident in the package scripts. |
+| Visual defect inventory | Pending | Requires current application captures and explicit observations. |
+
+M0 is **not complete** until the runtime baseline and reproducible visual evidence are recorded. This document closes the source-audit portion only.
+
+## 8. Immediate implementation implications
+
+1. Correct inaccurate README and catalogue claims before adding new science.
+2. Keep M1's LCL calculation separate from artistic cloud-base controls; use a recognised approximation with explicit validity bounds.
+3. Keep solar ephemeris optional and additive: the existing time-of-day curve remains the artistic fallback.
+4. Make M2 wind units and scene-space conversion explicit before modifying advection.
+5. Replace the misleading curl-noise representation with either a mathematically valid vector field or accurately named scalar domain warp.
+6. Defer temporal shader changes until camera/cloud-motion artefacts have been captured in a repeatable matrix.
+
+---
+**Maintenance:** update this audit as M0 evidence is collected and mark individual pending rows complete only when their stated evidence exists.
