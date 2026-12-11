@@ -23,7 +23,8 @@ The Rendering panel exposes independent switches:
 
 - **Post-FX Master**: bypasses the entire new stage for a neutral comparison.
 - **Soft Cel Bands**: blends a soft three-interval diffuse-light response into the existing material colour rather than replacing material albedo with a flat toon palette.
-- **Depth / Normal Edges**: detects discontinuities in reconstructed depth and surface orientation. Edge strength is deliberately low and is not intended to ink every leaf.
+- **Depth / Normal Edges**: restrained depth/normal discontinuities for broad scene form.
+- **Dark Flora Ink**: a separate semantic flora-only contour pass. It detects botanical silhouettes and material-organ boundaries from the flora MRT class mask and depth, leaving snow, terrain and clouds untouched. The contour is dark green-black and softly antialiased by its threshold rather than a broad global outline.
 - **Contact Occlusion**: estimates local occlusion from nearby depth samples. It is a lightweight screen-space approximation, not a replacement for physically grounded shadowing.
 - **Subtle Bloom**: optional four-tap bright-region spread, disabled by default.
 
@@ -99,3 +100,10 @@ Validation requirements:
 4. Compare snow highlight retention, tree silhouette readability, foliage micro-detail, moss/lichen separation, and cloud/terrain atmospheric continuity.
 5. Verify the material mask with a debug visualisation that displays discrete classes; do not accept a mask inferred only from final RGB.
 6. Measure the incremental GPU cost on hardware rendering. Software-rendered CI is useful for correctness but is not a performance acceptance environment.
+
+
+## Botanical ink and surface microtexture
+
+Flora outlining is a distinct post-process treatment, not a global edge filter. It samples the existing semantic material attachment around each flora pixel and compares neighbouring depth. This identifies the outer silhouette against terrain/background and organ transitions between botanical classes. The effect is restricted to valid flora IDs; snow and terrain never receive the dark ink. The current implementation uses a compact eight-neighbour screen-space kernel at approximately 1.35 depth texels, with a softened contour and bounded opacity to preserve fine gaps in crowns. It introduces no extra flora draw or scene traversal.
+
+Flora surface detail now combines higher-frequency world-space pigment with organ-local UV grain and mottle. Leaf venation and conifer needle ridges remain aligned to the organ UVs; the additional high-frequency field is derivative-filtered to suppress shimmer as details approach sub-pixel size. Chromatographic pigment contrast is increased, and moss/lichen surface grain is strengthened. These are procedural shader details, not larger textures or increased mesh resolution; the renderer has no bitmap texture-resolution dependency for these surfaces. The next validation must inspect foliage at both close and normal snowglobe viewing distances for visible structure without temporal aliasing.
