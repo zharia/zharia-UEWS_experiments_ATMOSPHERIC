@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/prepare-terrain-exemplars.yml'
+      - 'scripts/prepare-terrain-exemplars.mjs'
   workflow_dispatch:
 
 permissions:
