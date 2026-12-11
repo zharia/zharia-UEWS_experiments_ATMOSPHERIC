@@ -324,7 +324,7 @@ export class CloudRenderer {
       },
     });
 
-    this.floraSystem = buildSnowglobeFloraSystem(initialConfig.seed, this.floraMat, initialConfig.floraPalette === 'tropical_subtropical');
+    this.floraSystem = buildSnowglobeFloraSystem(initialConfig.seed, this.floraMat, initialConfig.floraPalette);
     for (const batch of this.floraSystem.batches) {
       batch.mesh.renderOrder = 1;
       this.floraScene.add(batch.mesh);
