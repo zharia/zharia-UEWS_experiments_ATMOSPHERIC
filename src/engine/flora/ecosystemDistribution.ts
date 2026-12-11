@@ -144,7 +144,7 @@ interface PlacementSpec {
 export function buildSnowglobeFloraSystem(
   seed: number,
   material: THREE.ShaderMaterial,
-  tropicalStudy = false
+  palette: FloraPalette = 'alpine'
 ): FloraSystem {
   const rng = mulberry32(seed ^ 0x6c8e9cf5);
 
@@ -171,7 +171,7 @@ export function buildSnowglobeFloraSystem(
   };
 
 
-  if (!tropicalStudy) {
+  if (palette === 'alpine') {
     // Stratum 1: Primary Canopy Trees (Birch, Oak, Spruce, Scots Pine)
     const canopySamples = samplePoissonDisc(4.35, 0.72, rng);
     for (const pt of canopySamples) {
@@ -447,14 +447,6 @@ export function buildSnowglobeFloraSystem(
         phase: rng() * Math.PI * 2, moisture: c.moisture,
       });
     }
-  
-  } else {
-          remainingFern.push(fern);
-        }
-      }
-      placements.fern = remainingFern;
-    }
-  
   
   } else {
     // Tropical/subtropical structure: emergent evergreen canopy, palm crowns,
