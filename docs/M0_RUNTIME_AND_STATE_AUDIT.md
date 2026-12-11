@@ -141,3 +141,11 @@ M0 is **not complete** until the runtime baseline and reproducible visual eviden
 
 ---
 **Maintenance:** update this audit as M0 evidence is collected and mark individual pending rows complete only when their stated evidence exists.
+
+## 10. Snapshot validation implementation
+
+The imported-scene path now validates the entire payload before invoking the application restore callback. Validation covers schema version, parseable timestamp, finite non-negative simulation time, three-component finite camera vectors, camera FOV, required configuration structure, enumerated modes/presets, booleans, and bounded finite numeric controls. Invalid payloads are rejected before either React configuration or renderer camera/clock state is touched.
+
+Validation is implemented in `src/simulation/sceneValidation.ts` and exercised by the CI test suite. The validator returns a fresh camera-vector structure; configuration values are accepted only after all nested fields pass validation. This is structural/range validation, not a cryptographic integrity check or a guarantee that future schema versions can be losslessly migrated.
+
+The current scene format remains version 1. Any future incompatible shape change must introduce an explicit version/migration path rather than silently widening this validator.
