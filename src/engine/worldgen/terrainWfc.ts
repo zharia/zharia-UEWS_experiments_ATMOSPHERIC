@@ -109,7 +109,7 @@ function quantiseSlope(dx: number, dz: number): number {
   return direction * MAGNITUDES.length + band;
 }
 
-function buildPatternLibrary(biome: TerrainWfcBiome): Pattern[] {
+function createPatternLibrary(biome: TerrainWfcBiome): Pattern[] {
   const kinds = biome === 'alpine'
     ? ['ridge', 'valley', 'massif', 'cirque', 'saddle']
     : ['plateau', 'inselberg', 'basin', 'escarpment', 'dissected'];
@@ -160,6 +160,16 @@ function buildPatternLibrary(biome: TerrainWfcBiome): Pattern[] {
     }
   }
   return [...counts.values()];
+}
+
+const patternLibraryCache = new Map<TerrainWfcBiome, Pattern[]>();
+
+function buildPatternLibrary(biome: TerrainWfcBiome): Pattern[] {
+  const cached = patternLibraryCache.get(biome);
+  if (cached) return cached;
+  const patterns = createPatternLibrary(biome);
+  patternLibraryCache.set(biome, patterns);
+  return patterns;
 }
 
 function overlapsRight(a: Pattern, b: Pattern): boolean {
@@ -250,17 +260,25 @@ class EntropyHeap {
   }
 }
 
+const compatibilityCache = new WeakMap<Pattern[], { right: Uint8Array; down: Uint8Array }>();
+
 function collapsePatterns(seed: number, width: number, height: number, patterns: Pattern[]): number[] {
   const count = width * height;
   const patternCount = patterns.length;
-  const right = new Uint8Array(patternCount * patternCount);
-  const down = new Uint8Array(patternCount * patternCount);
-  for (let a = 0; a < patternCount; a++) {
-    for (let b = 0; b < patternCount; b++) {
-      right[a * patternCount + b] = overlapsRight(patterns[a], patterns[b]) ? 1 : 0;
-      down[a * patternCount + b] = overlapsDown(patterns[a], patterns[b]) ? 1 : 0;
+  let compatibility = compatibilityCache.get(patterns);
+  if (!compatibility) {
+    const right = new Uint8Array(patternCount * patternCount);
+    const down = new Uint8Array(patternCount * patternCount);
+    for (let a = 0; a < patternCount; a++) {
+      for (let b = 0; b < patternCount; b++) {
+        right[a * patternCount + b] = overlapsRight(patterns[a], patterns[b]) ? 1 : 0;
+        down[a * patternCount + b] = overlapsDown(patterns[a], patterns[b]) ? 1 : 0;
+      }
     }
+    compatibility = { right, down };
+    compatibilityCache.set(patterns, compatibility);
   }
+  const { right, down } = compatibility;
 
   for (let attempt = 0; attempt < 24; attempt++) {
     const random = makeRandom(seed ^ Math.imul(attempt + 1, 0x9e3779b9));
@@ -428,22 +446,30 @@ export function synthesizeTerrainWfc(
     throw new RangeError('Terrain WFC size must be an integer from 5 to 65');
   }
   const patterns = buildPatternLibrary(biome);
-  const fineCollapsed = collapsePatterns(seed, size, size, patterns);
-  const fineCodes = new Int16Array(size * size);
-  for (let i = 0; i < fineCollapsed.length; i++) fineCodes[i] = patterns[fineCollapsed[i]].cells[4];
-  const fine = integrateSlopes(fineCodes, size, 10.04 / (size - 1));
+  const solveScale = (scaleSeed: number, scaleSize: number): Float32Array => {
+    const collapsed = collapsePatterns(scaleSeed, scaleSize, scaleSize, patterns);
+    const codes = new Int16Array(scaleSize * scaleSize);
+    for (let i = 0; i < collapsed.length; i++) codes[i] = patterns[collapsed[i]].cells[4];
+    return integrateSlopes(codes, scaleSize, 10.04 / (scaleSize - 1));
+  };
+
+  const fine = solveScale(seed, size);
   if (size <= 7) return fine;
 
-  // A separate coarse WFC solve establishes regional ranges and valleys.
-  // Fine WFC contributes only subordinate relief; it cannot replace the
-  // large-scale landform organisation with a field of isolated peaks.
+  // Three nested WFC scales separate regional structure, meso-landforms and
+  // fine relief. Coarse morphology dominates; the two finer fields can add
+  // complexity but cannot replace ranges and valleys with isolated peaks.
   const coarseSize = 7;
-  const coarseCollapsed = collapsePatterns(seed ^ 0x6d2b79f5, coarseSize, coarseSize, patterns);
-  const coarseCodes = new Int16Array(coarseSize * coarseSize);
-  for (let i = 0; i < coarseCollapsed.length; i++) coarseCodes[i] = patterns[coarseCollapsed[i]].cells[4];
-  const coarse = integrateSlopes(coarseCodes, coarseSize, 10.04 / (coarseSize - 1));
-  const regional = resampleHeightfield(coarse, coarseSize, size);
+  const coarse = resampleHeightfield(
+    solveScale(seed ^ 0x6d2b79f5, coarseSize), coarseSize, size,
+  );
+  const middleSize = Math.min(size, 13);
+  const middle = middleSize > 7
+    ? resampleHeightfield(solveScale(seed ^ 0x51ed270b, middleSize), middleSize, size)
+    : fine;
   const combined = new Float32Array(size * size);
-  for (let i = 0; i < combined.length; i++) combined[i] = regional[i] * 0.84 + fine[i] * 0.16;
+  for (let i = 0; i < combined.length; i++) {
+    combined[i] = coarse[i] * 0.68 + middle[i] * 0.24 + fine[i] * 0.08;
+  }
   return normaliseHeightfield(combined);
 }
