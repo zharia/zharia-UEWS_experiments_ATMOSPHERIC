@@ -211,7 +211,7 @@ These papers are important reference implementations for physically based atmosp
 
 | Quantity / behaviour | Repository location | Status | Audit finding |
 |---|---|---|---|
-| Lifting Condensation Level (LCL) | `AtmosphericModel.ts` | Humidity-only visual heuristic (not LCL) | Current expression maps relative humidity alone to a bounded cloud-base altitude. It omits air temperature in dewpoint calculation, parcel pressure dependence and a thermodynamic LCL calculation. |
+| Dewpoint and LCL-inspired cloud base | `src/simulation/thermodynamics.ts`, consumed by `AtmosphericModel.ts` | Magnus approximation + near-surface rule of thumb | Dewpoint uses the Magnus relation (a = 17.625, b = 243.04 °C); cloud-base height uses 125 m per °C of dewpoint depression plus a 0.45 km visual datum. Inputs are °C and RH percent; output is km. This is temperature-aware but omits pressure, virtual-temperature variation and parcel/environment profiles; it is not a full LCL solution. |
 | Pressure influence | AtmosphericModel | Artistic control term | A normalized pressure offset boosts convective drive. It is not a pressure-coordinate atmospheric model. |
 | Convective instability / updraft coupling | AtmosphericModel | Rule-based | Weighted UI controls alter cloud thickness/density. No CAPE/CIN calculation or parcel ascent is performed. |
 | Wind shear | AtmosphericModel + shaders | Parametric | Shear changes cloud warp, anvil tendency and wispy appearance. No vertical wind profile or dynamical momentum equation is solved. |
@@ -221,7 +221,7 @@ These papers are important reference implementations for physically based atmosp
 
 **Meteorological references for future calibration**
 
-- Mark G. Lawrence, “The Relationship between Relative Humidity and the Dewpoint Temperature in Moist Air: A Simple Conversion and Applications,” *Bulletin of the American Meteorological Society* 86(2), 2005, pp. 225–233. DOI: https://doi.org/10.1175/BAMS-86-2-225. Includes a useful approximate relationship for cloud-base/LCL estimation. The project currently uses a different simplified humidity-only mapping.
+- Mark G. Lawrence, “The Relationship between Relative Humidity and the Dewpoint Temperature in Moist Air: A Simple Conversion and Applications,” *Bulletin of the American Meteorological Society* 86(2), 2005, pp. 225–233. DOI: https://doi.org/10.1175/BAMS-86-2-225. Includes a useful approximate relationship for cloud-base/LCL estimation. The implementation uses a Magnus dewpoint approximation and a separate 125 m/°C cloud-base rule of thumb; it is not a direct implementation of Lawrence's full discussion.
 - David Bolton, “The Computation of Equivalent Potential Temperature,” *Monthly Weather Review* 108(7), 1980, pp. 1046–1053. DOI: https://doi.org/10.1175/1520-0493(1980)108<1046:TCOEPT>2.0.CO;2. Relevant for thermodynamic parcel calculations and LCL temperature; not currently implemented by the project.
 
 **Recommended scientific boundary:** preserve the current fast heuristic mode for visual control, but name it accurately (e.g. “LCL-inspired cloud-base heuristic”). If a physically defensible meteorological mode is desired, implement a separate thermodynamic evaluator with explicit units, temperature/dewpoint conversion, pressure, parcel lifting, LCL, and documented validity ranges. Do not retrofit a few extra coefficients and call the result numerical meteorology.
