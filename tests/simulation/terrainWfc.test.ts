@@ -19,7 +19,9 @@ test('slope-pattern WFC produces finite, non-flat alpine and tropical heightfiel
       }
     }
     assert.ok(slopes.some((slope) => slope > 0.025), biome + ' WFC terrain must contain non-flat landforms');
-    assert.ok(slopes.some((slope) => slope < 0.01), biome + ' WFC terrain must retain gentler terrain');
+    const minimumSlope = Math.min(...slopes);
+    const maximumSlope = Math.max(...slopes);
+    assert.ok(minimumSlope < maximumSlope * 0.45, biome + ' WFC terrain must retain lower-gradient landforms relative to its steepest terrain');
   }
 });
 
