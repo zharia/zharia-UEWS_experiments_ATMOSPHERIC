@@ -969,7 +969,7 @@ function addTropicalLamina(
   yaw: number,
   length: number,
   width: number,
-  kind: 'ficus' | 'monstera' | 'alocasia' | 'croton' | 'palm',
+  kind: 'ficus' | 'monstera' | 'alocasia' | 'croton' | 'palm' | 'banana' | 'bird_of_paradise',
   base: [number, number, number],
   tip: [number, number, number],
   rng: () => number,
@@ -989,6 +989,8 @@ function addTropicalLamina(
       const lateral = u * 2 - 1;
       let shape = 1;
       if (kind === 'alocasia') shape = 0.78 + 0.22 * Math.sin(Math.PI * t);
+      if (kind === 'bird_of_paradise') shape = 0.86 + 0.14 * Math.sin(Math.PI * t * 0.72);
+      if (kind === 'banana') shape *= 0.94 + 0.06 * Math.sin(t * 31 + lateral * 2.4);
       // Fenestrations are cut from the mesh below; keep the lamina envelope smooth.
       if (kind === 'croton') shape *= 0.72 + 0.28 * Math.sin(t * Math.PI * 3);
       const half = width * envelope * shape;
