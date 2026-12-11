@@ -107,12 +107,10 @@ float sampleFloraCloudShadow(vec3 gp) {
 }
 
 void main() {
-  // Diagnostic isolation: bypass shell, climate and lighting rejection so
-  // the browser acceptance frame proves whether instanced flora reaches the
-  // flora render target at all. Replace with production shading after capture.
-  fragColor = vec4(1.0, 0.0, 1.0, 1.0);
-  return;
-
+  // Production botanical shading. The composite pass only samples flora
+  // on rays that intersect the globe; shell clipping here previously removed
+  // valid canopy fragments because the procedural terrain and globe proxy
+  // do not share an identical radial surface.
   vec3 n = normalize(vWorldNormal);
   vec3 viewDir = normalize(uCameraPos - vWorldPos);
 
@@ -133,7 +131,7 @@ void main() {
   }
 
   // Snow accumulation on upward-facing foliage & branches when temperature drops
-  float coldFactor = smoothstep(3.5, -2.5, uTemperature);
+  float coldFactor = 1.0 - smoothstep(-2.5, 3.5, uTemperature);
   float altFrost = smoothstep(0.32, 0.82, vWorldPos.y + 0.25 * coldFactor);
   float snowMask = coldFactor * altFrost * smoothstep(0.22, 0.78, n.y) * (vMatKind > 0.5 ? 1.0 : 0.45);
   albedo = mix(albedo, vec3(0.84, 0.89, 0.95), clamp(snowMask * 0.88, 0.0, 0.88));
