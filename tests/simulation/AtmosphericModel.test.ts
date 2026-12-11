@@ -112,7 +112,7 @@ test('scene validation rejects malformed config without accepting partial state'
   const invalidCases: Array<(scene: ReturnType<typeof makeScene>) => void> = [
     (scene) => { scene.config.atmosphere.humidity = Number.NaN; },
     (scene) => { scene.config.atmosphere.windSpeed = 900; },
-    (scene) => { scene.config.sculpture.morphology = 'towering'; },
+    (scene) => { scene.config.sculpture.morphology = 'towering' as unknown as typeof scene.config.sculpture.morphology; },
     (scene) => { scene.config.rendering.noiseOctaves = 1; },
     (scene) => { scene.config.paused = 'false' as unknown as boolean; },
   ];
