@@ -1,0 +1,145 @@
+export const POST_PROCESS_VERTEX = `#version 300 es
+in vec3 position;
+in vec2 uv;
+out vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = vec4(position.xy, 0.0, 1.0);
+}
+`;
+
+export const POST_PROCESS_FRAGMENT = `#version 300 es
+precision highp float;
+in vec2 vUv;
+out vec4 fragColor;
+
+uniform sampler2D uColorTex;
+uniform sampler2D uDepthTex;
+uniform vec2 uResolution;
+uniform mat4 uInvProjection;
+uniform vec3 uSunDirView;
+uniform float uNear;
+uniform float uFar;
+uniform float uEnabled;
+uniform float uCelEnabled;
+uniform float uEdgeEnabled;
+uniform float uAoEnabled;
+uniform float uBloomEnabled;
+uniform float uCelStrength;
+uniform float uEdgeStrength;
+uniform float uAoStrength;
+uniform float uBloomStrength;
+
+float linearDepth(float d) {
+  float z = d * 2.0 - 1.0;
+  return (2.0 * uNear * uFar) / max(0.00001, uFar + uNear - z * (uFar - uNear));
+}
+
+vec3 viewPosition(vec2 uv, float depth) {
+  vec4 p = uInvProjection * vec4(uv * 2.0 - 1.0, depth * 2.0 - 1.0, 1.0);
+  return p.xyz / max(abs(p.w), 0.00001) * sign(p.w);
+}
+
+vec3 surfaceNormal(vec2 uv, float depth) {
+  vec3 p = viewPosition(uv, depth);
+  vec3 dx = dFdx(p);
+  vec3 dy = dFdy(p);
+  return normalize(cross(dx, dy));
+}
+
+void main() {
+  vec3 source = texture(uColorTex, vUv).rgb;
+  if (uEnabled < 0.5) {
+    fragColor = vec4(source, 1.0);
+    return;
+  }
+
+  vec2 texel = 1.0 / max(uResolution, vec2(1.0));
+  float depth = texture(uDepthTex, vUv).r;
+  bool hasSurface = depth < 0.99999;
+  vec3 color = source;
+
+  if (hasSurface) {
+    float d0 = linearDepth(depth);
+    vec3 n = surfaceNormal(vUv, depth);
+    vec3 lightDir = normalize(uSunDirView);
+    float ndl = max(dot(n, lightDir), 0.0);
+
+    // Material-aware lighting response: snow remains broad and luminous;
+    // foliage receives finer bands; dark mineral/bark surfaces stay restrained.
+    float luminance = dot(source, vec3(0.2126, 0.7152, 0.0722));
+    float chroma = max(source.r, max(source.g, source.b)) -
+                   min(source.r, min(source.g, source.b));
+    float snowMask = smoothstep(0.58, 0.82, luminance) * (1.0 - smoothstep(0.12, 0.34, chroma));
+    float foliageMask = smoothstep(source.r * 1.02, source.r * 1.28 + 0.015, source.g) *
+                        smoothstep(source.b * 1.02, source.b * 1.24 + 0.02, source.g);
+    float mineralMask = clamp(1.0 - max(snowMask, foliageMask), 0.0, 1.0);
+
+    if (uCelEnabled > 0.5) {
+      float bands = floor(ndl * 3.0 + 0.5) / 3.0;
+      float softBands = mix(ndl, bands, 0.58);
+      float strength = uCelStrength * (0.52 * snowMask + 0.86 * foliageMask + 0.68 * mineralMask);
+      float shade = mix(1.0, mix(0.76, 1.08, softBands), strength);
+      color *= shade;
+    }
+
+    if (uAoEnabled > 0.5) {
+      float occlusion = 0.0;
+      const vec2 offsets[4] = vec2[4](
+        vec2(1.0, 0.0), vec2(-1.0, 0.0),
+        vec2(0.0, 1.0), vec2(0.0, -1.0)
+      );
+      for (int i = 0; i < 4; i++) {
+        float sampleDepth = texture(uDepthTex, vUv + offsets[i] * texel * 2.5).r;
+        if (sampleDepth < 0.99999) {
+          float delta = d0 - linearDepth(sampleDepth);
+          occlusion += smoothstep(0.035, 0.32, delta);
+        }
+      }
+      float ao = 1.0 - (occlusion * 0.25) * uAoStrength * 0.24;
+      color *= ao;
+    }
+
+    if (uEdgeEnabled > 0.5) {
+      float depthEdge = 0.0;
+      float normalEdge = 0.0;
+      for (int x = -1; x <= 1; x++) {
+        for (int y = -1; y <= 1; y++) {
+          if (x == 0 && y == 0) continue;
+          vec2 suv = vUv + vec2(float(x), float(y)) * texel;
+          float sd = texture(uDepthTex, suv).r;
+          if (sd < 0.99999) {
+            float delta = abs(linearDepth(sd) - d0) / max(d0, 0.1);
+            depthEdge = max(depthEdge, smoothstep(0.008, 0.045, delta));
+            vec3 sn = surfaceNormal(suv, sd);
+            normalEdge = max(normalEdge, smoothstep(0.34, 0.78, 1.0 - dot(n, sn)));
+          } else {
+            depthEdge = max(depthEdge, 0.35);
+          }
+        }
+      }
+      float edge = max(depthEdge * 0.72, normalEdge * 0.48);
+      float materialAllowance = 0.38 + 0.42 * snowMask + 0.20 * mineralMask;
+      color *= 1.0 - edge * uEdgeStrength * materialAllowance * 0.24;
+    }
+  }
+
+  if (uBloomEnabled > 0.5) {
+    vec3 glow = vec3(0.0);
+    glow += texture(uColorTex, vUv + vec2(texel.x * 2.0, 0.0)).rgb;
+    glow += texture(uColorTex, vUv - vec2(texel.x * 2.0, 0.0)).rgb;
+    glow += texture(uColorTex, vUv + vec2(0.0, texel.y * 2.0)).rgb;
+    glow += texture(uColorTex, vUv - vec2(0.0, texel.y * 2.0)).rgb;
+    glow *= 0.25;
+    float bright = smoothstep(0.68, 0.94, dot(glow, vec3(0.2126, 0.7152, 0.0722)));
+    color += glow * bright * uBloomStrength * 0.12;
+  }
+
+  // Restrained print-like grade: slightly firmer midtone contrast, no global
+  // palette shift, and no second tone-mapping curve.
+  float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
+  color = mix(vec3(luma), color, 1.035);
+  color = (color - 0.5) * 1.035 + 0.5;
+  fragColor = vec4(clamp(color, 0.0, 1.0), 1.0);
+}
+`;
