@@ -158,9 +158,6 @@ export function sampleProceduralTerrain(
   return { elevation, slope, moisture, drainage, temperature, substrate };
 }
 
-function sampleHeightOnly(x: number, z: number, seed: number, biome: WorldBiome): number {
-  return landformElevation(x, z, seed, biome);
-}
 
 const TILE_WEIGHTS: Record<HabitatTile, number> = {
   water: 0.6, wetland: 0.8, riparian: 1.0, forest: 1.8, woodland: 1.2, grassland: 1.0, rock: 0.7,
