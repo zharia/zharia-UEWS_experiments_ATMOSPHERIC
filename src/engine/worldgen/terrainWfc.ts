@@ -1,0 +1,329 @@
+/**
+ * Slope-pattern Wave Function Collapse terrain synthesis.
+ *
+ * The WFC vocabulary is extracted from overlapping 3x3 slope patches in a
+ * biome-specific geomorphology exemplar atlas. Neighbour compatibility is
+ * exact overlap of the quantised slope patterns, not an authored habitat
+ * adjacency table. The collapsed slope field is reconstructed as a height
+ * field by least-squares Poisson integration.
+ *
+ * The current atlas is an analytical prototype, not a substitute for a
+ * surveyed DEM corpus. Its interface deliberately isolates exemplar
+ * extraction so measured elevation tiles can replace these exemplars.
+ */
+
+export type TerrainWfcBiome = 'alpine' | 'tropical_subtropical';
+
+interface Pattern {
+  cells: number[];
+  weight: number;
+}
+
+const PATTERN_SIZE = 3;
+const DIRECTION_BINS = 8;
+const MAGNITUDES = [0.025, 0.11, 0.28, 0.62] as const;
+const FLAT_CODE = DIRECTION_BINS * MAGNITUDES.length;
+const SOURCE_SIZE = 7;
+
+function makeRandom(seed: number): () => number {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function smooth(t: number): number {
+  const v = Math.max(0, Math.min(1, t));
+  return v * v * (3 - 2 * v);
+}
+
+function exemplarHeight(kind: string, x: number, z: number, variant: number): number {
+  const s = 0.88 + variant * 0.12;
+  const r2 = x * x + z * z;
+  switch (kind) {
+    case 'ridge': {
+      const axis = z - 0.22 * Math.sin(x * 0.85 + variant * 0.7);
+      return 0.88 * Math.exp(-(axis * axis) / (0.22 * s))
+        + 0.12 * Math.exp(-((axis - 0.9) ** 2) / 0.8);
+    }
+    case 'valley': {
+      const axis = z - 0.18 * Math.sin(x * 0.7 + variant);
+      return -0.72 * Math.exp(-(axis * axis) / (0.24 * s))
+        + 0.16 * Math.exp(-((axis - 0.82) ** 2) / 0.42);
+    }
+    case 'massif':
+      return 0.86 * Math.exp(-((x * x) / (1.5 * s) + (z * z) / (0.92 * s)))
+        + 0.12 * Math.exp(-((Math.sqrt(r2) - 1.45) ** 2) / 0.18);
+    case 'cirque': {
+      const radius = Math.sqrt(r2);
+      return -0.48 * Math.exp(-r2 / (0.9 * s))
+        + 0.38 * Math.exp(-((radius - 1.0 * s) ** 2) / 0.12);
+    }
+    case 'saddle':
+      return 0.42 * Math.exp(-(z * z) / (0.24 * s))
+        + 0.42 * Math.exp(-(x * x) / (0.24 * s))
+        - 0.20 * Math.exp(-r2 / 0.22);
+    case 'plateau': {
+      const warped = x + 0.18 * Math.sin(z * 0.75 + variant);
+      return 0.58 * Math.tanh(warped * 1.65 / s);
+    }
+    case 'inselberg':
+      return 0.82 * Math.exp(-r2 / (0.72 * s))
+        + 0.08 * Math.exp(-((Math.sqrt(r2) - 1.25) ** 2) / 0.22);
+    case 'basin':
+      return -0.62 * Math.exp(-r2 / (1.25 * s))
+        + 0.18 * Math.exp(-((Math.sqrt(r2) - 1.35) ** 2) / 0.18);
+    case 'escarpment': {
+      const warped = x + 0.25 * Math.sin(z * 0.65 + variant * 0.4);
+      return 0.48 * Math.tanh(warped * 1.35 / s);
+    }
+    case 'dissected': {
+      const plateau = 0.48 * Math.tanh((x + 0.15 * Math.sin(z)) * 1.1);
+      const valleyA = 0.22 * Math.exp(-((z - 0.3 * Math.sin(x * 0.8)) ** 2) / 0.12);
+      const valleyB = 0.12 * Math.exp(-((z + 0.85 - 0.2 * Math.sin(x * 1.1)) ** 2) / 0.09);
+      return plateau - valleyA - valleyB;
+    }
+    default:
+      return 0;
+  }
+}
+
+function rotate(x: number, z: number, turns: number): [number, number] {
+  switch (turns & 3) {
+    case 1: return [-z, x];
+    case 2: return [-x, -z];
+    case 3: return [z, -x];
+    default: return [x, z];
+  }
+}
+
+function quantiseSlope(dx: number, dz: number): number {
+  const magnitude = Math.hypot(dx, dz);
+  if (magnitude < 0.045) return FLAT_CODE;
+  const direction = (Math.round((Math.atan2(dz, dx) / (Math.PI * 2)) * DIRECTION_BINS) + DIRECTION_BINS) % DIRECTION_BINS;
+  const band = magnitude < 0.16 ? 0 : magnitude < 0.42 ? 1 : magnitude < 0.9 ? 2 : 3;
+  return direction * MAGNITUDES.length + band;
+}
+
+function buildPatternLibrary(biome: TerrainWfcBiome): Pattern[] {
+  const kinds = biome === 'alpine'
+    ? ['ridge', 'valley', 'massif', 'cirque', 'saddle']
+    : ['plateau', 'inselberg', 'basin', 'escarpment', 'dissected'];
+  const counts = new Map<string, Pattern>();
+  const step = 4.8 / (SOURCE_SIZE - 1);
+
+  for (const kind of kinds) {
+    for (let variant = 0; variant < 2; variant++) {
+      for (let turn = 0; turn < 4; turn++) {
+        const heights = new Float64Array(SOURCE_SIZE * SOURCE_SIZE);
+        for (let y = 0; y < SOURCE_SIZE; y++) {
+          for (let x = 0; x < SOURCE_SIZE; x++) {
+            const wx = -2.4 + x * step;
+            const wz = -2.4 + y * step;
+            const [rx, rz] = rotate(wx, wz, turn);
+            heights[y * SOURCE_SIZE + x] = exemplarHeight(kind, rx, rz, variant);
+          }
+        }
+
+        const codes = new Int16Array(SOURCE_SIZE * SOURCE_SIZE);
+        for (let y = 0; y < SOURCE_SIZE; y++) {
+          for (let x = 0; x < SOURCE_SIZE; x++) {
+            const left = Math.max(0, x - 1), right = Math.min(SOURCE_SIZE - 1, x + 1);
+            const down = Math.max(0, y - 1), up = Math.min(SOURCE_SIZE - 1, y + 1);
+            const dx = (heights[y * SOURCE_SIZE + right] - heights[y * SOURCE_SIZE + left]) /
+              ((right - left) * step);
+            const dz = (heights[up * SOURCE_SIZE + x] - heights[down * SOURCE_SIZE + x]) /
+              ((up - down) * step);
+            codes[y * SOURCE_SIZE + x] = quantiseSlope(dx, dz);
+          }
+        }
+
+        for (let y = 0; y <= SOURCE_SIZE - PATTERN_SIZE; y++) {
+          for (let x = 0; x <= SOURCE_SIZE - PATTERN_SIZE; x++) {
+            const cells: number[] = [];
+            for (let py = 0; py < PATTERN_SIZE; py++) {
+              for (let px = 0; px < PATTERN_SIZE; px++) {
+                cells.push(codes[(y + py) * SOURCE_SIZE + x + px]);
+              }
+            }
+            const key = cells.join(',');
+            const existing = counts.get(key);
+            if (existing) existing.weight++;
+            else counts.set(key, { cells, weight: 1 });
+          }
+        }
+      }
+    }
+  }
+  return [...counts.values()];
+}
+
+function overlapsRight(a: Pattern, b: Pattern): boolean {
+  for (let y = 0; y < PATTERN_SIZE; y++) {
+    for (let x = 0; x < PATTERN_SIZE - 1; x++) {
+      if (a.cells[y * PATTERN_SIZE + x + 1] !== b.cells[y * PATTERN_SIZE + x]) return false;
+    }
+  }
+  return true;
+}
+
+function overlapsDown(a: Pattern, b: Pattern): boolean {
+  for (let y = 0; y < PATTERN_SIZE - 1; y++) {
+    for (let x = 0; x < PATTERN_SIZE; x++) {
+      if (a.cells[(y + 1) * PATTERN_SIZE + x] !== b.cells[y * PATTERN_SIZE + x]) return false;
+    }
+  }
+  return true;
+}
+
+function chooseWeighted(domain: number[], patterns: Pattern[], random: () => number): number {
+  let total = 0;
+  for (const id of domain) total += patterns[id].weight;
+  let roll = random() * total;
+  for (const id of domain) {
+    roll -= patterns[id].weight;
+    if (roll <= 0) return id;
+  }
+  return domain[domain.length - 1];
+}
+
+function collapsePatterns(seed: number, width: number, height: number, patterns: Pattern[]): number[] {
+  const count = width * height;
+  const patternCount = patterns.length;
+  const right = new Uint8Array(patternCount * patternCount);
+  const down = new Uint8Array(patternCount * patternCount);
+  for (let a = 0; a < patternCount; a++) {
+    for (let b = 0; b < patternCount; b++) {
+      right[a * patternCount + b] = overlapsRight(patterns[a], patterns[b]) ? 1 : 0;
+      down[a * patternCount + b] = overlapsDown(patterns[a], patterns[b]) ? 1 : 0;
+    }
+  }
+
+  for (let attempt = 0; attempt < 24; attempt++) {
+    const random = makeRandom(seed ^ Math.imul(attempt + 1, 0x9e3779b9));
+    const domains = Array.from({ length: count }, () => Array.from({ length: patternCount }, (_, i) => i));
+    const propagate = (start: number): boolean => {
+      const queue = [start];
+      const queued = new Uint8Array(count);
+      queued[start] = 1;
+      while (queue.length) {
+        const cell = queue.shift()!;
+        queued[cell] = 0;
+        const x = cell % width, y = Math.floor(cell / width);
+        const neighbours: Array<[number, 0 | 1 | 2 | 3]> = [];
+        if (x + 1 < width) neighbours.push([cell + 1, 0]);
+        if (x > 0) neighbours.push([cell - 1, 1]);
+        if (y + 1 < height) neighbours.push([cell + width, 2]);
+        if (y > 0) neighbours.push([cell - width, 3]);
+
+        for (const [next, direction] of neighbours) {
+          const source = domains[cell];
+          const target = domains[next];
+          const compatible = direction === 0 ? right
+            : direction === 1 ? right
+              : direction === 2 ? down : down;
+          const kept = target.filter((candidate) => {
+            for (const support of source) {
+              const valid = direction === 0 ? compatible[support * patternCount + candidate]
+                : direction === 1 ? compatible[candidate * patternCount + support]
+                  : direction === 2 ? compatible[support * patternCount + candidate]
+                    : compatible[candidate * patternCount + support];
+              if (valid) return true;
+            }
+            return false;
+          });
+          if (!kept.length) return false;
+          if (kept.length !== target.length) {
+            domains[next] = kept;
+            if (!queued[next]) { queue.push(next); queued[next] = 1; }
+          }
+        }
+      }
+      return true;
+    };
+
+    let failed = false;
+    while (true) {
+      let minimum = Infinity;
+      let candidates: number[] = [];
+      for (let i = 0; i < count; i++) {
+        const size = domains[i].length;
+        if (size > 1 && size < minimum) { minimum = size; candidates = [i]; }
+        else if (size > 1 && size === minimum) candidates.push(i);
+      }
+      if (!candidates.length) break;
+      const cell = candidates[Math.floor(random() * candidates.length)];
+      const selected = chooseWeighted(domains[cell], patterns, random);
+      domains[cell] = [selected];
+      if (!propagate(cell)) { failed = true; break; }
+    }
+    if (!failed) return domains.map((domain) => domain[0]);
+  }
+  throw new Error('Slope-pattern terrain WFC could not find a consistent field after 24 deterministic restarts');
+}
+
+function decodeSlope(code: number): [number, number] {
+  if (code === FLAT_CODE) return [0, 0];
+  const direction = Math.floor(code / MAGNITUDES.length);
+  const band = code % MAGNITUDES.length;
+  const angle = direction * Math.PI * 2 / DIRECTION_BINS;
+  const magnitude = MAGNITUDES[band];
+  return [Math.cos(angle) * magnitude, Math.sin(angle) * magnitude];
+}
+
+function integrateSlopes(codes: Int16Array, size: number, spacing: number): Float32Array {
+  const gradients = Array.from(codes, decodeSlope);
+  let current = new Float64Array(size * size);
+  let next = new Float64Array(size * size);
+
+  // Least-squares integration of the WFC slope field (discrete Poisson solve).
+  // This reconciles small non-integrable cycles introduced by slope quantisation.
+  for (let iteration = 0; iteration < 360; iteration++) {
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const i = y * size + x;
+        let sum = 0, terms = 0;
+        if (x + 1 < size) { sum += current[i + 1] - gradients[i][0] * spacing; terms++; }
+        if (x > 0) { sum += current[i - 1] + gradients[i - 1][0] * spacing; terms++; }
+        if (y + 1 < size) { sum += current[i + size] - gradients[i][1] * spacing; terms++; }
+        if (y > 0) { sum += current[i - size] + gradients[i - size][1] * spacing; terms++; }
+        next[i] = terms ? sum / terms : 0;
+      }
+    }
+    const swap = current; current = next; next = swap;
+    let mean = 0;
+    for (const value of current) mean += value;
+    mean /= current.length;
+    for (let i = 0; i < current.length; i++) current[i] -= mean;
+  }
+
+  let minimum = Infinity, maximum = -Infinity;
+  for (const value of current) { minimum = Math.min(minimum, value); maximum = Math.max(maximum, value); }
+  const range = Math.max(1e-6, maximum - minimum);
+  const output = new Float32Array(current.length);
+  for (let i = 0; i < current.length; i++) output[i] = 0.025 + (current[i] - minimum) / range * 0.955;
+  return output;
+}
+
+/**
+ * Synthesizes a deterministic heightfield using overlapping slope-pattern WFC.
+ * Output is normalized to [0.025, 0.98] and is intended for bilinear upsampling.
+ */
+export function synthesizeTerrainWfc(
+  seed: number,
+  biome: TerrainWfcBiome,
+  size = 17,
+): Float32Array {
+  if (!Number.isInteger(size) || size < 5 || size > 65) {
+    throw new RangeError('Terrain WFC size must be an integer from 5 to 65');
+  }
+  const patterns = buildPatternLibrary(biome);
+  const collapsed = collapsePatterns(seed, size, size, patterns);
+  const codes = new Int16Array(size * size);
+  for (let i = 0; i < collapsed.length; i++) codes[i] = patterns[collapsed[i]].cells[4];
+  return integrateSlopes(codes, size, 10.04 / (size - 1));
+}
