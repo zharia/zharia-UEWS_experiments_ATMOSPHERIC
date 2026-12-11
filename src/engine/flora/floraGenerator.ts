@@ -153,7 +153,10 @@ function addTaperedTubeSegment(
     const c = ring0[i + 1];
     const d = ring1[i];
     const e = ring1[i + 1];
-    b.indices.push(a, d, e, a, e, c);
+    // The generated radial normals point outward. Wind each side triangle
+    // to match them; the previous order faced inward and was culled by the
+    // default FrontSide material, removing trunks and woody branch structure.
+    b.indices.push(a, e, d, a, c, e);
   }
 }
 
