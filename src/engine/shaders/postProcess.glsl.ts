@@ -1,15 +1,11 @@
-export const POST_PROCESS_VERTEX = `#version 300 es
-in vec3 position;
-in vec2 uv;
-out vec2 vUv;
+export const POST_PROCESS_VERTEX = `out vec2 vUv;
 void main() {
   vUv = uv;
   gl_Position = vec4(position.xy, 0.0, 1.0);
 }
 `;
 
-export const POST_PROCESS_FRAGMENT = `#version 300 es
-precision highp float;
+export const POST_PROCESS_FRAGMENT = `precision highp float;
 in vec2 vUv;
 out vec4 fragColor;
 
