@@ -534,11 +534,11 @@ vec3 shadeGlobeTerrain(vec3 ro, vec3 rd, float tHit, bool isSea, vec3 skyHorizon
 
   // Crevice cavity occlusion & mineral strata color variation
   float cavityAO = mix(0.58, 1.08, clamp(c0 * 1.15, 0.0, 1.0));
-  vec3 slateCol = vec3(0.10, 0.115, 0.135);
-  vec3 graniteCol = vec3(0.20, 0.185, 0.175);
+  vec3 slateCol = vec3(0.075, 0.082, 0.088);
+  vec3 graniteCol = vec3(0.235, 0.165, 0.105);
   vec3 rockCol = mix(slateCol, graniteCol, clamp(strataStep * 0.7 + ridgeCrag * 0.35, 0.0, 1.0)) * cavityAO;
-  vec3 meadowCol = mix(vec3(0.055, 0.105, 0.065), vec3(0.11, 0.17, 0.095), rockWarp) * mix(0.82, 1.05, cavityAO);
-  vec3 snowCol = mix(vec3(0.78, 0.84, 0.92), vec3(0.92, 0.95, 0.99), clamp(s0 * 0.8 + 0.25, 0.0, 1.0));
+  vec3 meadowCol = mix(vec3(0.035, 0.085, 0.025), vec3(0.13, 0.19, 0.035), rockWarp) * mix(0.82, 1.05, cavityAO);
+  vec3 snowCol = mix(vec3(0.72, 0.70, 0.62), vec3(0.91, 0.89, 0.81), clamp(s0 * 0.8 + 0.25, 0.0, 1.0));
 
   float grassZone = smoothstep(0.60, 0.86, slope) * (1.0 - smoothstep(0.55, 0.92, gp.y));
   vec3 albedo = mix(rockCol, meadowCol, grassZone);
