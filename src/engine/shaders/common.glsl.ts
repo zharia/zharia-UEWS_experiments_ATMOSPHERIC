@@ -14,6 +14,8 @@ const float EARTH_RADIUS = 6371.0; // km
 const vec3 GLOBE_CENTER = vec3(0.0, 1.4, 0.0);
 const float GLOBE_RADIUS = 5.2;
 const float GLOBE_SEA_Y = 0.0;
+uniform sampler2D uTerrainHeightMap;
+uniform vec2 uTerrainHeightTexel;
 
 // Analytical cancellation ray-sphere intersection for Earth shell
 vec2 rayEarthLayer(vec3 ro, vec3 rd, float h) {
@@ -123,21 +125,14 @@ float dualHgPhase(float cosTheta, float gForward) {
   return min(mix(b, f, 0.72), 2.4);
 }
 
-// Procedural alpine island & fjord terrain inside the Snowglobe
+// Authoritative seeded terrain heightfield shared with CPU flora and depth geometry.
 float globeTerrainHeight(vec2 xz) {
-  float r = length(xz);
-  float radialMask = smoothstep(4.88, 2.2, r);
-  if (radialMask <= 0.001) return -0.35;
-
-  // Sculpted twin-peak alpine ridge + valley fjord
-  float ridgeBase = fbm2D(xz * 0.42 + vec2(2.7, 1.9));
-  float sharpPeaks = 1.0 - abs(fbm2D(xz * 0.78 - vec2(4.2, 3.1)) * 2.0 - 1.0);
-  float centralMassif = exp(-dot(xz - vec2(-0.55, -0.35), xz - vec2(-0.55, -0.35)) * 0.24) * 1.15;
-  float secondaryPeak = exp(-dot(xz - vec2(1.65, 0.85), xz - vec2(1.65, 0.85)) * 0.42) * 0.82;
-  float fjordCut = exp(-pow(xz.x * 0.55 - xz.y * 0.8 + 0.3, 2.0) * 1.8) * 0.48;
-
-  float h = (ridgeBase * 0.75 + sharpPeaks * sharpPeaks * 0.85 + centralMassif + secondaryPeak - fjordCut - 0.34);
-  return mix(-0.32, h, radialMask);
+  if (any(greaterThan(abs(xz), vec2(5.02)))) return -0.32;
+  vec2 uv = clamp(xz / 10.04 + 0.5, 0.0, 1.0);
+  // Map world coordinates to texel centres so hardware linear filtering
+  // matches the CPU bilinear sampler exactly.
+  uv = uv * (1.0 - uTerrainHeightTexel) + 0.5 * uTerrainHeightTexel;
+  return texture(uTerrainHeightMap, uv).r;
 }
 
 vec3 globeTerrainNormal(vec2 xz) {
