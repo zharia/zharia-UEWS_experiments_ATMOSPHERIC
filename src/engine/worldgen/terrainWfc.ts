@@ -754,7 +754,7 @@ export function synthesizeTerrainWfc(
   }
   const library = buildPatternLibrary(biome);
   const patterns = library.patterns;
-  const biomeSalt = biome === 'alpine' ? 0x2c1b3c69 : 0x297a2d33;
+  const biomeSalt = biome === 'alpine' ? 0x2c1b3c69 : 0x297a2d3f;
   const worldSeed = (seed ^ biomeSalt) >>> 0;
   let sourceMapIndex = library.sourceMaps.length ? worldSeed % library.sourceMaps.length : undefined;
   const solveScale = (
