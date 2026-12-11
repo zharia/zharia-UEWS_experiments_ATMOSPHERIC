@@ -353,7 +353,22 @@ function collapsePatterns(seed: number, width: number, height: number, patterns:
       versions[cell]++;
       if (!propagate(cell)) { failed = true; break; }
     }
-    if (!failed) return domains.map((domain) => domain[0]);
+    if (!failed && domains.every((domain) => domain.length === 1)) {
+      const solution = domains.map((domain) => domain[0]);
+      // Verify the defining WFC invariant independently of propagation.
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const cell = y * width + x;
+          if (x + 1 < width && !right[solution[cell] * patternCount + solution[cell + 1]]) {
+            throw new Error('Terrain WFC emitted a horizontally incompatible pattern pair');
+          }
+          if (y + 1 < height && !down[solution[cell] * patternCount + solution[cell + width]]) {
+            throw new Error('Terrain WFC emitted a vertically incompatible pattern pair');
+          }
+        }
+      }
+      return solution;
+    }
   }
   throw new Error('Slope-pattern terrain WFC could not find a consistent field after 24 deterministic restarts');
 }
