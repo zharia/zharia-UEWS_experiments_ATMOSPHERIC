@@ -143,6 +143,7 @@ Milestones are sequential where dependencies require it, but implementation may 
 - [x] Audit the six existing morphology profiles and identify where their parameters currently affect density, vertical shape, shear and erosion.
 - [x] Refine the six shader height profiles into distinct visual envelopes: buoyant cumulus crowns, cumulonimbus trunk/anvil, tapered high cirrus, shallow altocumulus bands, broad stratus sheets and deeper stratocumulus rolls.
 - [x] Add morphology-specific procedural structure using existing weather/noise samples: shear-aligned cirrus stretching, multi-scale altocumulus waves, long stratocumulus streets, subtle stratus lamination and gentle cumulus crown fullness.
+- [x] Add height-dependent lateral expansion to cumulonimbus shape and detail coordinates so the upper anvil broadens coherently with the existing anvil envelope.
 - [ ] Visually tune cumulonimbus anvil development, cirrus filament scale and cloud-layer proportions against representative scenes.
 - [x] Wire the existing per-morphology `cellularScale` preset parameter into the cloud shader's shared shape/detail sampling scale; verify all six profiles are bounded and distinct.
 - [ ] Define transition behaviour when morphology changes during runtime.

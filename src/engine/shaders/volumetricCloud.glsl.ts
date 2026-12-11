@@ -181,7 +181,15 @@ float sampleCloudDensity(vec3 p, float baseY, float thickY, float hFrac, bool sa
   }
 
   float noiseScale = ((uWorldFraming == 0) ? 0.21 : 0.056) * uCellularScale;
-  vec3 shapeCoord = wp * noiseScale;
+  // A cumulonimbus anvil spreads laterally as the tower approaches its upper
+  // levels. Apply the same deformation to shape and detail so the overhang
+  // remains coherent instead of stretching only the coarse silhouette.
+  float anvilExpansion = (uMorphology == 1)
+    ? smoothstep(0.58, 0.92, hFrac) * uAnvilFactor
+    : 0.0;
+  vec3 morphologyPos = wp;
+  morphologyPos.xz *= 1.0 - anvilExpansion * 0.32;
+  vec3 shapeCoord = morphologyPos * noiseScale;
   if (uDomainWarp > 0.01) {
     // RGB stores three scalar Worley fields, repurposed as bounded decorrelated
     // offsets. This is domain warping, not a vector curl or divergence-free flow.
@@ -208,7 +216,7 @@ float sampleCloudDensity(vec3 p, float baseY, float thickY, float hFrac, bool sa
   if (shaped <= 0.002) return 0.0;
 
   if (sampleDetail && uNoiseOctaves >= 3) {
-    vec3 detailCoord = wp * (noiseScale * 3.4) + vec3(0.0, -uTime * 0.012, 0.0);
+    vec3 detailCoord = morphologyPos * (noiseScale * 3.4) + vec3(0.0, -uTime * 0.012, 0.0);
     if (uWispyFactor > 0.2) {
       detailCoord.xz += uShearVector * hFrac * 1.4;
     }

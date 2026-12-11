@@ -394,3 +394,10 @@ The cloud shader now gives the six morphology profiles more distinct vertical en
 The changes are deliberately restrained: they alter the shape field before density integration and add no texture reads, render passes or new simulation state. The existing six profile data definitions and per-morphology cellular scale remain authoritative. These are artistic procedural forms, not a physical cloud microstructure model.
 
 Automated CI can validate TypeScript/build integrity but cannot establish that the resulting silhouettes are beautiful or correctly proportioned. Representative fixed-camera visual review remains required, especially for cirrus orientation and the relative strength of stratus/stratocumulus layering.
+
+
+## 24. Cumulonimbus anvil silhouette refinement
+
+Cumulonimbus now applies a height-dependent lateral expansion to the shared morphology coordinate used by both low-frequency shape noise and high-frequency detail. Expansion rises through the upper cloud body using the existing anvil factor and height fraction, reaching at most a 32% reduction in horizontal noise-coordinate scale. This broadens the upper cloud structure without adding texture reads or a separate cloud layer, and keeps coarse shape and fine erosion aligned.
+
+The change is deliberately tied to the existing anvil profile and preset parameter; other morphologies are unaffected. It is a procedural silhouette treatment, not a simulated spreading outflow. Visual review is still needed to judge whether the overhang is too broad or too weak at the shipped cumulonimbus presets.
