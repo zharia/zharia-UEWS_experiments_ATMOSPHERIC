@@ -38,6 +38,7 @@ interface CandidatePoint {
   y: number;
   slope: number;
   moisture: number;
+  lightExposure?: number;
 }
 
 /**
@@ -462,6 +463,7 @@ export function buildSnowglobeFloraSystem(
         rotY: rng() * Math.PI * 2, tiltX: 0, tiltZ: 0,
         tint: [0.97 + rng() * 0.06, 0.97 + rng() * 0.06, 0.96 + rng() * 0.07],
         phase: rng() * Math.PI * 2, moisture: c.moisture,
+        lightExposure: species === 'ficus' ? 0.78 : 0.92,
       });
     }
 
@@ -488,6 +490,9 @@ export function buildSnowglobeFloraSystem(
         tiltZ: Math.atan2(-normal[0], normal[1]),
         tint: [0.96 + rng() * 0.08, 0.96 + rng() * 0.08, 0.95 + rng() * 0.08],
         phase: rng() * Math.PI * 2, moisture: c.moisture,
+        lightExposure: species === 'monstera' ? 0.34
+          : species === 'alocasia' ? 0.38
+          : species === 'croton' ? 0.82 : 0.26,
       });
     }
   }
@@ -535,6 +540,7 @@ export function buildSnowglobeFloraSystem(
       const count = variantPlacements.length;
       totalInstances += count;
       const instParams = new Float32Array(count * 4);
+      const lightExposure = new Float32Array(count);
       const mesh = new THREE.InstancedMesh(geo, material, count);
       mesh.frustumCulled = false;
 
@@ -569,9 +575,11 @@ export function buildSnowglobeFloraSystem(
         instParams[i * 4 + 1] = p.moisture;
         instParams[i * 4 + 2] = p.y;
         instParams[i * 4 + 3] = species === 'grass' || species === 'reed' ? 1.25 : 0.65;
+        lightExposure[i] = p.lightExposure ?? 0.65;
       }
 
       geo.setAttribute('aInstanceParam', new THREE.InstancedBufferAttribute(instParams, 4));
+      geo.setAttribute('aLightExposure', new THREE.InstancedBufferAttribute(lightExposure, 1));
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.computeBoundingSphere();
