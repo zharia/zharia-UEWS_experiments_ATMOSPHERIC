@@ -61,6 +61,8 @@ Most browser 3D weather demos rely on pre-baked textures, static skyboxes, or bi
 
 The implementation's academic and algorithmic foundations, source-code mappings, fidelity notes, and scientific limitations are catalogued in **[Algorithm and Research Reference Catalogue](docs/ALGORITHM_AND_RESEARCH_CATALOGUE.md)**. This is the development reference for established methods and their adaptations; it distinguishes implemented algorithms from visual heuristics and future research directions.
 
+The implementation roadmap for adopting selected research-informed improvements while preserving the real-time procedural architecture is documented in **[Real-Time Atmospheric Systems Workstream](docs/REAL_TIME_ATMOSPHERE_WORKSTREAM.md)**. It is subdivided into milestones and implementation sprints with dependencies, acceptance criteria, numerical/visual verification and performance gates.
+
 ---
 
 ## Technical Deep Dive
