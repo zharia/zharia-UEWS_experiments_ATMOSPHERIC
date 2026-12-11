@@ -512,7 +512,9 @@ export function buildSnowglobeFloraSystem(
     const canopySamples = samplePoissonDisc(4.25, 0.92, rng);
     for (const pt of canopySamples) {
       const c = evaluateCandidate(terrainField, pt.x, pt.z);
-      if (!c || c.slope < 0.46 || c.y < 0.035 || c.y > 0.88 || c.moisture < 0.38) continue;
+      if (!c) continue;
+      const elevation = normalisedTerrainElevation(c.y, worldBiome);
+      if (c.slope < 0.38 || elevation < 0.08 || elevation > 0.94 || c.moisture < 0.38) continue;
       const roll = rng();
       const species: FloraSpeciesId = roll < 0.42 ? 'ficus' : roll < 0.68 ? 'palm' : roll < 0.84 ? 'tree_fern' : 'bird_of_paradise';
       placements[species].push({
@@ -528,7 +530,9 @@ export function buildSnowglobeFloraSystem(
     const understorySamples = samplePoissonDisc(4.35, 0.245, rng);
     for (const pt of understorySamples) {
       const c = evaluateCandidate(terrainField, pt.x, pt.z);
-      if (!c || c.slope < 0.42 || c.y < 0.018 || c.y > 0.78 || c.moisture < 0.40) continue;
+      if (!c) continue;
+      const elevation = normalisedTerrainElevation(c.y, worldBiome);
+      if (c.slope < 0.34 || elevation < 0.06 || elevation > 0.86 || c.moisture < 0.40) continue;
       const roll = rng();
       let species: FloraSpeciesId;
       if (roll < 0.18) species = 'monstera';
