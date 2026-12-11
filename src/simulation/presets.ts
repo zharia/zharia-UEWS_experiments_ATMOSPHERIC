@@ -514,6 +514,8 @@ export function createInitialConfig(): SimulationConfig {
     postProcessing: q.postProcessing,
     celShading: true,
     edgeDefinition: true,
+    floraOutlines: true,
+    floraOutlineStrength: 0.78,
     ambientOcclusion: true,
     bloom: false,
     exposure: 1.0,
