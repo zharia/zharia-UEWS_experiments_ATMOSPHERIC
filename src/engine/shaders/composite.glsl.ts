@@ -278,7 +278,9 @@ vec3 environmentBackdropForProfile(vec3 rd, int profile, float seedPhase) {
   // Give each sky its own broad cloud language. The formations are deliberately
   // translucent and slow: they add scale and visual interest without becoming
   // a second weather spectacle or bleaching the underlying sky colour.
-  float skyDrift = uTime * 0.00012;
+  // A few degrees of angular travel over a full environment dwell keeps the
+  // cloud banks perceptibly alive without turning the backdrop into a weather show.
+  float skyDrift = uTime * 0.00024;
   float skyCloud = environmentSkyCloud(azimuth, elevation, profile, seedPhase, skyDrift);
   float cloudLight = 0.42 + 0.58 * smoothstep(-0.04, 0.28, uSunDir.y);
   vec3 cloudTint = mix(horizon, vec3(0.19, 0.22, 0.29), 0.42);
