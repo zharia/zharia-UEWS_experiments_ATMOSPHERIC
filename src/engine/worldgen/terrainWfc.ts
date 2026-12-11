@@ -33,6 +33,7 @@ interface CollapsedPatternField {
   patternIds: number[];
   sourceHeights?: Float32Array;
   sourceMapIndex?: number;
+  sourceCropOrigin?: { x: number; y: number };
 }
 
 interface TerrainPatternLibrary {
@@ -439,7 +440,18 @@ function collapsePatterns(
         : usableSourceMaps;
       let chosenCrop: { source: SourcePatternMap; x: number; y: number; range: number } | undefined;
       let bestCrop: typeof chosenCrop;
-      for (const source of mapOrder) {
+      if (preferredMap && preferredCropOrigin &&
+          preferredCropOrigin.x >= 0 && preferredCropOrigin.y >= 0 &&
+          preferredCropOrigin.x <= preferredMap.width - width &&
+          preferredCropOrigin.y <= preferredMap.height - height) {
+        chosenCrop = {
+          source: preferredMap,
+          x: preferredCropOrigin.x,
+          y: preferredCropOrigin.y,
+          range: 0,
+        };
+      }
+      for (const source of (chosenCrop ? [] : mapOrder)) {
         const candidates: Array<{ source: SourcePatternMap; x: number; y: number; range: number }> = [];
         for (let oy = 0; oy <= source.height - height; oy++) {
           for (let ox = 0; ox <= source.width - width; ox++) {
@@ -620,6 +632,7 @@ function collapsePatterns(
         patternIds: solution,
         sourceHeights,
         sourceMapIndex: selectedSource ? library.sourceMaps.indexOf(selectedSource) : undefined,
+        sourceCropOrigin: selectedSource ? { x: sourceOriginX, y: sourceOriginY } : undefined,
       };
     }
   }
@@ -740,39 +753,51 @@ export function synthesizeTerrainWfc(
   const biomeSalt = biome === 'alpine' ? 0x2c1b3c69 : 0x297a2d33;
   const worldSeed = (seed ^ biomeSalt) >>> 0;
   let sourceMapIndex = library.sourceMaps.length ? worldSeed % library.sourceMaps.length : undefined;
-  const solveScale = (scaleSeed: number, scaleSize: number): Float32Array => {
-    const collapsed = collapsePatterns(scaleSeed, scaleSize, scaleSize, library, sourceMapIndex);
+  const solveScale = (
+    scaleSeed: number,
+    scaleSize: number,
+    cropOrigin?: { x: number; y: number },
+  ): { heights: Float32Array; cropOrigin?: { x: number; y: number } } => {
+    const collapsed = collapsePatterns(scaleSeed, scaleSize, scaleSize, library, sourceMapIndex, cropOrigin);
     if (collapsed.sourceMapIndex !== undefined) sourceMapIndex = collapsed.sourceMapIndex;
     const codes = new Int16Array(scaleSize * scaleSize);
     for (let i = 0; i < collapsed.patternIds.length; i++) {
       codes[i] = patterns[collapsed.patternIds[i]].cells[4];
     }
     const integrated = integrateSlopes(codes, scaleSize, 10.04 / (scaleSize - 1));
-    return collapsed.sourceHeights
+    const heights = collapsed.sourceHeights
       ? alignIntegratedHeightfield(integrated, collapsed.sourceHeights)
       : normaliseHeightfield(integrated);
+    return { heights, cropOrigin: collapsed.sourceCropOrigin };
   };
 
-  // The exemplar vocabulary is sampled from a contiguous 17x17 source lattice.
-  // A 13x13 WFC patch is the largest synthesis domain that can be directly
-  // supported by those overlapping source patterns; the renderer's larger
-  // field is resampled from the hierarchical solution.
+  // The exemplar vocabulary is sampled from a contiguous 29x29 source lattice.
+  // All scales use nested crops of one measured landform so their structures
+  // reinforce one another rather than blending unrelated patches.
   const fineSize = Math.min(size, 25);
-  const fine = solveScale(worldSeed, fineSize);
-  if (fineSize <= 7) return fineSize === size ? fine : resampleHeightfield(fine, fineSize, size);
+  const fineResult = solveScale(worldSeed, fineSize);
+  const fine = fineResult.heights;
+  if (fineSize <= 9) return fineSize === size ? fine : resampleHeightfield(fine, fineSize, size);
 
   const coarseSize = 9;
   const middleSize = Math.min(fineSize, 17);
+  const origin = fineResult.cropOrigin;
+  const middleOrigin = origin
+    ? { x: origin.x + Math.floor((fineSize - middleSize) / 2), y: origin.y + Math.floor((fineSize - middleSize) / 2) }
+    : undefined;
+  const coarseOrigin = origin
+    ? { x: origin.x + Math.floor((fineSize - coarseSize) / 2), y: origin.y + Math.floor((fineSize - coarseSize) / 2) }
+    : undefined;
   const coarse = resampleHeightfield(
-    solveScale(worldSeed ^ 0x6d2b79f5, coarseSize), coarseSize, size,
+    solveScale(worldSeed ^ 0x6d2b79f5, coarseSize, coarseOrigin).heights, coarseSize, size,
   );
   const middle = resampleHeightfield(
-    solveScale(worldSeed ^ 0x51ed270b, middleSize), middleSize, size,
+    solveScale(worldSeed ^ 0x51ed270b, middleSize, middleOrigin).heights, middleSize, size,
   );
   const fineResampled = fineSize === size ? fine : resampleHeightfield(fine, fineSize, size);
   const combined = new Float32Array(size * size);
   for (let i = 0; i < combined.length; i++) {
-    combined[i] = coarse[i] * 0.55 + middle[i] * 0.30 + fineResampled[i] * 0.15;
+    combined[i] = coarse[i] * 0.40 + middle[i] * 0.35 + fineResampled[i] * 0.25;
   }
   if (library.sourceMaps.length) {
     return Float32Array.from(combined, (value) => Math.max(0.025, Math.min(0.98, value)));
