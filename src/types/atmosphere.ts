@@ -78,6 +78,8 @@ export interface RenderConfigParams {
   postProcessing: boolean;
   celShading?: boolean;
   edgeDefinition?: boolean;
+  floraOutlines?: boolean;
+  floraOutlineStrength?: number;
   ambientOcclusion?: boolean;
   bloom?: boolean;
   exposure: number; // 0.6 to 2.0
