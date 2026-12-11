@@ -57,6 +57,12 @@ Most browser 3D weather demos rely on pre-baked textures, static skyboxes, or bi
 
 ---
 
+## Algorithm & Research Reference
+
+The implementation's academic and algorithmic foundations, source-code mappings, fidelity notes, and scientific limitations are catalogued in **[Algorithm and Research Reference Catalogue](docs/ALGORITHM_AND_RESEARCH_CATALOGUE.md)**. This is the development reference for established methods and their adaptations; it distinguishes implemented algorithms from visual heuristics and future research directions.
+
+---
+
 ## Technical Deep Dive
 
 ### Multi-Pass WebGL 2 Rendering Pipeline
