@@ -190,9 +190,9 @@ export class AtmosphericModel {
       const moistureReady = smoothstep(45, 85, atmosphere.humidity);
       effectiveRain = clamp(atmosphere.precipitation * moistureReady, 0, 1);
       const drySubCloud = smoothstep(75, 35, atmosphere.humidity) * smoothstep(10, 32, atmosphere.temperature);
+      const stormVirgaBoost = sculpture.morphology === 'cumulonimbus' ? 0.25 : 0.0;
       effectiveVirga = clamp(
-        atmosphere.precipitation * (0.35 + 0.65 * drySubCloud) +
-          (sculpture.morphology === 'cumulonimbus' ? 0.25 : 0.0),
+        atmosphere.precipitation * (0.35 + 0.65 * drySubCloud + stormVirgaBoost),
         0,
         1
       );

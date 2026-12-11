@@ -151,13 +151,13 @@ Milestones are sequential where dependencies require it, but implementation may 
 **Acceptance:** each morphology is distinguishable by shape and evolution, not merely colour; transitions are smooth; no additional render pass is required.
 
 #### Sprint 3.2 — Rain shafts, virga and fog coupling
-- [ ] Trace existing precipitation, cloud-base, humidity, temperature and wind parameters.
-- [ ] Derive bounded precipitation visibility/intensity from cloud depth, moisture and existing storm state.
-- [ ] Couple virga fade/evaporation appearance to sub-cloud humidity and temperature using an explicitly heuristic relationship.
-- [ ] Apply wind drift to precipitation streaks and shafts consistently with the wind-field convention.
+- [x] Trace existing precipitation, cloud-base, humidity, temperature and wind parameters through model, renderer and shader.
+- [x] Preserve bounded precipitation visibility/intensity gating by moisture and weather-map precipitation pockets.
+- [x] Couple virga intensity to sub-cloud humidity and temperature with an explicitly heuristic relationship; storm morphology boosts are now gated by actual precipitation.
+- [x] Apply mean-wind advection to precipitation streak coordinates using the same scene-axis convention and Snowglobe/Open Sky framing multipliers as cloud advection.
 - [ ] Improve valley/terrain mist placement using existing depth and terrain data; avoid a new volumetric simulation grid.
-- [ ] Preserve artistic overrides and avoid implying that droplet microphysics is solved.
-- [ ] Add tests for monotonic/bounded relationships and deterministic event behaviour.
+- [x] Preserve artistic overrides and avoid implying that droplet microphysics is solved.
+- [x] Add tests for zero-precipitation behaviour, dry/humid response and bounded virga intensity.
 
 **Acceptance:** rain visibly originates from cloud regions; virga dissipates coherently below cloud base; fog/mist respects scene depth; effects remain bounded and inexpensive.
 

@@ -291,3 +291,18 @@ The modulation is intentionally modest and bounded; it does not create, advect o
 A new deterministic model test samples the lifecycle over a fixed time range and verifies the density/thickness/coverage relationship, inverse erosion response and exact shared-signal normalization. This is a source/unit-level coherence check, not visual acceptance. The phase labels can change at their classification thresholds even though the underlying numeric cloud parameters remain continuous.
 
 Outstanding M2.3 work includes testing live preset/control changes for discontinuities and reviewing whether the modest coupled changes are perceptually useful in the browser.
+
+
+## 18. M3.2 precipitation and virga coupling audit
+
+The existing precipitation path is an inexpensive screen-space/ray-marched visual effect, not a cloud-resolving precipitation model. The atmospheric model gates surface rain using a humidity readiness curve and estimates virga tendency from sub-cloud dryness and temperature. The shader samples weather-map coverage/moisture to localise shafts and uses a vertical mask to fade virga toward the ground.
+
+The audit found a morphology-specific edge case: cumulonimbus previously received an additive virga boost even when configured precipitation was zero. The boost is now inside the precipitation-scaled term, so zero precipitation yields zero rain and zero virga for every morphology.
+
+Virga remains a bounded heuristic:
+`precipitation × (0.35 + 0.65 × drySubCloud + stormVirgaBoost)`
+where `drySubCloud` combines inverse humidity and warm sub-cloud temperature, and the cumulonimbus boost is 0.25. It does not estimate droplet size, fall speed, evaporation rates or water mass.
+
+Rain-streak coordinates now include horizontal wind displacement using the same wind vector and Snowglobe/Open Sky framing multipliers as cloud-density/weather-map advection. This aligns the visible streak pattern with the mean cloud-field travel convention; it does not model wind shear or individual droplet trajectories.
+
+New model tests verify zero virga without precipitation (including cumulonimbus), stronger virga tendency in dry sub-cloud air, increased surface-rain readiness in humid air and bounded output. The shader change adds no sampling pass or persistent simulation state. Fog/terrain placement and visual verification remain open.

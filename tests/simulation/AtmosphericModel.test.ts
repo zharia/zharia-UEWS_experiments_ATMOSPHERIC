@@ -240,3 +240,33 @@ test('all six cloud morphologies provide bounded and distinct cellular scales', 
   assert.ok(MORPHOLOGY_PROFILES.altocumulus.cellularScale > MORPHOLOGY_PROFILES.stratus.cellularScale);
   assert.ok(MORPHOLOGY_PROFILES.cirrus.cellularScale > MORPHOLOGY_PROFILES.cumulus.cellularScale);
 });
+
+
+test('virga remains zero when precipitation is absent, including cumulonimbus', () => {
+  const config = createInitialConfig();
+  config.simulationMode = 'meteorological';
+  config.sculpture.morphology = 'cumulonimbus';
+  config.atmosphere.precipitation = 0;
+
+  const result = new AtmosphericModel().evaluate(config, 42);
+  assert.equal(result.effectiveRain, 0);
+  assert.equal(result.effectiveVirga, 0);
+});
+
+test('dry sub-cloud air favours virga while humid air permits more surface rain', () => {
+  const config = createInitialConfig();
+  config.simulationMode = 'meteorological';
+  config.sculpture.morphology = 'cumulus';
+  config.atmosphere.precipitation = 0.8;
+  config.atmosphere.temperature = 28;
+  config.atmosphere.humidity = 20;
+  const dry = new AtmosphericModel().evaluate(config, 42);
+
+  config.atmosphere.humidity = 90;
+  const humid = new AtmosphericModel().evaluate(config, 42);
+
+  assert.ok(dry.effectiveVirga > humid.effectiveVirga);
+  assert.ok(dry.effectiveRain < humid.effectiveRain);
+  assert.ok(dry.effectiveVirga >= 0 && dry.effectiveVirga <= 1);
+  assert.ok(humid.effectiveVirga >= 0 && humid.effectiveVirga <= 1);
+});

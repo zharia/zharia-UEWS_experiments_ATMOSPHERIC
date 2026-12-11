@@ -417,6 +417,8 @@ void main() {
     float shaftEnd = (uWorldFraming == 0) ? min(maxTerrainT, gShaftHit.y) : min(maxTerrainT, 32.0);
     if (shaftEnd > shaftStart + 0.1) {
       float shaftAccum = 0.0;
+      vec2 rainWindDrift = uWindVector.xz * uTime *
+        ((uWorldFraming == 0) ? 8.0 : 28.0);
       vec3 shaftCol = mix(uSkyHorizonTint * 0.62, uSunColor * 0.34, max(0.0, cosTheta) * 0.35);
       for (int s = 0; s < 12; s++) {
         float st = mix(shaftStart, shaftEnd, (float(s) + temporalJitter) / 12.0);
@@ -429,7 +431,7 @@ void main() {
         float virgaMask = smoothstep(0.18, 0.82, hfRain) * uVirgaIntensity;
         float precip = max(uRainIntensity, virgaMask) * rainPocket;
         if (precip > 0.02) {
-          float streak = valueNoise2D(sp.xz * ((uWorldFraming == 0) ? 7.2 : 2.8) + vec2(sp.y * 0.5, uTime * 2.4));
+          float streak = valueNoise2D((sp.xz - rainWindDrift) * ((uWorldFraming == 0) ? 7.2 : 2.8) + vec2(sp.y * 0.5, uTime * 2.4));
           shaftAccum += precip * (0.38 + 0.62 * streak) * ((uWorldFraming == 0) ? 0.19 : 0.065);
         }
       }
