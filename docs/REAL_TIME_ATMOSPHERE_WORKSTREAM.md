@@ -127,13 +127,13 @@ Milestones are sequential where dependencies require it, but implementation may 
 **Acceptance:** cloud detail deforms continuously without obvious swimming, discontinuities or unbounded distortion; the implementation's mathematical claims match its actual construction.
 
 #### Sprint 2.3 — Cloud evolution and lifecycle coherence
-- [ ] Replace purely independent opacity oscillation with coordinated evolution of coverage, density, vertical extent and erosion.
-- [ ] Use smooth transitions between forming, growing, mature, decaying and dissipating phases.
-- [ ] Couple lifecycle progression to existing humidity, instability/updraft, shear and wind inputs through bounded rules.
-- [ ] Keep event timing seeded and reproducible where deterministic snapshots require it.
-- [ ] Ensure cloud fields evolve continuously when presets or controls change; avoid hard state discontinuities.
+- [x] Replace independent coverage/thickness-only modulation with a shared lifecycle signal that also modulates cloud density and erosion.
+- [x] Keep the numeric lifecycle envelope continuous and bounded; the displayed lifecycle phase remains a descriptive discrete label, not a simulation state machine.
+- [ ] Couple lifecycle progression to humidity, instability/updraft, shear and wind inputs through bounded rules; current coupling uses updraft for cycle frequency and humidity/instability for cloud response, while wind/shear influence morphology and deformation separately.
+- [x] Keep lifecycle timing seeded and reproducible from the configuration seed and simulation time.
+- [ ] Ensure cloud fields evolve continuously when presets or controls change; audit live preset/slider transitions for hard state discontinuities.
 
-**Acceptance:** cloud evolution is perceptibly multidimensional, not just opacity pulsing; lifecycle transitions are continuous and reproducible; no fluid solver or high-resolution state grid is required.
+**Acceptance:** source-level coupling now changes coverage, density, vertical extent and erosion coherently through one deterministic lifecycle signal. Perceptual quality and live-control continuity still require fixed-scene browser review; no fluid solver or high-resolution state grid is required.
 
 ### M3 — Cloud morphology and precipitation coherence
 
