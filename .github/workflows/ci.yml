@@ -45,3 +45,11 @@ jobs:
 
       - name: Build production bundle
         run: npm run build
+
+      - name: Upload rendered snowglobe frame
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snowglobe-renderer-frame
+          path: test-results/
+          if-no-files-found: ignore
