@@ -19,6 +19,7 @@ import {
   generateSpaceColonizationTree,
 } from './floraGenerator';
 import { fbm2D, globeTerrainHeight, globeTerrainNormal } from './terrainHeight';
+import type { FloraPalette } from '../../types/atmosphere';
 
 export interface FloraBatch {
   species: FloraSpeciesId;
@@ -494,24 +495,24 @@ export function buildSnowglobeFloraSystem(
   // Several independently seeded procedural exemplars per species prevent
   // the forest from reading as hundreds of rotated copies of one model.
   const prototypeGeos: Record<FloraSpeciesId, THREE.BufferGeometry[]> = {
-    birch: tropicalStudy ? [] : [0, 1, 2, 3].map((i) => generateSpaceColonizationTree('birch', seed + 11 + i * 7919)),
-    oak: tropicalStudy ? [] : [0, 1, 2, 3].map((i) => generateSpaceColonizationTree('oak', seed + 29 + i * 7919)),
-    spruce: tropicalStudy ? [] : [0, 1, 2, 3].map((i) => generateLSystemConifer('spruce', seed + 47 + i * 7919)),
-    pine: tropicalStudy ? [] : [0, 1, 2, 3].map((i) => generateLSystemConifer('pine', seed + 71 + i * 7919)),
-    krummholz: tropicalStudy ? [] : [0, 1, 2, 3].map((i) => generateLSystemConifer('krummholz', seed + 97 + i * 7919)),
-    fern: tropicalStudy ? [] : [0, 1, 2, 3].map((i) => generatePhyllotaxisFern(seed + 131 + i * 7919)),
-    shrub: tropicalStudy ? [] : [0, 1, 2, 3].map((i) => generateFloweringShrub(seed + 163 + i * 7919)),
-    reed: tropicalStudy ? [] : [0, 1, 2, 3].map((i) => generateFjordReed(seed + 197 + i * 7919)),
-    grass: tropicalStudy ? [] : [0, 1, 2, 3].map((i) => generateMeadowTuft(seed + 229 + i * 7919)),
-    moss: tropicalStudy ? [] : [0, 1, 2, 3].map((i) => generateMossCushion(seed + 263 + i * 7919)),
-    lichen: tropicalStudy ? [] : [0, 1, 2, 3].map((i) => generateLichenPatch(seed + 281 + i * 7919)),
-    alpine_rosette: tropicalStudy ? [] : [0, 1, 2, 3].map((i) => generateAlpineRosette(seed + 307 + i * 7919)),
-    ficus: tropicalStudy ? [0, 1, 2, 3].map((i) => generateFicusTree(seed + 331 + i * 7919)),
-    monstera: tropicalStudy ? [0, 1, 2, 3].map((i) => generateMonstera(seed + 353 + i * 7919)),
-    alocasia: tropicalStudy ? [0, 1, 2, 3].map((i) => generateAlocasia(seed + 379 + i * 7919)),
-    croton: tropicalStudy ? [0, 1, 2, 3].map((i) => generateCroton(seed + 401 + i * 7919)),
-    palm: tropicalStudy ? [0, 1, 2, 3].map((i) => generatePalm(seed + 431 + i * 7919)),
-    tropical_fern: tropicalStudy ? [0, 1, 2, 3].map((i) => generateTropicalFern(seed + 457 + i * 7919)),
+    birch: palette === 'alpine' ? [] : [0, 1, 2, 3].map((i) => generateSpaceColonizationTree('birch', seed + 11 + i * 7919)),
+    oak: palette === 'alpine' ? [] : [0, 1, 2, 3].map((i) => generateSpaceColonizationTree('oak', seed + 29 + i * 7919)),
+    spruce: palette === 'alpine' ? [] : [0, 1, 2, 3].map((i) => generateLSystemConifer('spruce', seed + 47 + i * 7919)),
+    pine: palette === 'alpine' ? [] : [0, 1, 2, 3].map((i) => generateLSystemConifer('pine', seed + 71 + i * 7919)),
+    krummholz: palette === 'alpine' ? [] : [0, 1, 2, 3].map((i) => generateLSystemConifer('krummholz', seed + 97 + i * 7919)),
+    fern: palette === 'alpine' ? [] : [0, 1, 2, 3].map((i) => generatePhyllotaxisFern(seed + 131 + i * 7919)),
+    shrub: palette === 'alpine' ? [] : [0, 1, 2, 3].map((i) => generateFloweringShrub(seed + 163 + i * 7919)),
+    reed: palette === 'alpine' ? [] : [0, 1, 2, 3].map((i) => generateFjordReed(seed + 197 + i * 7919)),
+    grass: palette === 'alpine' ? [] : [0, 1, 2, 3].map((i) => generateMeadowTuft(seed + 229 + i * 7919)),
+    moss: palette === 'alpine' ? [] : [0, 1, 2, 3].map((i) => generateMossCushion(seed + 263 + i * 7919)),
+    lichen: palette === 'alpine' ? [] : [0, 1, 2, 3].map((i) => generateLichenPatch(seed + 281 + i * 7919)),
+    alpine_rosette: palette === 'alpine' ? [] : [0, 1, 2, 3].map((i) => generateAlpineRosette(seed + 307 + i * 7919)),
+    ficus: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateFicusTree(seed + 331 + i * 7919)),
+    monstera: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateMonstera(seed + 353 + i * 7919)),
+    alocasia: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateAlocasia(seed + 379 + i * 7919)),
+    croton: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateCroton(seed + 401 + i * 7919)),
+    palm: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generatePalm(seed + 431 + i * 7919)),
+    tropical_fern: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateTropicalFern(seed + 457 + i * 7919)),
   };
 
   const dummy = new THREE.Object3D();
