@@ -211,7 +211,7 @@ These papers are important reference implementations for physically based atmosp
 
 | Quantity / behaviour | Repository location | Status | Audit finding |
 |---|---|---|---|
-| Lifting Condensation Level (LCL) | `AtmosphericModel.ts` | Heuristic proxy | Current expression: dewpoint spread is approximated from relative humidity alone, then mapped to a bounded cloud-base altitude. It omits air temperature in the dewpoint calculation, parcel pressure dependence, and a standard LCL thermodynamic calculation. |
+| Lifting Condensation Level (LCL) | `AtmosphericModel.ts` | Humidity-only visual heuristic (not LCL) | Current expression maps relative humidity alone to a bounded cloud-base altitude. It omits air temperature in dewpoint calculation, parcel pressure dependence and a thermodynamic LCL calculation. |
 | Pressure influence | AtmosphericModel | Artistic control term | A normalized pressure offset boosts convective drive. It is not a pressure-coordinate atmospheric model. |
 | Convective instability / updraft coupling | AtmosphericModel | Rule-based | Weighted UI controls alter cloud thickness/density. No CAPE/CIN calculation or parcel ascent is performed. |
 | Wind shear | AtmosphericModel + shaders | Parametric | Shear changes cloud warp, anvil tendency and wispy appearance. No vertical wind profile or dynamical momentum equation is solved. |
@@ -282,12 +282,13 @@ When changing any algorithm covered here:
 
 ## 8. Audit follow-up items
 
-- Verify the exact implementation of the curl-noise field and whether it is mathematically divergence-free.
+- [x] Audit the purported curl-noise field: current detail texture channels are scalar Worley/Perlin values, not a vector curl field. See [M0 Runtime and State Audit](./M0_RUNTIME_AND_STATE_AUDIT.md).
 - Verify the Poisson-disc sampler's active-list/grid mechanics and whether the implementation actually satisfies the stated (O(N)) assumptions.
 - Compare the space-colonization loop and branch-radius aggregation against the cited algorithms; document deviations and parameter values.
 - Add unit tests for periodic noise seams, deterministic seeded output, minimum plant spacing, bounded cloud parameters, and temporal-history invalidation.
-- Replace the LCL humidity-only mapping with an explicitly named heuristic or a separate thermodynamic implementation.
-- Correct any source comments that imply full physical cloud/atmosphere simulation where the code is a visual approximation.
+- [ ] Replace the humidity-only cloud-base mapping with an explicitly named heuristic or a separate thermodynamic implementation.
+- [ ] Correct any source comments that imply full physical cloud/atmosphere simulation where the code is a visual approximation.
+- [x] Record the source-level state, motion, temporal and instrumentation audit in [M0 Runtime and State Audit](./M0_RUNTIME_AND_STATE_AUDIT.md).
 
 ---
 
