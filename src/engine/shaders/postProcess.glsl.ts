@@ -28,6 +28,7 @@ uniform float uCelStrength;
 uniform float uEdgeStrength;
 uniform float uFloraOutlineEnabled;
 uniform float uFloraOutlineStrength;
+uniform float uFloraOutlineWidth;
 uniform float uAoStrength;
 uniform float uBloomStrength;
 
@@ -158,7 +159,7 @@ void main() {
       );
       float centreDepth = linearDepth(depth);
       for (int i = 0; i < 8; i++) {
-        vec2 suv = vUv + outlineOffsets[i] * uDepthTexel * 1.35;
+        vec2 suv = vUv + outlineOffsets[i] * uDepthTexel * uFloraOutlineWidth;
         float neighbourDepthRaw = texture(uDepthTex, suv).r;
         float neighbourId = floor(texture(uMaterialTex, suv).r * 255.0 + 0.5);
         bool neighbourSurface = neighbourDepthRaw < 0.99999;
