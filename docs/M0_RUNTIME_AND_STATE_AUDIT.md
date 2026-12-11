@@ -190,3 +190,21 @@ The humidity-only cloud-base expression has been replaced by a pure, bounded hel
 - Numerical tests cover a representative 20 °C / 50% RH dewpoint, saturation, humidity monotonicity, temperature sensitivity, invalid/boundary inputs and model integration.
 
 These source and unit-test results do not establish visual improvement or performance impact. Those remain runtime acceptance questions.
+
+
+## 14. Shipped-preset cloud-base comparison
+
+The temperature-aware helper was evaluated against all eight shipped weather presets. The derived values (before morphology blending) are:
+
+| Preset | Temperature | RH | Dewpoint | LCL-inspired base |
+|---|---:|---:|---:|---:|
+| Golden Horizon | 21 °C | 64% | 13.93 °C | 1.334 km |
+| Trade-Wind Cumulus | 25 °C | 58% | 16.16 °C | 1.555 km |
+| Supercell Anvil | 29 °C | 88% | 26.81 °C | 0.724 km |
+| Coastal Stratus & Mist | 12 °C | 91% | 10.58 °C | 0.628 km |
+| Stratospheric Cirrus | 14 °C | 36% | -0.85 °C | 2.306 km |
+| Mackerel Twilight | 16 °C | 54% | 6.69 °C | 1.613 km |
+| Midnight Tempest | 19 °C | 93% | 17.84 °C | 0.595 km |
+| Iridescent Generative | 18 °C | 66% | 11.55 °C | 1.256 km |
+
+The existing morphology mapping remains important: cirrus explicitly retains a 7.2 km effective base rather than following the near-surface LCL-inspired estimate. Artistic Mode continues to honour authored sculpture altitude. Automated regression tests cover all eight preset estimates and the cirrus exception. These are deterministic model-level comparisons; they are not a visual review or target-hardware performance measurement.
