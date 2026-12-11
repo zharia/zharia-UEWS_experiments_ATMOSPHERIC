@@ -105,6 +105,19 @@ float environmentPeak(float azimuth, float centre, float width) {
   return exp(-pow(d / width, 2.0));
 }
 
+float environmentWindow(float azimuth, float centre, float halfWidth, float feather) {
+  float d = atan(sin(azimuth - centre), cos(azimuth - centre));
+  return smoothstep(-halfWidth - feather, -halfWidth + feather, d)
+       * (1.0 - smoothstep(halfWidth - feather, halfWidth + feather, d));
+}
+
+float environmentAsymmetricPeak(float azimuth, float centre, float leftWidth,
+                                float rightWidth) {
+  float d = atan(sin(azimuth - centre), cos(azimuth - centre));
+  float width = d < 0.0 ? leftWidth : rightWidth;
+  return exp(-pow(d / max(width, 0.001), 2.0));
+}
+
 float environmentRidge(float azimuth, int profile, float layer, float seedPhase) {
   float broad = environmentRingNoise(azimuth, 2.0, seedPhase + 1.0);
   float broken = environmentRingNoise(azimuth, 5.0, seedPhase + 8.0);
@@ -112,32 +125,42 @@ float environmentRidge(float azimuth, int profile, float layer, float seedPhase)
   float height = 0.0;
 
   if (profile == 0) {
-    // Alpine: a few authored summits, with smaller serrated shoulders.
-    float massif = environmentPeak(azimuth, -1.05 + seedPhase * 0.025, 0.23) * 0.15;
-    massif += environmentPeak(azimuth, 0.12 + seedPhase * 0.018, 0.17) * 0.105;
-    massif += environmentPeak(azimuth, 1.62, 0.30) * 0.12;
-    height = 0.025 + massif + (1.0 - abs(broken * 2.0 - 1.0)) * 0.043;
-    height += (detail - 0.5) * 0.018 + (broad - 0.5) * 0.025;
+    // Alpine: a dominant broken massif, a secondary horn and a low saddle.
+    float crown = environmentAsymmetricPeak(azimuth, -1.12 + seedPhase * 0.018, 0.19, 0.31) * 0.158;
+    crown += environmentAsymmetricPeak(azimuth, 0.18 + seedPhase * 0.012, 0.13, 0.22) * 0.112;
+    crown += environmentAsymmetricPeak(azimuth, 1.72, 0.28, 0.19) * 0.126;
+    float shoulders = (1.0 - abs(broken * 2.0 - 1.0)) * 0.031
+                    + (detail - 0.5) * 0.012;
+    height = 0.021 + crown + shoulders + (broad - 0.5) * 0.018;
   } else if (profile == 1) {
-    // Fjord: long cliff shoulders separated by deep open water corridors.
-    float cliffs = environmentPeak(azimuth, -1.35, 0.42) * 0.12;
-    cliffs += environmentPeak(azimuth, 0.72, 0.34) * 0.145;
-    cliffs += environmentPeak(azimuth, 2.45, 0.25) * 0.075;
-    height = 0.018 + cliffs + (broad - 0.5) * 0.028 + (broken - 0.5) * 0.022;
+    // Fjord: broad, sheer headlands separated by unmistakable open-water gaps.
+    float headlandA = environmentWindow(azimuth, -1.42, 0.48, 0.10);
+    float headlandB = environmentWindow(azimuth, 0.72, 0.39, 0.085);
+    float headlandC = environmentWindow(azimuth, 2.48, 0.27, 0.075);
+    float cliffFace = max(headlandA * 0.118, max(headlandB * 0.145, headlandC * 0.092));
+    float cliffTop = environmentAsymmetricPeak(azimuth, -1.63, 0.16, 0.34) * 0.018
+                   + environmentAsymmetricPeak(azimuth, 0.54, 0.12, 0.27) * 0.024;
+    height = 0.014 + cliffFace + cliffTop + (broad - 0.5) * 0.010;
   } else if (profile == 2) {
-    // Highveld: broad, eroded tablelands, with stepped and interrupted rims.
-    float mesaA = smoothstep(0.30, 0.48, environmentRingNoise(azimuth, 1.7, seedPhase + 2.0));
-    float mesaB = smoothstep(0.43, 0.61, environmentRingNoise(azimuth, 3.2, seedPhase + 11.0));
-    height = 0.025 + mesaA * 0.095 + mesaB * 0.055;
-    height += (broken - 0.5) * 0.025 + (detail - 0.5) * 0.012;
+    // Highveld: broad tablelands with nearly level crowns and eroded, stepped rims.
+    float mesaA = environmentWindow(azimuth, -1.12, 0.76, 0.16);
+    float mesaB = environmentWindow(azimuth, 1.12, 0.61, 0.13);
+    float mesaC = environmentWindow(azimuth, 2.62, 0.34, 0.10);
+    float rimBreak = smoothstep(0.34, 0.58, broken) * 0.014
+                   + smoothstep(0.46, 0.66, detail) * 0.008;
+    height = 0.022 + mesaA * 0.104 + mesaB * 0.086 + mesaC * 0.061 + rimBreak;
+    height += (broad - 0.5) * 0.008;
   } else {
-    // Basalt: isolated, tapered monuments with long quiet intervals.
-    float spires = environmentPeak(azimuth, -2.0, 0.075) * 0.19;
-    spires += environmentPeak(azimuth, -0.48, 0.052) * 0.235;
-    spires += environmentPeak(azimuth, 0.88, 0.082) * 0.17;
-    spires += environmentPeak(azimuth, 2.35, 0.06) * 0.205;
-    height = 0.018 + spires + (broad - 0.5) * 0.018;
-    height += (broken - 0.5) * 0.012;
+    // Basalt: isolated needles with visible shoulders and long dark intervals.
+    float spires = environmentPeak(azimuth, -2.08, 0.052) * 0.205;
+    spires += environmentPeak(azimuth, -0.48, 0.038) * 0.238;
+    spires += environmentPeak(azimuth, 0.92, 0.061) * 0.181;
+    spires += environmentPeak(azimuth, 2.34, 0.043) * 0.216;
+    float buttresses = environmentPeak(azimuth, -2.08, 0.13) * 0.035
+                     + environmentPeak(azimuth, -0.48, 0.105) * 0.042
+                     + environmentPeak(azimuth, 0.92, 0.15) * 0.030
+                     + environmentPeak(azimuth, 2.34, 0.12) * 0.038;
+    height = 0.012 + spires + buttresses + (broad - 0.5) * 0.006;
   }
 
   // Parallax-like silhouette separation: each band has its own contour.
