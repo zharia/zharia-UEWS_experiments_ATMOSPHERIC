@@ -72,7 +72,10 @@ test('coarse-to-fine WFC preserves regional structure above local detail', () =>
 test('measured SRTM atlas contains valid exemplars for both terrain biomes', () => {
   assert.equal(TERRAIN_EXEMPLARS.length, 6);
   for (const biome of ['alpine', 'tropical_subtropical'] as const) {
-    assert.ok(TERRAIN_EXEMPLARS.filter((exemplar) => exemplar.biome === biome).length >= 2);
+    const group = TERRAIN_EXEMPLARS.filter((exemplar) => exemplar.biome === biome);
+    assert.ok(group.length >= 2);
+    assert.equal(new Set(group.map((exemplar) => exemplar.normalisationLowMeters)).size, 1);
+    assert.equal(new Set(group.map((exemplar) => exemplar.normalisationHighMeters)).size, 1);
   }
   for (const exemplar of TERRAIN_EXEMPLARS) {
     assert.equal(exemplar.width, 65);
