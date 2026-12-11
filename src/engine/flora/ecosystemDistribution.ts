@@ -18,7 +18,8 @@ import {
   generatePhyllotaxisFern,
   generateSpaceColonizationTree,
 } from './floraGenerator';
-import { fbm2D, globeTerrainHeight, globeTerrainNormal } from './terrainHeight';
+import { fbm2D, generatedTerrainNormal } from './terrainHeight';
+import type { GeneratedTerrainField } from '../worldgen/generatedTerrainField';
 import type { FloraPalette } from '../../types/atmosphere';
 
 export interface FloraBatch {
@@ -113,12 +114,12 @@ function samplePoissonDisc(
   return points;
 }
 
-function evaluateCandidate(x: number, z: number): CandidatePoint | null {
+function evaluateCandidate(field: GeneratedTerrainField, x: number, z: number): CandidatePoint | null {
   const r = Math.hypot(x, z);
   if (r > 4.45) return null;
-  const y = globeTerrainHeight(x, z);
+  const y = field.sampleHeight(x, z);
   if (y < 0.004) return null;
-  const [, ny] = globeTerrainNormal(x, z);
+  const [, ny] = generatedTerrainNormal(field, x, z);
   const moisture = fbm2D(x * 0.55 + 9.4, z * 0.55 - 3.7);
   return { x, z, y, slope: ny, moisture };
 }
@@ -145,8 +146,10 @@ interface PlacementSpec {
 export function buildSnowglobeFloraSystem(
   seed: number,
   material: THREE.ShaderMaterial,
-  palette: FloraPalette = 'alpine'
+  palette: FloraPalette = 'alpine',
+  terrainField?: GeneratedTerrainField
 ): FloraSystem {
+  if (!terrainField) throw new Error('Flora placement requires the authoritative generated terrain field');
   const rng = mulberry32(seed ^ 0x6c8e9cf5);
 
   const placements: Record<FloraSpeciesId, PlacementSpec[]> = {
@@ -175,7 +178,7 @@ export function buildSnowglobeFloraSystem(
     // Stratum 1: Primary Canopy Trees (Birch, Oak, Spruce, Scots Pine)
     const canopySamples = samplePoissonDisc(4.35, 0.72, rng);
     for (const pt of canopySamples) {
-      const c = evaluateCandidate(pt.x, pt.z);
+      const c = evaluateCandidate(terrainField, pt.x, pt.z);
       if (!c || c.slope < 0.48 || c.y < 0.04 || c.y > 0.92 || rng() > 0.38) continue;
   
       let species: FloraSpeciesId;
@@ -243,7 +246,7 @@ export function buildSnowglobeFloraSystem(
         const z = gz + Math.cos(gz * 11.3 - gx * 3.7) * 0.10;
         if (Math.hypot(x, z) > 3.82) continue;
   
-        const c = evaluateCandidate(x, z);
+        const c = evaluateCandidate(terrainField, x, z);
         if (!c || c.y < 0.055 || c.y > 0.88) continue;
         const selector = Math.abs(Math.sin(x * 7.1 + z * 9.7));
         if (selector < 0.12) continue;
@@ -398,7 +401,7 @@ export function buildSnowglobeFloraSystem(
       const c = evaluateCandidate(pt.x, pt.z);
       if (!c || c.y < 0.012 || c.y > 0.88 || c.slope < 0.43 || c.moisture < 0.34) continue;
       if (rng() > 0.66) continue;
-      const normal = globeTerrainNormal(c.x, c.z);
+      const normal = generatedTerrainNormal(terrainField, c.x, c.z);
       placements.moss.push({
         species: 'moss', x: c.x, y: c.y, z: c.z,
         scale: 0.72 + rng() * 0.72,
