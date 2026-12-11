@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { synthesizeTerrainWfc } from '../../src/engine/worldgen/terrainWfc';
+import { TERRAIN_EXEMPLARS } from '../../src/engine/worldgen/terrainExemplarAtlas.generated';
 
 test('slope-pattern WFC produces finite, non-flat alpine and tropical heightfields', () => {
   for (const biome of ['alpine', 'tropical_subtropical'] as const) {
@@ -65,4 +66,29 @@ test('coarse-to-fine WFC preserves regional structure above local detail', () =>
   const localVariance = residuals.reduce((sum, value) => sum + value, 0) / residuals.length;
   assert.ok(regionalVariance > localVariance * 1.5,
     'regional relief must dominate subordinate local detail; regional=' + regionalVariance + ', local=' + localVariance);
+});
+
+
+test('measured SRTM atlas contains valid exemplars for both terrain biomes', () => {
+  assert.equal(TERRAIN_EXEMPLARS.length, 6);
+  for (const biome of ['alpine', 'tropical_subtropical'] as const) {
+    assert.ok(TERRAIN_EXEMPLARS.filter((exemplar) => exemplar.biome === biome).length >= 2);
+  }
+  for (const exemplar of TERRAIN_EXEMPLARS) {
+    assert.equal(exemplar.width, 65);
+    assert.equal(exemplar.height, 65);
+    assert.ok(Number.isFinite(exemplar.latitude));
+    assert.equal(exemplar.elevations.length, exemplar.width * exemplar.height);
+    assert.ok(exemplar.elevations.every((value) => Number.isFinite(value) && value >= 0 && value <= 1));
+    assert.ok(exemplar.source.includes('SRTM 1 arc-second HGT'));
+  }
+});
+
+test('alpine and tropical terrain use distinct measured exemplar vocabularies', () => {
+  const alpine = synthesizeTerrainWfc(314159, 'alpine', 13);
+  const tropical = synthesizeTerrainWfc(314159, 'tropical_subtropical', 13);
+  let difference = 0;
+  for (let i = 0; i < alpine.length; i++) difference += Math.abs(alpine[i] - tropical[i]);
+  const meanDifference = difference / alpine.length;
+  assert.ok(meanDifference > 0.04, 'biome-specific terrain fields should differ materially; mean absolute difference=' + meanDifference);
 });
