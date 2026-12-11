@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Check, Copy, Download, Upload, X } from 'lucide-react';
 import type { SerializedScene } from '../types/atmosphere';
+import { validateSerializedScene } from '../simulation/sceneValidation';
 
 interface SceneStorageModalProps {
   isOpen: boolean;
@@ -47,13 +48,14 @@ export const SceneStorageModal: React.FC<SceneStorageModalProps> = ({
 
   const handleImport = () => {
     try {
-      const parsed = JSON.parse(importText) as SerializedScene;
-      if (!parsed || parsed.version !== 1 || !parsed.config || !parsed.camera) {
-        setErrorMsg('Invalid scene JSON format.');
+      const parsed: unknown = JSON.parse(importText);
+      const validation = validateSerializedScene(parsed);
+      if (!validation.ok) {
+        setErrorMsg(validation.error);
         return;
       }
       setErrorMsg(null);
-      onLoadScene(parsed);
+      onLoadScene(validation.scene);
       onClose();
     } catch {
       setErrorMsg('Could not parse JSON. Paste a valid exported ATMOSPHERIC scene.');
