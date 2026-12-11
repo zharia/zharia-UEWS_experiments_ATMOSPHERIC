@@ -11,6 +11,7 @@ out vec4 fragColor;
 
 uniform sampler2D uColorTex;
 uniform sampler2D uDepthTex;
+uniform sampler2D uMaterialTex;
 uniform vec2 uResolution;
 uniform vec2 uDepthTexel;
 uniform mat4 uInvProjection;
@@ -71,20 +72,26 @@ void main() {
     vec3 lightDir = normalize(uSunDirView);
     float ndl = max(dot(n, lightDir), 0.0);
 
-    // Material-aware lighting response: snow remains broad and luminous;
-    // foliage receives finer bands; dark mineral/bark surfaces stay restrained.
-    float luminance = dot(source, vec3(0.2126, 0.7152, 0.0722));
-    float chroma = max(source.r, max(source.g, source.b)) -
-                   min(source.r, min(source.g, source.b));
-    float snowMask = smoothstep(0.58, 0.82, luminance) * (1.0 - smoothstep(0.12, 0.34, chroma));
-    float foliageMask = smoothstep(source.r * 1.02, source.r * 1.28 + 0.015, source.g) *
-                        smoothstep(source.b * 1.02, source.b * 1.24 + 0.02, source.g);
-    float mineralMask = clamp(1.0 - max(snowMask, foliageMask), 0.0, 1.0);
+    // The MRT stores exact flora classes. ID zero denotes non-flora geometry
+    // (the analytic terrain depth prepass); the cleared far plane is excluded.
+    // This removes the previous fragile RGB/chromaticity guesses.
+    float materialId = floor(texture(uMaterialTex, vUv).r * 255.0 + 0.5);
+    float snowMask = materialId < 0.5 ? 1.0 : 0.0;
+    float barkMask = materialId > 0.5 && materialId < 1.5 ? 1.0 : 0.0;
+    float deciduousMask = materialId > 1.5 && materialId < 2.5 ? 1.0 : 0.0;
+    float coniferMask = materialId > 2.5 && materialId < 3.5 ? 1.0 : 0.0;
+    float flowerMask = materialId > 3.5 && materialId < 5.5 ? 1.0 : 0.0;
+    float mossMask = materialId > 5.5 && materialId < 6.5 ? 1.0 : 0.0;
+    float lichenMask = materialId > 6.5 && materialId < 7.5 ? 1.0 : 0.0;
+    float rosetteMask = materialId > 7.5 && materialId < 8.5 ? 1.0 : 0.0;
+    float foliageMask = max(max(deciduousMask, coniferMask), rosetteMask);
+    float mineralMask = max(barkMask, lichenMask);
+    float softGroundMask = mossMask;
 
     if (uCelEnabled > 0.5) {
       float bands = floor(ndl * 3.0 + 0.5) / 3.0;
       float softBands = mix(ndl, bands, 0.58);
-      float strength = uCelStrength * (0.52 * snowMask + 0.86 * foliageMask + 0.68 * mineralMask);
+      float strength = uCelStrength * (0.48 * snowMask + 0.82 * foliageMask + 0.68 * mineralMask + 0.72 * flowerMask + 0.62 * softGroundMask);
       float shade = mix(1.0, mix(0.76, 1.08, softBands), strength);
       color *= shade;
     }
@@ -125,7 +132,7 @@ void main() {
         }
       }
       float edge = max(depthEdge * 0.72, normalEdge * 0.48);
-      float materialAllowance = 0.38 + 0.42 * snowMask + 0.20 * mineralMask;
+      float materialAllowance = 0.24 + 0.38 * snowMask + 0.14 * mineralMask + 0.08 * flowerMask + 0.06 * softGroundMask;
       color *= 1.0 - edge * uEdgeStrength * materialAllowance * 0.24;
     }
   }
