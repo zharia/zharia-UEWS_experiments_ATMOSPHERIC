@@ -12,14 +12,14 @@ The current implementation follows three relevant ideas from terrain-synthesis r
 
 ### Current implementation
 
-1. A biome-specific atlas supplies alpine ridge, valley, massif, cirque and saddle exemplars, or tropical plateau, inselberg, basin, escarpment and dissected-upland exemplars.
+1. A measured SRTM atlas supplies two Alpine tiles (French-Italian and Western Alps) and four tropical/subtropical tiles (Maloti-Drakensberg, Southern African plateau, Congo Basin and Tropical Andes). Each source is downsampled from 3601x3601 to 65x65. Negative ocean elevations are clamped to sea level; elevations are normalised with one shared p02-p98 range per biome, never independently per tile.
 2. Each exemplar is sampled as a height surface. Its finite-difference gradient is quantised into eight orientations and four non-zero slope-magnitude bands, plus a flat state.
 3. Overlapping 3x3 slope patterns are extracted. A pattern may neighbour another only when their shared 2x2 slope regions agree exactly.
-4. A seeded, weighted WFC collapse selects a consistent pattern field. Contradictions trigger deterministic restarts; unresolved domains are never emitted.
-5. The collapsed slope vectors are reconstructed into a continuous heightfield by least-squares Poisson integration. This addresses the non-integrable cycles introduced by quantisation.
+4. A seeded, weighted WFC collapse selects a consistent pattern field. The selected measured tile and orientation are retained across scales; sparse valid source-pattern anchors preserve a known-consistent completion while remaining domains collapse. Contradictions trigger deterministic restarts; the final fallback is a fully anchored contiguous exemplar patch, never an unresolved field.
+5. The collapsed slope vectors are reconstructed by least-squares Poisson integration. The integrated field is aligned to the corresponding measured source-elevation patch; source amplitude is preserved and no per-scale min-max stretch is applied. This addresses quantisation cycles without turning low-relief terrain into artificial mesas.
 6. Three nested WFC solutions establish regional, meso-scale and fine structure at 9x9, 17x17 and 25x25. Their pre-normalised height contributions are weighted 0.55, 0.30 and 0.15 respectively, so local detail cannot overwhelm regional ranges and valleys. The 25x25 solution is used directly as the renderer's macro field, then materialised into the 257x257 authoritative terrain field. GPU intersection, CPU flora placement, depth proxy and normals consume that same field.
 
-**Important limitation:** the present exemplar atlas is analytical and biome-specific; it is not yet populated from surveyed DEM tiles. This is a real slope-pattern WFC terrain generator, but not yet an example-based reconstruction of measured geological terrain. The next fidelity increment is to curate and license alpine and tropical/subtropical DEM exemplars, derive the pattern vocabulary from those measured surfaces, and compare output distributions against held-out source terrain.
+**Important limitation:** the measured corpus currently contains six 1-degree tiles. It is sufficient to drive example-based WFC and distinguish the current biomes, but it does not represent the full geomorphological diversity of either biome. More geographically varied, quality-controlled DEM exemplars and held-out terrain-distribution validation are still required.
 
 The previous global relief multiplier of 4.4 was removed. The renderer now uses biome-specific vertical relief (2.1 alpine; 2.6 tropical/subtropical) to account for the different measured exemplar distributions. Terrain quality is assessed on the WFC field before renderer scaling, so relief multipliers cannot conceal a flat source field.
 
