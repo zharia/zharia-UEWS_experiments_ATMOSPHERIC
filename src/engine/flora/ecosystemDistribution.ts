@@ -208,6 +208,47 @@ export function buildSnowglobeFloraSystem(
     });
   }
 
+
+  // Guaranteed primary forest belt. The stochastic Poisson pass above is
+  // ecologically selective; on some seeds/terrain combinations it can leave
+  // broad slopes without any canopy trees. This deterministic, jittered grid
+  // guarantees visible woodland while still respecting the terrain mask.
+  for (let gx = -3.75; gx <= 3.75; gx += 0.34) {
+    for (let gz = -3.75; gz <= 3.75; gz += 0.34) {
+      const x = gx + (rng() - 0.5) * 0.12;
+      const z = gz + (rng() - 0.5) * 0.12;
+      const c = evaluateCandidate(x, z);
+      if (!c || c.slope < 0.28 || c.y < 0.035 || c.y > 0.82) continue;
+      if (rng() > 0.48) continue;
+
+      let species: FloraSpeciesId;
+      let tint: [number, number, number];
+      if (c.y < 0.34) {
+        species = rng() < 0.58 ? 'birch' : 'oak';
+        tint = species === 'birch'
+          ? [0.96, 0.98, 0.88]
+          : [0.88, 0.94, 0.82];
+      } else {
+        species = rng() < 0.72 ? 'spruce' : 'pine';
+        tint = [0.88, 0.96, 0.90];
+      }
+
+      placements[species].push({
+        species,
+        x: c.x,
+        y: c.y,
+        z: c.z,
+        scale: 2.75 + rng() * 0.85,
+        rotY: rng() * Math.PI * 2,
+        tiltX: (rng() - 0.5) * 0.045,
+        tiltZ: (rng() - 0.5) * 0.045,
+        tint,
+        phase: rng() * Math.PI * 2,
+        moisture: c.moisture,
+      });
+    }
+  }
+
   // Stratum 2: High Timberline Krummholz & Alpine Flowering Shrubs
   const shrubSamples = samplePoissonDisc(4.4, 0.34, rng);
   for (const pt of shrubSamples) {
