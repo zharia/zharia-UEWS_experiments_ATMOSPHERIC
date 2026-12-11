@@ -50,6 +50,7 @@ Horizon disruption is compositional, not chaotic: use a rhythm of open intervals
 
 The globe is always dominant:
 - Keep the backdrop darker and lower-contrast than the globe's principal illuminated features.
+- Do not apply a persistent milky atmospheric wash over the panorama. Keep horizon and zenith values deliberately dark; mist, vapour and transition veils are local accents with very low opacity. The environmental silhouettes and sky colour must remain plainly visible behind the globe at all times.
 - Keep distant geometry lower in detail and restrained in chroma, but preserve clearly legible silhouettes and distinct depth bands at the intended camera framing. Atmospheric perspective may soften edges and shift colour; it must not blur the skybox into an indistinct wash or erase the identity of the environment.
 - Do not place high-frequency detail, bright highlights, lightning, strong sun disks or saturated accents immediately behind the globe's central silhouette.
 - Preserve the existing studio floor/contact pool as a subtle grounding cue unless visual acceptance demonstrates that it should be reduced.
