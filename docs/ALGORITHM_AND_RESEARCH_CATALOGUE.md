@@ -42,6 +42,12 @@ The atmospheric model reuses its seeded cloud lifecycle to drive a family of slo
 
 These are deterministic temporal envelopes evaluated from absolute simulation time. They require no per-frame random state, particle simulation, weather grid or additional render pass. The configured precipitation and fog controls remain upper bounds/authoritative zeroes: a dry preset does not spontaneously rain, and disabled fog stays disabled. The envelopes are artistic timescale approximations, not a forecast model.
 
+## 1E. Overlapping, time-evolving convective cells
+
+The Snowglobe cloud shader now derives two deterministic convective cells from the existing wind-advected weather coordinates. Their centres follow distinct wind-aligned meanders and their activity pulses at different rates. In cumulus and cumulonimbus, the cells gently enhance the lower and middle cloud body; in the precipitation pass, the same field concentrates rain, sleet, snow and virga into moving shower cores. The slower cell envelopes make systems overlap, separate and wax or wane rather than translating one static precipitation mask.
+
+This is a compact procedural analogue of multicellular convection and passing shower bands. It does not resolve storm dynamics, cold pools or cloud microphysics. It adds a few scalar operations and exponentials to existing cloud/precipitation samples, with no extra texture fetch, render pass, ray-march step or CPU-side state. It is confined to Snowglobe framing; Open Sky behaviour is unchanged.
+
 ## 1A. Product objective and fidelity policy
 
 **Primary objective: a live, real-time atmospheric visual system.** ATMOSPHERIC is not intended to become a digital twin, numerical weather-prediction model, climate model, or comprehensive physical simulation. Its purpose is to create a coherent, responsive and temporally convincing atmosphere whose state evolves continuously while remaining within a practical interactive rendering budget.

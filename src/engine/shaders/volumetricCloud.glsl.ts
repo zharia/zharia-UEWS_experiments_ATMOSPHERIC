@@ -126,6 +126,30 @@ vec3 sampleWeather(vec3 p) {
   return texture(uWeatherMap, uv).rgb;
 }
 
+// Two overlapping, deterministic convective cells. Their centres drift and
+// meander independently, while their activity waxes and wanes on slower cycles.
+// Coordinates are in the wind-advected Snowglobe frame so cloud growth and showers
+// share a coherent weather system without introducing simulation state.
+float evolvingWeatherCells(vec2 position, vec3 weather) {
+  vec2 windAxis = normalize(uWindVector.xz + vec2(0.0001, 0.0001));
+  vec2 crossAxis = vec2(-windAxis.y, windAxis.x);
+
+  float phaseA = uTime * 0.052 + weather.b * 6.28318;
+  float phaseB = uTime * 0.037 + weather.r * 6.28318 + 2.1;
+  vec2 centreA = windAxis * (sin(phaseA) * 1.55)
+    + crossAxis * (cos(phaseA * 0.73) * 1.05);
+  vec2 centreB = -windAxis * (sin(phaseB) * 1.75)
+    + crossAxis * (sin(phaseB * 0.81) * 1.20);
+
+  float activityA = 0.32 + 0.68 * (0.5 + 0.5 * sin(uTime * 0.091 + weather.g * 6.28318));
+  float activityB = 0.28 + 0.72 * (0.5 + 0.5 * sin(uTime * 0.067 + weather.b * 6.28318 + 1.7));
+  vec2 deltaA = position - centreA;
+  vec2 deltaB = position - centreB;
+  float cellA = exp(-dot(deltaA, deltaA) * 1.35) * activityA;
+  float cellB = exp(-dot(deltaB, deltaB) * 1.05) * activityB;
+  return clamp(max(cellA, cellB), 0.0, 1.0);
+}
+
 float sampleCloudDensity(vec3 p, float baseY, float thickY, float hFrac, bool sampleDetail) {
   float heightProfile = getHeightProfile(hFrac);
   if (heightProfile <= 0.001) return 0.0;
@@ -254,6 +278,16 @@ float sampleCloudDensity(vec3 p, float baseY, float thickY, float hFrac, bool sa
     float detailModifier = mix(highWorley, 1.0 - highWorley, clamp(hFrac * (0.6 + 0.6 * uWispyFactor), 0.0, 1.0));
     float erosionStrength = uErosion * 0.36 * (1.0 - anvilSpread * 0.25);
     shaped = remap(shaped, erosionStrength * detailModifier * 0.65, 1.0, 0.0, 1.0);
+  }
+
+  // Convective towers breathe independently: two drifting cells alternately
+  // build and soften through the lower/middle cloud body.
+  if (uWorldFraming == 0 && (uMorphology == 0 || uMorphology == 1)) {
+    float cellField = evolvingWeatherCells(wp.xz, weather);
+    float cellHeight = smoothstep(0.10, 0.30, hFrac)
+      * (1.0 - smoothstep(0.70, 0.92, hFrac));
+    float cellGrowth = (uMorphology == 1 ? 0.34 : 0.20) * cellHeight;
+    shaped *= 1.0 + cellField * cellGrowth;
   }
 
   // Snowglobe orographic response: broad analytic mountain lobes approximate
@@ -508,6 +542,10 @@ void main() {
         if (uWorldFraming == 0 && length(sp - GLOBE_CENTER) > GLOBE_RADIUS - 0.22) continue;
         vec3 w = sampleWeather(sp);
         float rainPocket = smoothstep(0.28, 0.74, w.g * 0.55 + w.r * 0.55);
+        if (uWorldFraming == 0) {
+          float movingCells = evolvingWeatherCells(sp.xz - rainWindDrift, w);
+          rainPocket = max(rainPocket * 0.52, movingCells * 0.92);
+        }
         float hfRain = clamp(sp.y / max(0.25, baseY + 0.2), 0.0, 1.0);
         float virgaMask = smoothstep(0.18, 0.82, hfRain) * uVirgaIntensity;
         float rainPrecip = max(uRainIntensity, virgaMask) * rainPocket;

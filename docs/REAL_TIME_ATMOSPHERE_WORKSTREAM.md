@@ -143,6 +143,16 @@ Milestones are sequential where dependencies require it, but implementation may 
 
 **Acceptance:** a running Snowglobe scene visibly transitions through cloud growth, shower intensification and retreat, fog thickening/thinning and moving storm structure. Pausing freezes every phenomenon; resuming continues from simulation time without catch-up jumps.
 
+### Sprint 2.5 — Overlapping weather systems
+
+- [x] Add two independently drifting, wind-aligned convective cells with distinct growth/decay rhythms.
+- [x] Let the same moving cell field gently reshape cumulus/cumulonimbus interiors and concentrate precipitation into passing shower cores.
+- [x] Keep shower, sleet, snow and virga intensity under existing user controls; zero precipitation remains visually dry.
+- [x] Confine the added weather-cell field to Snowglobe framing; retain existing Open Sky behaviour.
+- [ ] Tune cell size, overlap and pulse periods against the rendered Snowglobe; avoid visibly repetitive orbital paths.
+
+**Acceptance:** over time, shower cores pass across the island, overlap and separate; convective cloud mass responds in the same regions. The field remains deterministic and pause-safe, with no additional render pass, texture read or ray-march step.
+
 ### M2/M3 atmospheric phenomena extension — precipitation phase
 
 - [x] Add a bounded wet-bulb estimate using the Stull approximation.
