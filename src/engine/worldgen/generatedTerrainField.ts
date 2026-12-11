@@ -15,11 +15,14 @@ export interface GeneratedTerrainField {
 }
 
 const TERRAIN_BASE = -0.32;
-const TERRAIN_RELIEF = 2.1;
+const TERRAIN_RELIEF: Record<WorldBiome, number> = {
+  alpine: 2.1,
+  tropical_subtropical: 2.6,
+};
 
 /** Converts world-space terrain height back to the WFC field's unit elevation. */
-export function normalisedTerrainElevation(worldHeight: number): number {
-  return THREE.MathUtils.clamp((worldHeight - TERRAIN_BASE) / TERRAIN_RELIEF, 0.025, 0.98);
+export function normalisedTerrainElevation(worldHeight: number, biome: WorldBiome): number {
+  return THREE.MathUtils.clamp((worldHeight - TERRAIN_BASE) / TERRAIN_RELIEF[biome], 0.025, 0.98);
 }
 
 /**
@@ -41,6 +44,7 @@ export function createGeneratedTerrainField(
   // Solve terrain at a coarser geomorphological scale, then resample this
   // authoritative WFC field for the renderer's higher-resolution texture.
   const macroResolution = 25;
+  const terrainRelief = TERRAIN_RELIEF[biome];
   const macroHeights = synthesizeTerrainWfc(seed, biome, macroResolution);
   const sampleMacro = (u: number, v: number): number => {
     const gx = THREE.MathUtils.clamp(u, 0, 1) * (macroResolution - 1);
@@ -60,7 +64,7 @@ export function createGeneratedTerrainField(
     const wz = -extent + z * step;
     for (let x = 0; x < resolution; x++) {
       const wx = -extent + x * step;
-      const elevation = TERRAIN_BASE + sampleMacro(x / (resolution - 1), z / (resolution - 1)) * TERRAIN_RELIEF;
+      const elevation = TERRAIN_BASE + sampleMacro(x / (resolution - 1), z / (resolution - 1)) * terrainRelief;
       // Retain the circular snowglobe's shallow coastal shelf.
       const radial = Math.hypot(wx, wz);
       const edge = THREE.MathUtils.smoothstep(radial, extent * 0.72, extent);
