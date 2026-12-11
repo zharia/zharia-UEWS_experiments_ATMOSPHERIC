@@ -6,6 +6,7 @@ import type {
 import { clamp, hash1, lerp, smoothstep } from './prng';
 import { MORPHOLOGY_PROFILES } from './presets';
 import { estimateCloudBase } from './thermodynamics';
+import { deriveWindField } from './windField';
 
 /**
  * Coherent Atmospheric Model
@@ -201,17 +202,7 @@ export class AtmosphericModel {
       effectiveVirga = clamp(effectiveRain * 0.6, 0, 1);
     }
 
-    const windRad = (atmosphere.windDirection * Math.PI) / 180;
-    const windScale = atmosphere.windSpeed * 0.0022;
-    const windVector: [number, number, number] = [
-      Math.sin(windRad) * windScale,
-      atmosphere.updrafts * 0.012,
-      -Math.cos(windRad) * windScale,
-    ];
-    const shearVector: [number, number] = [
-      Math.sin(windRad + 0.45) * atmosphere.windShear * 0.65,
-      -Math.cos(windRad + 0.45) * atmosphere.windShear * 0.65,
-    ];
+    const { windVector, shearVector } = deriveWindField(atmosphere);
 
     const isGlobe = config.worldFraming === 'snowglobe';
     const primaryCellPosition: [number, number, number] = isGlobe
