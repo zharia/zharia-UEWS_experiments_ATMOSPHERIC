@@ -87,8 +87,8 @@ export const SceneStorageModal: React.FC<SceneStorageModalProps> = ({
         {mode === 'scene' ? (
           <div className="flex flex-col gap-4 p-5">
             <p className="text-xs text-slate-300 leading-relaxed">
-              Export or restore the exact deterministic simulation state (PRNG seed, simulation
-              clock, camera framing, atmospheric physics, and shader configuration).
+              Export or restore a scene setup (seed, simulation clock, camera framing, atmospheric controls,
+              and render settings). Transient runtime events are not included in this snapshot.
             </p>
 
             <div className="flex flex-col gap-1.5">
@@ -175,7 +175,7 @@ export const SceneStorageModal: React.FC<SceneStorageModalProps> = ({
               <p>
                 Clouds are ray-marched on the GPU in WebGL 2 across a curved planetary atmospheric
                 slab using tileable 3D Perlin-Worley base textures, 3D Worley erosion noise,
-                domain curl warping, dual-lobe Henyey-Greenstein scattering, Beer-Powder
+                procedural domain warping, dual-lobe Henyey-Greenstein scattering, Beer-Powder
                 multi-scattering, density-gradient shading, blue-noise temporal jittering, and
                 3×3 neighborhood-clamped temporal reprojection.
               </p>
@@ -192,9 +192,9 @@ export const SceneStorageModal: React.FC<SceneStorageModalProps> = ({
                   multiple independent simultaneous altitude decks.
                 </li>
                 <li>
-                  Atmospheric physics prioritizes real-time visual coherence (LCL condensation base,
-                  buoyancy, shear, virga evaporation, and stochastic-deterministic lightning) rather
-                  than numerical weather prediction.
+                  Atmospheric coupling prioritizes real-time visual coherence (a humidity-based cloud-base heuristic,
+                  convective controls, shear, virga appearance, and deterministic lightning) rather
+                  than thermodynamic parcel modelling or numerical weather prediction.
                 </li>
                 <li>
                   WebGL 2 is the active baseline pipeline for broad compatibility; WebGPU hardware
