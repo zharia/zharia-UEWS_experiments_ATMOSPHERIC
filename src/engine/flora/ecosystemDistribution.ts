@@ -24,8 +24,8 @@ import {
   generateSpaceColonizationTree,
 } from './floraGenerator';
 import { fbm2D, generatedTerrainNormal } from './terrainHeight';
-import type { GeneratedTerrainField } from '../worldgen/generatedTerrainField';
-import { collapseHabitatPatch, sampleHabitatAt, type HabitatTile } from '../worldgen/proceduralWorld';
+import { normalisedTerrainElevation, type GeneratedTerrainField } from '../worldgen/generatedTerrainField';
+import { collapseHabitatPatch, sampleHabitatAt, sampleProceduralTerrain, type HabitatTile } from '../worldgen/proceduralWorld';
 import type { FloraPalette } from '../../types/atmosphere';
 
 export interface FloraBatch {
@@ -161,7 +161,24 @@ export function buildSnowglobeFloraSystem(
   // while keeping the WFC resolution coarse enough for coherent habitat patches.
   const habitatWidth = 19;
   const habitatCellSize = 0.55;
-  const habitats = collapseHabitatPatch(seed, habitatWidth, habitatWidth, worldBiome, habitatCellSize);
+  const habitats = collapseHabitatPatch(
+    seed, habitatWidth, habitatWidth, worldBiome, habitatCellSize,
+    (x, z) => {
+      const climate = sampleProceduralTerrain(x, z, seed, worldBiome);
+      const elevation = normalisedTerrainElevation(terrainField.sampleHeight(x, z));
+      const [nx, ny, nz] = generatedTerrainNormal(terrainField, x, z);
+      const gradient = Math.hypot(nx, nz) / Math.max(ny, 1e-6);
+      const slope = Math.max(0, Math.min(1, gradient / 1.35));
+      const substrate = elevation < 0.15 && slope < 0.18
+        ? 'sediment'
+        : slope > 0.58 || (elevation > 0.78 && worldBiome === 'alpine')
+          ? 'exposed_rock'
+          : slope > 0.34
+            ? 'shallow_soil'
+            : 'loam';
+      return { ...climate, elevation, slope, substrate };
+    },
+  );
   const habitatAt = (x: number, z: number): HabitatTile | null =>
     sampleHabitatAt(habitats, habitatWidth, habitatWidth, habitatCellSize, x, z)?.tile ?? null;
   const rng = mulberry32(seed ^ 0x6c8e9cf5);
