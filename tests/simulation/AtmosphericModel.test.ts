@@ -232,6 +232,50 @@ test('meteorological cloud mass and erosion respond coherently to the shared lif
 });
 
 
+test('precipitation and fog evolve smoothly over simulation time without becoming random', () => {
+  const config = createInitialConfig();
+  config.simulationMode = 'meteorological';
+  config.atmosphere.precipitation = 0.82;
+  config.atmosphere.humidity = 92;
+  config.atmosphere.fogDensity = 0.7;
+  config.sculpture.morphology = 'cumulonimbus';
+  const model = new AtmosphericModel();
+  const samples = Array.from({ length: 240 }, (_, index) =>
+    model.evaluate(config, index * 2.5)
+  );
+  const repeated = model.evaluate(config, 137.5);
+  const repeatedAgain = model.evaluate(config, 137.5);
+
+  assert.deepEqual(repeatedAgain, repeated);
+  assert.ok(Math.max(...samples.map((sample) => sample.effectiveRain))
+    - Math.min(...samples.map((sample) => sample.effectiveRain)) > 0.18);
+  assert.ok(Math.max(...samples.map((sample) => sample.effectiveFog))
+    - Math.min(...samples.map((sample) => sample.effectiveFog)) > 0.12);
+  assert.ok(samples.every((sample) =>
+    sample.effectiveRain >= 0 && sample.effectiveRain <= 1 &&
+    sample.effectiveVirga >= 0 && sample.effectiveVirga <= 1 &&
+    sample.effectiveFog >= 0 && sample.effectiveFog <= 1
+  ));
+});
+
+test('primary Snowglobe storm cell travels with the prevailing wind and rises through growth', () => {
+  const config = createInitialConfig();
+  config.simulationMode = 'meteorological';
+  config.atmosphere.windSpeed = 20;
+  config.atmosphere.windDirection = 90;
+  const model = new AtmosphericModel();
+  const samples = Array.from({ length: 80 }, (_, index) =>
+    model.evaluate(config, index * 2)
+  );
+  const xRange = Math.max(...samples.map((sample) => sample.primaryCellPosition[0]))
+    - Math.min(...samples.map((sample) => sample.primaryCellPosition[0]));
+  const yRange = Math.max(...samples.map((sample) => sample.primaryCellPosition[1]))
+    - Math.min(...samples.map((sample) => sample.primaryCellPosition[1]));
+
+  assert.ok(xRange > 0.8);
+  assert.ok(yRange > 0.2);
+});
+
 test('all six cloud morphologies provide bounded and distinct cellular scales', () => {
   const profiles = Object.values(MORPHOLOGY_PROFILES);
   const scales = profiles.map((profile) => profile.cellularScale);

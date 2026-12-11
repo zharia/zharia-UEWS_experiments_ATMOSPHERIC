@@ -132,6 +132,17 @@ Milestones are sequential where dependencies require it, but implementation may 
 
 **Acceptance:** cloud forms visibly grow, evolve and dissolve as coherent structures; live controls remain expressive and transitions do not pop. No fluid solver or high-resolution state grid is required.
 
+### Sprint 2.4 — Evolving weather phenomena
+
+- [x] Reuse the seeded cloud lifecycle to create a delayed shower-intensity envelope.
+- [x] Couple virga and storm flash strength to the evolving convective phase.
+- [x] Add a slower, independent fog-breathing cycle; preserve zero-intensity controls.
+- [x] Move the primary Snowglobe storm cell along the prevailing wind with bounded lateral meander and lifecycle-linked vertical motion.
+- [x] Keep every effect deterministic from seed and absolute simulation time; no frame-random state or added render passes.
+- [ ] Visually tune cycle periods and amplitudes so changes are legible but never look like a looping animation.
+
+**Acceptance:** a running Snowglobe scene visibly transitions through cloud growth, shower intensification and retreat, fog thickening/thinning and moving storm structure. Pausing freezes every phenomenon; resuming continues from simulation time without catch-up jumps.
+
 ### M2/M3 atmospheric phenomena extension — precipitation phase
 
 - [x] Add a bounded wet-bulb estimate using the Stull approximation.

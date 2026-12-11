@@ -106,6 +106,13 @@ export class AtmosphericModel {
       0.35 * Math.sin(simTime * lifeFreq + seedPhase) +
       0.15 * Math.cos(simTime * lifeFreq * 1.73 + seedPhase * 1.3);
     const dLife = Math.cos(simTime * lifeFreq + seedPhase);
+    // Weather phenomena share the seeded cloud lifecycle, but each responds
+    // on its own timescale. Showers peak after cloud growth; fog breathes more
+    // slowly so the scene changes perceptibly without flickering.
+    const showerPulse = lerp(0.24, 1.0, smoothstep(0.22, 0.82, lifeWave));
+    const fogWave = 0.5 + 0.5 * Math.sin(simTime * 0.012 + seedPhase * 0.71);
+    const fogPulse = lerp(0.58, 1.18, fogWave);
+    const stormPulse = lerp(0.62, 1.18, smoothstep(0.18, 0.88, lifeWave));
 
     let lifecyclePhase = 'Mature';
     if (lifeWave < 0.32) lifecyclePhase = dLife >= 0 ? 'Forming' : 'Dissipating';
@@ -193,24 +200,26 @@ export class AtmosphericModel {
       );
 
       const moistureReady = smoothstep(45, 85, atmosphere.humidity);
-      effectiveRain = clamp(atmosphere.precipitation * moistureReady, 0, 1);
+      effectiveRain = clamp(atmosphere.precipitation * moistureReady * showerPulse, 0, 1);
       const drySubCloud = smoothstep(75, 35, atmosphere.humidity) * smoothstep(10, 32, atmosphere.temperature);
       const stormVirgaBoost = sculpture.morphology === 'cumulonimbus' ? 0.25 : 0.0;
       effectiveVirga = clamp(
-        atmosphere.precipitation * (0.35 + 0.65 * drySubCloud + stormVirgaBoost),
+        atmosphere.precipitation * showerPulse * (0.35 + 0.65 * drySubCloud + stormVirgaBoost),
         0,
         1
       );
 
       const calmWind = 1 - smoothstep(8, 30, atmosphere.windSpeed);
       effectiveFog = clamp(
-        atmosphere.fogDensity * lerp(0.65, 1.35, smoothstep(55, 98, atmosphere.humidity) * (0.6 + 0.4 * calmWind)),
+        atmosphere.fogDensity * fogPulse * lerp(0.65, 1.35, smoothstep(55, 98, atmosphere.humidity) * (0.6 + 0.4 * calmWind)),
         0,
         1
       );
     } else {
       effectiveDensity *= lerp(0.95, 1.05, lifeWave);
+      effectiveRain = clamp(effectiveRain * showerPulse, 0, 1);
       effectiveVirga = clamp(effectiveRain * 0.6, 0, 1);
+      effectiveFog = clamp(effectiveFog * fogPulse, 0, 1);
     }
 
     const precipitationPhase = partitionPrecipitation(effectiveRain, atmosphere.temperature, atmosphere.humidity);
@@ -221,11 +230,17 @@ export class AtmosphericModel {
     const { windVector, shearVector } = deriveWindField(atmosphere);
 
     const isGlobe = config.worldFraming === 'snowglobe';
+    const windLength = Math.hypot(windVector[0], windVector[2]);
+    const windAxis: [number, number] = windLength > 1e-5
+      ? [windVector[0] / windLength, windVector[2] / windLength]
+      : [Math.sin(seedPhase), Math.cos(seedPhase)];
+    const cellAlongWind = Math.sin(simTime * 0.095 + seedPhase) * 1.35;
+    const cellAcrossWind = Math.cos(simTime * 0.073 + seedPhase * 1.4) * 0.85;
     const primaryCellPosition: [number, number, number] = isGlobe
       ? [
-          Math.sin(simTime * 0.14 + seedPhase) * 1.4,
-          1.45 + clamp((effectiveBaseKm - 0.5) * 0.35, 0.2, 2.2),
-          Math.cos(simTime * 0.11 + seedPhase) * 1.4,
+          windAxis[0] * cellAlongWind - windAxis[1] * cellAcrossWind,
+          1.45 + clamp((effectiveBaseKm - 0.5) * 0.35, 0.2, 2.2) + (lifeWave - 0.5) * 0.48,
+          windAxis[1] * cellAlongWind + windAxis[0] * cellAcrossWind,
         ]
       : [
           Math.sin(seedPhase) * 2.5 + windVector[0] * simTime * 16.0,
@@ -338,7 +353,8 @@ export class AtmosphericModel {
       if (age >= 0 && age < 0.65) {
         const s1 = Math.exp(-age * 12.0);
         const s2 = age > 0.11 ? Math.exp(-(age - 0.11) * 16.0) * 0.9 : 0;
-        const intensity = clamp(s1 + s2, 0, 1.3) * 3.8 * clamp(stormPotential, 0.5, 1.2);
+        const intensity = clamp(s1 + s2, 0, 1.3) * 3.8
+          * clamp(stormPotential, 0.5, 1.2) * stormPulse;
         const fx = (hash1(slot, config.seed + 101) - 0.5) * (isGlobe ? 4.8 : 18.0);
         const fz = (isGlobe ? 0.0 : -6.0) + (hash1(slot, config.seed + 202) - 0.5) * (isGlobe ? 4.8 : 18.0);
         const fy = isGlobe

@@ -36,6 +36,12 @@ This is a deliberately broad terrain-response heuristic, not a terrain-resolved 
 
 - David R. Roe, “Orographic Precipitation,” *Annual Review of Earth and Planetary Sciences* 33, 2005, pp. 645–671. DOI: https://doi.org/10.1146/annurev.earth.33.092203.122541. The review discusses windward enhancement, mountain-wave effects and lee-side precipitation shadows. ATMOSPHERIC borrows only the broad visual pattern; it does not implement the coupled dynamics or cloud microphysics reviewed in the paper.
 
+## 1D. Time-evolving weather activity
+
+The atmospheric model reuses its seeded cloud lifecycle to drive a family of slower weather responses. Precipitation intensity rises as the cloud system matures and recedes as it weakens; virga follows the same shower envelope. Near-surface fog uses a second, slower seeded oscillation, allowing mist to gather and thin independently of the convective cycle. Storm lightning intensity is gently weighted by the same maturity signal. In Snowglobe framing, the primary storm cell follows a wind-aligned, bounded meander and rises and falls with cloud lifecycle.
+
+These are deterministic temporal envelopes evaluated from absolute simulation time. They require no per-frame random state, particle simulation, weather grid or additional render pass. The configured precipitation and fog controls remain upper bounds/authoritative zeroes: a dry preset does not spontaneously rain, and disabled fog stays disabled. The envelopes are artistic timescale approximations, not a forecast model.
+
 ## 1A. Product objective and fidelity policy
 
 **Primary objective: a live, real-time atmospheric visual system.** ATMOSPHERIC is not intended to become a digital twin, numerical weather-prediction model, climate model, or comprehensive physical simulation. Its purpose is to create a coherent, responsive and temporally convincing atmosphere whose state evolves continuously while remaining within a practical interactive rendering budget.
