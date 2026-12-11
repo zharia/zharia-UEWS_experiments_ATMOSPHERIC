@@ -354,7 +354,6 @@ export class CloudRenderer {
         uWeatherMap: { value: this.textures.weatherMap },
         uFloraDepthTex: { value: this.floraTarget.depthTexture },
         uTerrainHeightMap: { value: this.terrainField.texture },
-        uTerrainHeightTexel: { value: new THREE.Vector2(1 / this.terrainField.resolution, 1 / this.terrainField.resolution) },
         uInvProjection: { value: new THREE.Matrix4() },
         uInvView: { value: new THREE.Matrix4() },
         uCameraPos: { value: new THREE.Vector3() },
@@ -594,7 +593,6 @@ export class CloudRenderer {
       this.terrainDepthMesh.geometry.dispose();
       this.terrainDepthMesh.geometry = buildTerrainDepthProxyGeometry(144, 192, 4.92, this.terrainField);
       this.cloudMat.uniforms.uTerrainHeightMap.value = this.terrainField.texture;
-      this.cloudMat.uniforms.uTerrainHeightTexel.value.set(1 / this.terrainField.resolution, 1 / this.terrainField.resolution);
 
       // Rebuild deterministic procedural botanical ecosystem for new seed
       for (const batch of this.floraSystem.batches) {
