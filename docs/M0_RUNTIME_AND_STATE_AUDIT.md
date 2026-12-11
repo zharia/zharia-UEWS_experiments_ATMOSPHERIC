@@ -305,4 +305,13 @@ where `drySubCloud` combines inverse humidity and warm sub-cloud temperature, an
 
 Rain-streak coordinates now include horizontal wind displacement using the same wind vector and Snowglobe/Open Sky framing multipliers as cloud-density/weather-map advection. This aligns the visible streak pattern with the mean cloud-field travel convention; it does not model wind shear or individual droplet trajectories.
 
-New model tests verify zero virga without precipitation (including cumulonimbus), stronger virga tendency in dry sub-cloud air, increased surface-rain readiness in humid air and bounded output. The shader change adds no sampling pass or persistent simulation state. Fog/terrain placement and visual verification remain open.
+Model tests verify zero virga without precipitation (including cumulonimbus), stronger virga tendency in dry sub-cloud air, increased surface-rain readiness in humid air and bounded output. Additional tests verify that fog response rises with humidity, weakens with stronger wind and remains zero when configured fog density is zero. The shader change adds no sampling pass or persistent simulation state. Source inspection confirms fog rays terminate at the existing terrain-depth proxy in Snowglobe mode and the ground intersection in Open Sky mode; the visual quality of this placement remains unverified.
+
+
+## 19. M3.3 preset transition implementation audit
+
+Named weather-preset changes now blend continuous atmospheric and cloud-sculpture controls over 0.9 seconds using a smoothstep progression. The blend includes temperature, humidity, pressure, wind speed/direction/shear, instability, updrafts, turbulence, solar intensity, precipitation, fog density, cloud density/coverage/altitude/thickness/erosion/domain warp/anvil/wispy/iridescence, time of day and solar azimuth/elevation offset. Cyclic time, azimuth and wind direction interpolate over their shortest angular path.
+
+The target preset's discrete choices (simulation mode, morphology, seed and framing) remain immediate. Rendering and camera controls remain immediate. A direct atmospheric/sculpture edit changes the configuration to `custom` and cancels any in-flight preset blend, so user manipulation does not inherit transition latency. A subsequent preset selection begins from the currently displayed interpolated state. Snapshot restoration cancels the transient blend and applies the serialized target state directly; transition progress is not serialized.
+
+The renderer advances the blend using wall-clock frame delta, even when the simulation clock is paused. This is a presentation transition, not a change to the deterministic simulation clock or seeded lifecycle. Unit tests cover continuous interpolation, discrete target adoption, shortest-arc cyclic interpolation, progress bounds and input immutability. They do not prove visual acceptance, production WebGL continuity or lightning-event synchronization.

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AtmosphericModel } from '../simulation/AtmosphericModel';
+import { interpolateWeatherConfig, WEATHER_PRESET_TRANSITION_SECONDS } from '../simulation/weatherTransition';
 import { advanceSimulationClock } from '../simulation/clock';
 import { clamp } from '../simulation/prng';
 import { MORPHOLOGY_PROFILES } from '../simulation/presets';
@@ -87,6 +88,8 @@ export class CloudRenderer {
   private readonly model = new AtmosphericModel();
 
   private config: SimulationConfig;
+  private presetTransitionFrom: SimulationConfig | null = null;
+  private presetTransitionElapsed = 0;
   private callbacks: RendererCallbacks;
 
   private simTime = 0;
@@ -459,9 +462,28 @@ export class CloudRenderer {
   }
 
   public updateConfig(next: SimulationConfig): void {
-    const prevSeed = this.config.seed;
-    const prevCam = this.config.cameraMode;
-    const prevFraming = this.config.worldFraming;
+    const previousConfig = this.config;
+    const prevSeed = previousConfig.seed;
+    const prevCam = previousConfig.cameraMode;
+    const prevFraming = previousConfig.worldFraming;
+
+    if (next.weatherPreset !== previousConfig.weatherPreset) {
+      if (next.weatherPreset === 'custom') {
+        // Direct manipulation must never inherit preset-transition latency.
+        this.presetTransitionFrom = null;
+        this.presetTransitionElapsed = 0;
+      } else {
+        // A second preset selection begins from the currently displayed state.
+        this.presetTransitionFrom = this.getVisualConfig();
+        this.presetTransitionElapsed = 0;
+      }
+    }
+
+    if (next.seed !== prevSeed || next.worldFraming !== prevFraming) {
+      this.presetTransitionFrom = null;
+      this.presetTransitionElapsed = 0;
+    }
+
     this.config = next;
 
     if (next.seed !== prevSeed) {
@@ -510,7 +532,23 @@ export class CloudRenderer {
 
   public setSimTime(t: number): void {
     this.simTime = t;
+    // Snapshot restore is an exact state operation, not a continuation of a
+    // transient preset blend.
+    this.presetTransitionFrom = null;
+    this.presetTransitionElapsed = 0;
     this.resetHistoryFrames = 2;
+  }
+
+  private getVisualConfig(): SimulationConfig {
+    if (!this.presetTransitionFrom) return this.config;
+
+    const linearProgress = clamp(
+      this.presetTransitionElapsed / WEATHER_PRESET_TRANSITION_SECONDS,
+      0,
+      1
+    );
+    const easedProgress = linearProgress * linearProgress * (3 - 2 * linearProgress);
+    return interpolateWeatherConfig(this.presetTransitionFrom, this.config, easedProgress);
   }
 
   public getSimTime(): number {
@@ -728,8 +766,19 @@ export class CloudRenderer {
   }
 
   private renderFrame(dt: number): void {
-    const derived = this.model.evaluate(this.config, this.simTime);
+    if (this.presetTransitionFrom) {
+      this.presetTransitionElapsed = Math.min(
+        WEATHER_PRESET_TRANSITION_SECONDS,
+        this.presetTransitionElapsed + dt
+      );
+    }
+    const visualConfig = this.getVisualConfig();
+    const derived = this.model.evaluate(visualConfig, this.simTime);
     this.lastDerived = derived;
+    if (this.presetTransitionElapsed >= WEATHER_PRESET_TRANSITION_SECONDS) {
+      this.presetTransitionFrom = null;
+      this.presetTransitionElapsed = 0;
+    }
 
     this.updateCamera(dt, derived);
     this.ensureRenderTargetSize();
@@ -749,12 +798,12 @@ export class CloudRenderer {
     flu.uSunColor.value.copy(_sunColorVec);
     flu.uSkyZenithTint.value.copy(_zenithVec);
     flu.uSkyHorizonTint.value.copy(_horizonVec);
-    flu.uHumidity.value = this.config.atmosphere.humidity;
-    flu.uTemperature.value = this.config.atmosphere.temperature;
+    flu.uHumidity.value = visualConfig.atmosphere.humidity;
+    flu.uTemperature.value = visualConfig.atmosphere.temperature;
     flu.uFogDensity.value = derived.effectiveFog;
     flu.uRainIntensity.value = derived.effectiveRain;
     flu.uWindVector.value.set(derived.windVector[0], derived.windVector[1], derived.windVector[2]);
-    flu.uTurbulence.value = this.config.atmosphere.turbulence;
+    flu.uTurbulence.value = visualConfig.atmosphere.turbulence;
     flu.uCloudBaseKm.value = derived.effectiveBaseKm;
     flu.uCloudDensity.value = derived.effectiveDensity;
     flu.uCloudCoverage.value = derived.effectiveCoverage;
@@ -795,8 +844,8 @@ export class CloudRenderer {
     cu.uSunColor.value.copy(_sunColorVec);
     cu.uSkyZenithTint.value.copy(_zenithVec);
     cu.uSkyHorizonTint.value.copy(_horizonVec);
-    cu.uSolarIntensity.value = this.config.atmosphere.solarIntensity;
-    cu.uHumidity.value = this.config.atmosphere.humidity;
+    cu.uSolarIntensity.value = visualConfig.atmosphere.solarIntensity;
+    cu.uHumidity.value = visualConfig.atmosphere.humidity;
 
     cu.uMorphology.value = MORPHOLOGY_INDEX[this.config.sculpture.morphology];
     cu.uCloudBaseKm.value = derived.effectiveBaseKm;
@@ -807,11 +856,11 @@ export class CloudRenderer {
     cu.uDomainWarp.value = derived.effectiveWarp;
     cu.uAnvilFactor.value = derived.effectiveAnvil;
     cu.uWispyFactor.value = derived.effectiveWispy;
-    cu.uIridescence.value = this.config.sculpture.iridescence;
+    cu.uIridescence.value = visualConfig.sculpture.iridescence;
 
     cu.uWindVector.value.set(derived.windVector[0], derived.windVector[1], derived.windVector[2]);
     cu.uShearVector.value.set(derived.shearVector[0], derived.shearVector[1]);
-    cu.uTurbulence.value = this.config.atmosphere.turbulence;
+    cu.uTurbulence.value = visualConfig.atmosphere.turbulence;
     cu.uRainIntensity.value = derived.effectiveRain;
     cu.uVirgaIntensity.value = derived.effectiveVirga;
     cu.uFogDensity.value = derived.effectiveFog;
@@ -881,11 +930,11 @@ export class CloudRenderer {
     fu.uSunColor.value.copy(_sunColorVec);
     fu.uSkyZenithTint.value.copy(_zenithVec);
     fu.uSkyHorizonTint.value.copy(_horizonVec);
-    fu.uSolarIntensity.value = this.config.atmosphere.solarIntensity;
-    fu.uHumidity.value = this.config.atmosphere.humidity;
-    fu.uTemperature.value = this.config.atmosphere.temperature;
+    fu.uSolarIntensity.value = visualConfig.atmosphere.solarIntensity;
+    fu.uHumidity.value = visualConfig.atmosphere.humidity;
+    fu.uTemperature.value = visualConfig.atmosphere.temperature;
     fu.uFogDensity.value = derived.effectiveFog;
-    fu.uIridescence.value = this.config.sculpture.iridescence;
+    fu.uIridescence.value = visualConfig.sculpture.iridescence;
 
     fu.uWindVector.value.copy(cu.uWindVector.value);
     fu.uCloudBaseKm.value = derived.effectiveBaseKm;

@@ -5,6 +5,7 @@ import { AtmosphericModel } from '../../src/simulation/AtmosphericModel';
 import { createInitialConfig, MORPHOLOGY_PROFILES, WEATHER_PRESETS } from '../../src/simulation/presets';
 import { validateSerializedScene } from '../../src/simulation/sceneValidation';
 import { advanceSimulationClock } from '../../src/simulation/clock';
+import { interpolateWeatherConfig } from '../../src/simulation/weatherTransition';
 
 test('evaluation is deterministic for an unchanged configuration and simulation time', () => {
   const config = createInitialConfig();
@@ -314,4 +315,54 @@ test('dry sub-cloud air favours virga while humid air permits more surface rain'
   assert.ok(dry.effectiveRain < humid.effectiveRain);
   assert.ok(dry.effectiveVirga >= 0 && dry.effectiveVirga <= 1);
   assert.ok(humid.effectiveVirga >= 0 && humid.effectiveVirga <= 1);
+});
+
+
+test('preset weather interpolation blends continuous controls but adopts target discrete choices', () => {
+  const from = createInitialConfig();
+  const to = createInitialConfig();
+  from.atmosphere.humidity = 20;
+  to.atmosphere.humidity = 80;
+  from.sculpture.density = 0.5;
+  to.sculpture.density = 1.5;
+  from.sculpture.morphology = 'stratus';
+  to.sculpture.morphology = 'cumulonimbus';
+  from.simulationMode = 'artistic';
+  to.simulationMode = 'meteorological';
+
+  const middle = interpolateWeatherConfig(from, to, 0.5);
+  assert.equal(middle.atmosphere.humidity, 50);
+  assert.equal(middle.sculpture.density, 1);
+  assert.equal(middle.sculpture.morphology, 'cumulonimbus');
+  assert.equal(middle.simulationMode, 'meteorological');
+});
+
+test('preset weather interpolation follows the short path across cyclic angles and time', () => {
+  const from = createInitialConfig();
+  const to = createInitialConfig();
+  from.timeOfDay = 23;
+  to.timeOfDay = 1;
+  from.solarAzimuth = 350;
+  to.solarAzimuth = 10;
+  from.atmosphere.windDirection = 350;
+  to.atmosphere.windDirection = 10;
+
+  const middle = interpolateWeatherConfig(from, to, 0.5);
+  assert.ok(Math.min(middle.timeOfDay, 24 - middle.timeOfDay) < 1e-10);
+  assert.ok(Math.min(middle.solarAzimuth, 360 - middle.solarAzimuth) < 1e-10);
+  assert.ok(Math.min(middle.atmosphere.windDirection, 360 - middle.atmosphere.windDirection) < 1e-10);
+});
+
+test('preset weather interpolation clamps progress and does not mutate either endpoint', () => {
+  const from = createInitialConfig();
+  const to = createInitialConfig();
+  from.atmosphere.temperature = -5;
+  to.atmosphere.temperature = 35;
+  const fromBefore = structuredClone(from);
+  const toBefore = structuredClone(to);
+
+  assert.equal(interpolateWeatherConfig(from, to, -1).atmosphere.temperature, -5);
+  assert.equal(interpolateWeatherConfig(from, to, 2).atmosphere.temperature, 35);
+  assert.deepEqual(from, fromBefore);
+  assert.deepEqual(to, toBefore);
 });

@@ -162,10 +162,11 @@ Milestones are sequential where dependencies require it, but implementation may 
 **Acceptance:** rain visibly originates from cloud regions; virga dissipates coherently below cloud base; fog/mist respects scene depth; effects remain bounded and inexpensive.
 
 #### Sprint 3.3 — Weather-state transition integrity
-- [ ] Audit preset switching and live slider changes for discontinuities across cloud, wind, rain, fog and lightning state.
-- [ ] Introduce time-based smoothing only where abrupt transitions are visually disruptive.
-- [ ] Ensure smoothing does not add excessive latency to direct user controls.
+- [x] Audit preset switching and live slider changes for discontinuities across cloud, wind, rain and fog; discrete lightning events remain immediate.
+- [x] Add a 0.9-second smoothstep transition for continuous weather parameters on named-preset changes; cyclic time, solar azimuth and wind direction use shortest-arc interpolation.
+- [x] Keep direct slider edits immediate by cancelling the preset blend when the configuration becomes custom; camera/rendering controls and discrete morphology/mode choices remain immediate.
 - [ ] Verify storm/lightning events remain synchronized with storm potential and cloud morphology without simulating electrical discharge physics.
+- [ ] Visually review representative preset transitions and confirm perceived latency is acceptable.
 
 **Acceptance:** weather changes feel continuous while controls remain immediate; seeded snapshots reproduce the same initial state and deterministic event sequence within the documented contract.
 
