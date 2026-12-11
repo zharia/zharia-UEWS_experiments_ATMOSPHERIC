@@ -773,7 +773,7 @@ export class CloudRenderer {
       );
     }
     const visualConfig = this.getVisualConfig();
-    const derived = this.model.evaluate(visualConfig, this.simTime);
+    const derived = this.model.evaluate(visualConfig, this.simTime, this.config);
     this.lastDerived = derived;
     if (this.presetTransitionElapsed >= WEATHER_PRESET_TRANSITION_SECONDS) {
       this.presetTransitionFrom = null;

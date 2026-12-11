@@ -28,7 +28,11 @@ export class AtmosphericModel {
     this.manualFlashSeed = (seed + Math.floor(simTime * 100)) | 0;
   }
 
-  public evaluate(config: SimulationConfig, simTime: number): DerivedAtmosphere {
+  public evaluate(
+    config: SimulationConfig,
+    simTime: number,
+    lightningConfig: SimulationConfig = config
+  ): DerivedAtmosphere {
     const { atmosphere, sculpture, simulationMode, seed } = config;
     const profile = MORPHOLOGY_PROFILES[sculpture.morphology];
 
@@ -223,8 +227,10 @@ export class AtmosphericModel {
           -7.5 + Math.cos(seedPhase * 1.4) * 2.5 + windVector[2] * simTime * 16.0,
         ];
 
+    // Lightning event timing follows the selected target state, not the
+    // presentation-only preset blend. Cloud geometry remains interpolated.
     const lightning = this.computeLightning(
-      config,
+      lightningConfig,
       simTime,
       effectiveBaseKm,
       effectiveThicknessKm,

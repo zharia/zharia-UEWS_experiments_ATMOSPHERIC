@@ -366,3 +366,35 @@ test('preset weather interpolation clamps progress and does not mutate either en
   assert.deepEqual(from, fromBefore);
   assert.deepEqual(to, toBefore);
 });
+
+
+test('lightning event timing follows the selected preset during a visual transition', () => {
+  const target = createInitialConfig();
+  target.sculpture.morphology = 'cumulonimbus';
+  target.atmosphere.instability = 1;
+  target.atmosphere.precipitation = 1;
+
+  const visualFrom = createInitialConfig();
+  visualFrom.sculpture.morphology = 'stratus';
+  visualFrom.atmosphere.instability = 0;
+  visualFrom.atmosphere.precipitation = 0;
+  const visualBlend = interpolateWeatherConfig(visualFrom, target, 0.5);
+
+  let flashTime = -1;
+  let targetFlash = new AtmosphericModel().evaluate(target, 0).lightning;
+  for (let time = 0; time < 30; time += 0.01) {
+    const candidate = new AtmosphericModel().evaluate(target, time).lightning;
+    if (candidate.active) {
+      flashTime = time;
+      targetFlash = candidate;
+      break;
+    }
+  }
+
+  assert.ok(flashTime >= 0, 'expected deterministic storm preset to produce a flash');
+  const blendedResult = new AtmosphericModel().evaluate(visualBlend, flashTime, target);
+  assert.equal(blendedResult.lightning.active, true);
+  assert.equal(blendedResult.lightning.boltSeed, targetFlash.boltSeed);
+  assert.equal(blendedResult.lightning.intensity, targetFlash.intensity);
+  assert.equal(blendedResult.lightning.age, targetFlash.age);
+});

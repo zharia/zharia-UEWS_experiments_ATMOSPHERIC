@@ -165,7 +165,8 @@ Milestones are sequential where dependencies require it, but implementation may 
 - [x] Audit preset switching and live slider changes for discontinuities across cloud, wind, rain and fog; discrete lightning events remain immediate.
 - [x] Add a 0.9-second smoothstep transition for continuous weather parameters on named-preset changes; cyclic time, solar azimuth and wind direction use shortest-arc interpolation.
 - [x] Keep direct slider edits immediate by cancelling the preset blend when the configuration becomes custom; camera/rendering controls and discrete morphology/mode choices remain immediate.
-- [ ] Verify storm/lightning events remain synchronized with storm potential and cloud morphology without simulating electrical discharge physics.
+- [x] Keep deterministic lightning timing/intensity tied to the selected target preset's storm potential and morphology during visual blending; bolt geometry follows the interpolated cloud body.
+- [ ] Visually review representative preset transitions and confirm perceived latency is acceptable.
 - [ ] Visually review representative preset transitions and confirm perceived latency is acceptable.
 
 **Acceptance:** weather changes feel continuous while controls remain immediate; seeded snapshots reproduce the same initial state and deterministic event sequence within the documented contract.
