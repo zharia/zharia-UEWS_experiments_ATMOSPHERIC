@@ -9,6 +9,11 @@ import {
   generateMonstera,
   generatePalm,
   generateTropicalFern,
+  generateBananaClump,
+  generateBirdOfParadise,
+  generateTreeFern,
+  generateDwarfWillow,
+  generateBilberry,
 } from '../../src/engine/flora/floraGenerator';
 import { buildSnowglobeFloraSystem } from '../../src/engine/flora/ecosystemDistribution';
 import { createGeneratedTerrainField } from '../../src/engine/worldgen/generatedTerrainField';
@@ -20,6 +25,11 @@ const tropicalGenerators = [
   ['Croton', generateCroton],
   ['Palm', generatePalm],
   ['tropical fern', generateTropicalFern],
+  ['banana clump', generateBananaClump],
+  ['bird of paradise', generateBirdOfParadise],
+  ['tree fern', generateTreeFern],
+  ['dwarf willow', generateDwarfWillow],
+  ['bilberry', generateBilberry],
 ] as const;
 
 test('tropical flora generators produce bounded indexed meshes with botanical attributes', () => {
@@ -61,8 +71,8 @@ test('biome selection builds mutually exclusive alpine and tropical flora batche
 
   const alpineSpecies = new Set(alpine.batches.map((batch) => batch.species));
   const tropicalSpecies = new Set(tropical.batches.map((batch) => batch.species));
-  const tropicalSet = new Set(['ficus', 'monstera', 'alocasia', 'croton', 'palm', 'tropical_fern']);
-  const alpineSet = new Set(['birch', 'oak', 'spruce', 'pine', 'krummholz', 'fern', 'shrub', 'reed', 'grass', 'moss', 'lichen', 'alpine_rosette']);
+  const tropicalSet = new Set(['ficus', 'monstera', 'alocasia', 'croton', 'palm', 'tropical_fern', 'banana', 'bird_of_paradise', 'tree_fern']);
+  const alpineSet = new Set(['birch', 'oak', 'spruce', 'pine', 'krummholz', 'fern', 'shrub', 'reed', 'grass', 'moss', 'lichen', 'alpine_rosette', 'dwarf_willow', 'bilberry']);
 
   assert.ok(alpine.totalInstances > 0);
   assert.ok(tropical.totalInstances > 0);
@@ -70,6 +80,7 @@ test('biome selection builds mutually exclusive alpine and tropical flora batche
   assert.ok([...tropicalSpecies].every((species) => tropicalSet.has(species)));
   assert.ok([...tropicalSpecies].some((species) => species === 'ficus' || species === 'palm'));
   assert.ok([...tropicalSpecies].some((species) => species === 'monstera' || species === 'alocasia' || species === 'croton' || species === 'tropical_fern'));
+  assert.ok([...alpineSpecies].some((species) => species === 'dwarf_willow' || species === 'bilberry'));
 
   alpine.dispose();
   tropical.dispose();
