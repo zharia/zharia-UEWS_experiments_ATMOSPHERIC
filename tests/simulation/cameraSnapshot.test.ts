@@ -44,9 +44,11 @@ test('free-camera snapshot reconstruction preserves its viewing direction', () =
   });
 });
 
-test('free-camera reconstruction retains current angles for a vertical view', () => {
-  assert.equal(
-    deriveFreeControllerState([1, 2, 3], [1, 8, 3]),
-    null
-  );
+test('free-camera reconstruction preserves vertical views and current yaw', () => {
+  const state = deriveFreeControllerState([1, 2, 3], [1, 8, 3], 0.75);
+  assert.deepEqual(state, { yaw: 0.75, pitch: Math.PI / 2 });
+});
+
+test('free-camera reconstruction rejects a zero-length viewing direction', () => {
+  assert.equal(deriveFreeControllerState([1, 2, 3], [1, 2, 3]), null);
 });
