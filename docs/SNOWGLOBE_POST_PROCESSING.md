@@ -141,18 +141,3 @@ The tropical/subtropical profile selects a distinct procedural species assemblag
 The placement pass separates canopy and understory strata. Candidate sites are filtered by the existing terrain slope and procedural moisture fields; the resulting species proportions are deterministic for a given seed. Switching profiles rebuilds only the active flora batches. Inactive species prototypes are not generated, avoiding needless geometry construction and draw calls. The alpine profile retains its original species and placement path.
 
 **Ecological scope limitation:** the present tropical profile is a procedural tropical-forest study, not a validated reconstruction of a named rainforest or subtropical plant community. It still uses the snowglobe's existing terrain-height and moisture proxies; soil chemistry, canopy light attenuation, rainfall seasonality, regional species composition and a non-alpine ground/terrain material remain future work. Species names describe architectural analogues, not taxonomically exact models.
-
-## Tropical and subtropical flora architecture
-
-The tropical/subtropical profile selects a distinct procedural species assemblage rather than recolouring alpine placements:
-
-- **Ficus-type evergreen canopy:** branched woody framework with a spreading crown and individually surfaced ovate leaves.
-- **Monstera-type climber/understory:** large laminae with mesh apertures (fenestrations), petioles and broad leaf surfaces.
-- **Alocasia-type understory:** large sagittate leaves on separate petioles.
-- **Croton-type shrub:** narrow leaves with spatially varying green, yellow, copper and red pigment fields.
-- **Palm:** ringed trunk, radial crown and pinnate fronds.
-- **Tropical fern:** arching fronds with paired pinnae.
-
-The placement pass separates canopy and understory strata. Candidate sites are filtered by the existing terrain slope and procedural moisture fields; the resulting species proportions are deterministic for a given seed. Switching profiles rebuilds only the active flora batches. Inactive species prototypes are not generated, avoiding needless geometry construction and draw calls. The alpine profile retains its original species and placement path.
-
-**Ecological scope limitation:** the present tropical profile is a procedural tropical-forest study, not a validated reconstruction of a named rainforest or subtropical plant community. It still uses the snowglobe's existing terrain-height and moisture proxies; soil chemistry, canopy light attenuation, rainfall seasonality, regional species composition and a non-alpine ground/terrain material remain future work. Species names describe architectural analogues, not taxonomically exact models.
