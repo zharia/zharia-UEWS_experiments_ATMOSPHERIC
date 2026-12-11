@@ -218,6 +218,24 @@ export const ControlDock: React.FC<ControlDockProps> = ({
 
                   <div className="flex flex-col gap-1.5">
                     <span className="text-[11px] font-medium text-slate-400">
+                      Flora Pigment Study
+                    </span>
+                    <select
+                      value={config.floraPalette}
+                      onChange={(e) => onUpdateConfig({ floraPalette: e.target.value as SimulationConfig['floraPalette'] })}
+                      className="rounded-md bg-[#111622] border border-white/12 px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-sky-400 cursor-pointer"
+                      aria-label="Flora pigment study"
+                    >
+                      <option value="alpine">Alpine baseline</option>
+                      <option value="tropical_subtropical">Tropical / subtropical pigments</option>
+                    </select>
+                    <span className="text-[10px] leading-relaxed text-slate-500">
+                      Pigment and leaf-surface preview only; plant geometry remains alpine.
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    <span className="text-[11px] font-medium text-slate-400">
                       Simulation Constraints
                     </span>
                     <div className="grid grid-cols-2 gap-1 rounded-md bg-[#111622] p-0.5 border border-white/10">
