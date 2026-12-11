@@ -72,7 +72,7 @@ function percentile(sorted, fraction) {
   return sorted[Math.min(sorted.length - 1, Math.floor((sorted.length - 1) * fraction))];
 }
 
-function buildExemplar(definition, tile) {
+function sampleTile(definition, tile) {
   const values = new Float64Array(SIZE * SIZE);
   for (let y = 0; y < SIZE; y++) {
     const sourceY = (y / (SIZE - 1)) * (tile.side - 1);
@@ -81,39 +81,52 @@ function buildExemplar(definition, tile) {
       values[y * SIZE + x] = sampleBilinear(tile.raw, tile.side, sourceX, sourceY);
     }
   }
+  const latitude = (definition.tile[0] === 'S' ? -1 : 1) * (Number(definition.tile.slice(1, 3)) + 0.5);
+  return { definition, url: tile.url, latitude, values };
+}
 
-  const sorted = Array.from(values).sort((a, b) => a - b);
-  const low = percentile(sorted, 0.02);
-  const high = percentile(sorted, 0.98);
-  if (!(high > low)) throw new Error(`SRTM tile ${definition.tile} has insufficient relief`);
+function buildExemplar(sampled, range) {
+  const { definition, url, latitude, values } = sampled;
+  const [low, high] = range;
+  if (!(high > low)) throw new Error(`Biome ${definition.biome} has insufficient shared SRTM relief`);
   const elevations = Array.from(values, (value) =>
     Number(Math.max(0, Math.min(1, (value - low) / (high - low))).toFixed(5))
   );
-
-  const latitude = (definition.tile[0] === 'S' ? -1 : 1) * (Number(definition.tile.slice(1, 3)) + 0.5);
   return {
     name: definition.name,
     biome: definition.biome,
     latitude,
     width: SIZE,
     height: SIZE,
+    normalisationLowMeters: Number(low.toFixed(2)),
+    normalisationHighMeters: Number(high.toFixed(2)),
     elevations,
-    source: `${tile.url} (SRTM 1 arc-second HGT; elevations referenced to EGM96)`,
+    source: `${url} (SRTM 1 arc-second HGT; EGM96; shared per-biome p02-p98 normalisation)`,
   };
 }
 
-const exemplars = [];
+const sampledTiles = [];
 for (const definition of TILE_SOURCES) {
   process.stdout.write(`Downloading and sampling ${definition.tile} ... `);
   const tile = await downloadTile(definition.tile);
-  exemplars.push(buildExemplar(definition, tile));
-  process.stdout.write(`ok (${tile.side}x${tile.side} -> ${SIZE}x${SIZE})\n`);
+  sampledTiles.push(sampleTile(definition, tile));
+  process.stdout.write(`ok (${tile.side}x${tile.side} -> ${SIZE}x${SIZE})\\n`);
 }
+
+const biomeRanges = new Map();
+for (const biome of ['alpine', 'tropical_subtropical']) {
+  const values = sampledTiles
+    .filter((tile) => tile.definition.biome === biome)
+    .flatMap((tile) => Array.from(tile.values));
+  values.sort((a, b) => a - b);
+  biomeRanges.set(biome, [percentile(values, 0.02), percentile(values, 0.98)]);
+}
+const exemplars = sampledTiles.map((tile) => buildExemplar(tile, biomeRanges.get(tile.definition.biome)));
 
 const source = `/**
  * Generated from public SRTM 1 arc-second HGT tiles by
  * scripts/prepare-terrain-exemplars.mjs. Do not edit by hand.
- * Source posts are north-to-south; samples are normalised per tile by p02-p98.
+ * Source posts are north-to-south; each biome shares one p02-p98 elevation range.
  */
 export type TerrainExemplarBiome = 'alpine' | 'tropical_subtropical';
 
@@ -121,6 +134,8 @@ export interface TerrainExemplarData {
   readonly name: string;
   readonly biome: TerrainExemplarBiome;
   readonly latitude: number;
+  readonly normalisationLowMeters: number;
+  readonly normalisationHighMeters: number;
   readonly width: number;
   readonly height: number;
   /** Row-major, north-to-south, normalised elevation samples in [0, 1]. */
