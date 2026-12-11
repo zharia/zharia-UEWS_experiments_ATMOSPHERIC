@@ -21,7 +21,7 @@ The current implementation follows three relevant ideas from terrain-synthesis r
 
 **Important limitation:** the present exemplar atlas is analytical and biome-specific; it is not yet populated from surveyed DEM tiles. This is a real slope-pattern WFC terrain generator, but not yet an example-based reconstruction of measured geological terrain. The next fidelity increment is to curate and license alpine and tropical/subtropical DEM exemplars, derive the pattern vocabulary from those measured surfaces, and compare output distributions against held-out source terrain.
 
-The previous global relief multiplier of 4.4 was reverted to 2.1. Increasing vertical scale alone did not improve landform structure and pushed elevations outside assumptions in flora placement. Terrain quality is now assessed on measured-exemplar WFC output rather than by increasing a global multiplier.
+The previous global relief multiplier of 4.4 was removed. The renderer now uses biome-specific vertical relief (2.1 alpine; 2.6 tropical/subtropical) to account for the different measured exemplar distributions. Terrain quality is assessed on the WFC field before renderer scaling, so relief multipliers cannot conceal a flat source field.
 
 ## Hydrology
 
