@@ -57,6 +57,12 @@ Most browser 3D weather demos rely on pre-baked textures, static skyboxes, or bi
 
 ---
 
+## Snowglobe Environmental Backdrop
+
+The Snowglobe Diorama's exterior environment is being extended with restrained, procedural landscapes and a slowly evolving horizon. The globe remains the focal point while distant Alpine Escarpment, Fjord Reach, Highveld Mesa and Basalt Spires environments provide atmospheric depth and subtle variation. See the [Snowglobe Environmental Backdrop design contract](docs/SNOWGLOBE_ENVIRONMENTAL_BACKDROP.md) and [implementation issue #2](https://github.com/zharia/zharia-UEWS_experiments_ATMOSPHERIC/issues/2).
+
+---
+
 ## Algorithm & Research Reference
 
 The implementation's academic and algorithmic foundations, source-code mappings, fidelity notes, and scientific limitations are catalogued in **[Algorithm and Research Reference Catalogue](docs/ALGORITHM_AND_RESEARCH_CATALOGUE.md)**. This is the development reference for established methods and their adaptations; it distinguishes implemented algorithms from visual heuristics and future research directions.
