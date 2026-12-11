@@ -30,13 +30,17 @@ export function deriveOrbitControllerState(
 
 export function deriveFreeControllerState(
   position: Vec3Tuple,
-  target: Vec3Tuple
+  target: Vec3Tuple,
+  currentYaw = 0
 ): FreeControllerState | null {
   const dx = target[0] - position[0];
   const dy = target[1] - position[1];
   const dz = target[2] - position[2];
   const horizontalLength = Math.hypot(dx, dz);
-  if (horizontalLength <= 1e-6) return null;
+  if (Math.hypot(dx, dy, dz) <= 1e-6) return null;
+  if (horizontalLength <= 1e-6) {
+    return { yaw: currentYaw, pitch: Math.sign(dy) * Math.PI / 2 };
+  }
   return {
     yaw: Math.atan2(dx, -dz),
     pitch: Math.atan2(dy, horizontalLength),
