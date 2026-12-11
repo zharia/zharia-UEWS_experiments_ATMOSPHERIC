@@ -512,6 +512,10 @@ export function createInitialConfig(): SimulationConfig {
     dynamicResolution: q.dynamicResolution,
     temporalAccumulation: q.temporalAccumulation,
     postProcessing: q.postProcessing,
+    celShading: true,
+    edgeDefinition: true,
+    ambientOcclusion: true,
+    bloom: false,
     exposure: 1.0,
   };
 
