@@ -112,6 +112,14 @@ void main() {
     discard;
   }
 
+  // Exact per-fragment terrain occlusion. The former low-resolution depth
+  // proxy interpolated across broad triangles and could bury complete trees
+  // where its surface sat above the analytic terrain heightfield.
+  float groundHeight = globeTerrainHeight(vWorldPos.xz);
+  if (vWorldPos.y < groundHeight + 0.002) {
+    discard;
+  }
+
   vec3 n = normalize(vWorldNormal);
   vec3 viewDir = normalize(uCameraPos - vWorldPos);
 
