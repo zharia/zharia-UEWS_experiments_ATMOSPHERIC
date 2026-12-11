@@ -11,7 +11,7 @@ This is a source-level audit. It does not claim that browser performance measure
 ## 1. Executive findings
 
 1. The current atmosphere is a procedural visual system with a useful separation between configuration and derived state, but several calculations are explicitly heuristic.
-2. The current cloud-base value is a humidity-only mapping. Temperature and pressure do not enter the dewpoint or LCL estimate.
+2. The current cloud-base estimate now uses air temperature and relative humidity through a Magnus dewpoint approximation followed by a 125 m/°C dewpoint-depression rule of thumb. It remains an LCL-inspired visual estimate, not a parcel-ascent calculation; pressure is not used.
 3. Solar direction is an artistic time-of-day curve. The configuration contains no date, latitude, longitude, or time-zone input; this is not a solar ephemeris.
 4. Cloud motion already uses elapsed simulation time and a wind vector to advect existing noise/weather coordinates. This is a valuable foundation, but its units and coordinate-space scaling are implicit.
 5. The so-called curl-noise channel is not a vector curl field. The detail texture stores three Worley scalar channels plus one scalar periodic-Perlin channel; the shader reads the RGB channels as a vector for domain warping. The weather-map alpha channel stores a scalar flow value, but the cloud shader's sampled weather channels are RGB and do not consume that alpha flow value.
@@ -25,8 +25,8 @@ This is a source-level audit. It does not claim that browser performance measure
 
 | Field | Declared unit/range | Current use / audit note |
 |---|---|---|
-| `temperature` | °C, -20..42 | Used in sub-cloud dry-air heuristic and rendering/terrain response; not used in dewpoint/LCL calculation. |
-| `humidity` | %, 10..100 | Used as percentage in moisture and cloud-base heuristics. Shader uniforms retain percentage semantics. |
+| `temperature` | °C, -20..42 | Used in sub-cloud dry-air heuristic, rendering/terrain response, Magnus dewpoint estimate and LCL-inspired cloud-base estimate. |
+| `humidity` | %, 10..100 | Used as percentage in moisture heuristics and converted to a 0..1 fraction only inside the Magnus dewpoint helper. Shader uniforms retain percentage semantics. |
 | `pressure` | hPa, 965..1040 | Normalized offset from 1013 hPa contributes to convective drive; not a pressure-coordinate model. |
 | `windSpeed` | m/s, 0..45 | Converted to a compact scene displacement scale using multiplier 0.0022. The resulting vector is not expressed in m/s. |
 | `windDirection` | degrees, 0..360 | Converted to radians; vector convention is X = sin(direction), Z = -cos(direction). |
@@ -47,7 +47,7 @@ This is a source-level audit. It does not claim that browser performance measure
 
 ### Derived quantities
 
-- `lclAltitudeKm` is currently `clamp(0.45 + 0.125 * ((100 - RH) * 0.2), 0.45, 4.8)`. It is a humidity-only visual heuristic, not an LCL thermodynamic calculation.
+- `lclAltitudeKm` is produced by `estimateCloudBase(temperatureC, relativeHumidityPercent)` in `src/simulation/thermodynamics.ts`. Dewpoint uses the Magnus constants a = 17.625 and b = 243.04 °C; cloud-base height uses 125 m per °C of dewpoint depression plus a 0.45 km project visual datum, clamped to 0.45..4.8 km. The estimate is temperature- and humidity-aware but omits pressure, virtual-temperature variation and a parcel/environment profile; it is not a full thermodynamic LCL solution.
 - `windVector` is a compact scene-space advection vector: horizontal components are wind speed multiplied by 0.0022; vertical component is updraft control multiplied by 0.012. Shader motion then multiplies this vector by simulation time and framing-specific factors (8 for Snowglobe, 28 for Open Sky).
 - `shearVector` is a dimensionless deformation control, not a velocity in m/s.
 - `timeOfDay` is a 0..24-hour scalar. Solar azimuth and elevation offset are artistic controls. There is no calendar date or geographic coordinate in `SimulationConfig`.
@@ -176,3 +176,17 @@ Separate browser cases submit malformed JSON and a structurally invalid camera f
 This is browser-level functional acceptance of the modal, validation boundary and restore orchestration. It does **not** instantiate the production WebGL renderer or prove rendered-frame continuity. Orbit/free controller reconstruction remains covered by numerical unit tests; autonomous camera modes resume their configured motion on subsequent renderer frames. A live renderer/browser visual check remains desirable, and the target-hardware performance baseline remains wholly outstanding.
 
 CI now installs Chromium and runs `npm run test:browser` between the simulation tests and production build. The first non-cancelled run of this expanded workflow is the verification gate for these additions.
+
+
+## 13. M1.1 thermodynamic helper implementation
+
+The humidity-only cloud-base expression has been replaced by a pure, bounded helper in `src/simulation/thermodynamics.ts`.
+
+- Inputs: air temperature in °C and relative humidity in percent, clamped to the existing UI/configuration domain (-20..42 °C; 10..100%).
+- Dewpoint: Magnus approximation over liquid water (a = 17.625, b = 243.04 °C).
+- Cloud-base estimate: 125 m per °C of dewpoint depression, plus the existing 0.45 km visual datum, clamped to 0.45..4.8 km.
+- Pressure is deliberately not used. This is a low-cost near-surface LCL rule of thumb, not a parcel ascent model; no pressure profile, virtual-temperature correction or environmental lapse rate is solved.
+- The existing `lclAltitudeKm` output and renderer uniform contract are preserved. No shader, render pass or per-frame GPU work was added.
+- Numerical tests cover a representative 20 °C / 50% RH dewpoint, saturation, humidity monotonicity, temperature sensitivity, invalid/boundary inputs and model integration.
+
+These source and unit-test results do not establish visual improvement or performance impact. Those remain runtime acceptance questions.
