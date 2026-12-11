@@ -19,7 +19,12 @@ export type FloraSpeciesId =
   | 'alocasia'
   | 'croton'
   | 'palm'
-  | 'tropical_fern';
+  | 'tropical_fern'
+  | 'banana'
+  | 'bird_of_paradise'
+  | 'tree_fern'
+  | 'dwarf_willow'
+  | 'bilberry';
 
 export interface FloraMeshBuilder {
   positions: number[];
@@ -1157,6 +1162,130 @@ export function generateTropicalFern(seed: number): THREE.BufferGeometry {
         const leaflet = p.clone().addScaledVector(right, sign * envelope).add(new THREE.Vector3(0, -0.025, 0));
         addTaperedTubeSegment(b, p, leaflet, 0.0026, 0.0004, 3,
           [0.10, 0.32, 0.12], [0.26, 0.52, 0.20], 0.7, 1, 1);
+      }
+    }
+  }
+  return finalizeBuilder(b);
+}
+
+
+/** Broad, wind-torn Musa-like pseudostem clump with large paddle leaves. */
+export function generateBananaClump(seed: number): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+  const stems = 2 + Math.floor(rng() * 2);
+  for (let s = 0; s < stems; s++) {
+    const yaw = s * 2.399963229728653 + rng() * 0.3;
+    const root = new THREE.Vector3(Math.cos(yaw) * 0.055, -0.025, Math.sin(yaw) * 0.055);
+    const top = root.clone().add(new THREE.Vector3(Math.cos(yaw) * 0.025, 0.43 + rng() * 0.12, Math.sin(yaw) * 0.025));
+    addTaperedTubeSegment(b, root, top, 0.036, 0.020, 7, [0.30, 0.37, 0.20], [0.43, 0.48, 0.27], 0, 0.35);
+    for (let leaf = 0; leaf < 5; leaf++) {
+      const a = yaw + (leaf - 2) * 0.48 + rng() * 0.16;
+      const origin = top.clone().add(new THREE.Vector3(0, -leaf * 0.025, 0));
+      const length = 0.36 + rng() * 0.22;
+      addTaperedTubeSegment(b, origin, origin.clone().add(new THREE.Vector3(Math.cos(a) * length * 0.34, 0.035, Math.sin(a) * length * 0.34)),
+        0.004, 0.0012, 4, [0.12, 0.30, 0.12], [0.18, 0.40, 0.16], 0.4, 0.9, 1);
+      addTropicalLamina(b, origin, a, length, 0.115 + rng() * 0.035, 'banana',
+        [0.10, 0.34, 0.12], [0.20, 0.49, 0.17], rng, 0.9);
+    }
+  }
+  return finalizeBuilder(b);
+}
+
+/** Upright paddle foliage: a distinct vertical, architectural leaf habit. */
+export function generateBirdOfParadise(seed: number): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+  const leaves = 5 + Math.floor(rng() * 3);
+  for (let i = 0; i < leaves; i++) {
+    const yaw = i * 2.399963229728653 + rng() * 0.22;
+    const origin = new THREE.Vector3(Math.cos(yaw) * 0.035, 0.02, Math.sin(yaw) * 0.035);
+    const length = 0.38 + rng() * 0.18;
+    const lean = 0.08 + rng() * 0.10;
+    const tip = origin.clone().add(new THREE.Vector3(Math.cos(yaw) * lean, length * 0.72, Math.sin(yaw) * lean));
+    addTaperedTubeSegment(b, new THREE.Vector3(0, -0.02, 0), tip, 0.0045, 0.0015, 4,
+      [0.14, 0.29, 0.12], [0.21, 0.42, 0.17], 0.05, 0.95, 1);
+    addTropicalLamina(b, tip, yaw, length, 0.085 + rng() * 0.025, 'bird_of_paradise',
+      [0.10, 0.35, 0.13], [0.25, 0.52, 0.20], rng, 0.82);
+  }
+  return finalizeBuilder(b);
+}
+
+/** Tree fern with a visible caudex and radial pinnate crown. */
+export function generateTreeFern(seed: number): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+  const height = 0.30 + rng() * 0.12;
+  const crown = new THREE.Vector3((rng() - 0.5) * 0.025, height, (rng() - 0.5) * 0.025);
+  addTaperedTubeSegment(b, new THREE.Vector3(0, -0.025, 0), crown, 0.032, 0.025, 7,
+    [0.24, 0.19, 0.13], [0.38, 0.29, 0.18], 0, 0.25);
+  const count = 9;
+  for (let f = 0; f < count; f++) {
+    const yaw = f * 2.399963229728653 + rng() * 0.12;
+    const forward = new THREE.Vector3(Math.cos(yaw), 0.42 + rng() * 0.12, Math.sin(yaw)).normalize();
+    const tip = crown.clone().addScaledVector(forward, 0.38 + rng() * 0.10);
+    addTaperedTubeSegment(b, crown, tip, 0.0045, 0.001, 4,
+      [0.12, 0.31, 0.13], [0.22, 0.48, 0.18], 0.45, 1, 1);
+    const right = new THREE.Vector3(-Math.sin(yaw), 0, Math.cos(yaw));
+    for (let n = 1; n < 11; n++) {
+      const t = n / 11;
+      const p = crown.clone().lerp(tip, t);
+      const spread = Math.sin(Math.PI * t) * 0.075;
+      for (const side of [-1, 1]) {
+        const leaflet = p.clone().addScaledVector(right, side * spread).add(new THREE.Vector3(0, -0.035, 0));
+        addTaperedTubeSegment(b, p, leaflet, 0.0028, 0.00035, 3,
+          [0.12, 0.34, 0.14], [0.29, 0.54, 0.22], 0.7, 1, 1);
+      }
+    }
+  }
+  return finalizeBuilder(b);
+}
+
+/** Creeping dwarf willow: low, spreading woody axes and small oval leaves. */
+export function generateDwarfWillow(seed: number): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+  const stems = 7;
+  for (let s = 0; s < stems; s++) {
+    const yaw = s * 2.399963229728653 + rng() * 0.35;
+    const len = 0.12 + rng() * 0.12;
+    const end = new THREE.Vector3(Math.cos(yaw) * len, 0.045 + rng() * 0.045, Math.sin(yaw) * len);
+    addTaperedTubeSegment(b, new THREE.Vector3(0, -0.012, 0), end, 0.0045, 0.0018, 4,
+      [0.27, 0.20, 0.13], [0.39, 0.29, 0.18], 0.05, 0.25);
+    for (let leaf = 0; leaf < 5; leaf++) {
+      const t = 0.18 + leaf * 0.16;
+      const p = end.clone().multiplyScalar(t);
+      const a = yaw + (leaf % 2 ? 1 : -1) * (0.6 + rng() * 0.3);
+      addFoliageRosette(b, p, 0.026 + rng() * 0.012, 2,
+        [0.22, 0.36, 0.18], [0.48, 0.58, 0.34], 0.28, 1, rng, 0.12);
+      p.add(new THREE.Vector3(Math.cos(a) * 0.012, 0.004, Math.sin(a) * 0.012));
+    }
+  }
+  return finalizeBuilder(b);
+}
+
+/** Bilberry-like low shrub with fine branching, small leaves and dark berries. */
+export function generateBilberry(seed: number): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+  const stems = 9;
+  for (let s = 0; s < stems; s++) {
+    const yaw = s * 2.399963229728653 + rng() * 0.3;
+    const len = 0.12 + rng() * 0.09;
+    const tip = new THREE.Vector3(Math.cos(yaw) * len, 0.10 + rng() * 0.08, Math.sin(yaw) * len);
+    addTaperedTubeSegment(b, new THREE.Vector3(0, -0.012, 0), tip, 0.004, 0.0012, 4,
+      [0.26, 0.20, 0.14], [0.34, 0.25, 0.17], 0.05, 0.4);
+    for (let j = 1; j <= 4; j++) {
+      const t = j / 5;
+      const p = tip.clone().multiplyScalar(t);
+      addFoliageRosette(b, p, 0.022 + rng() * 0.012, 2,
+        [0.16, 0.31, 0.14], [0.31, 0.48, 0.22], 0.25, 1, rng, 0.06);
+      if (j === 2 || j === 4) {
+        const berry = p.clone().add(new THREE.Vector3(0, 0.012, 0));
+        const r = 0.008 + rng() * 0.003;
+        const top = berry.clone().add(new THREE.Vector3(0, r * 1.7, 0));
+        addTaperedTubeSegment(b, berry, top, r, r * 0.78, 6,
+          [0.12, 0.10, 0.30], [0.19, 0.16, 0.42], 0.0, 0.0, 3);
       }
     }
   }
