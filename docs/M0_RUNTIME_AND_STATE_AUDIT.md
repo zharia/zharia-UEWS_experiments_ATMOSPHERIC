@@ -208,3 +208,43 @@ The temperature-aware helper was evaluated against all eight shipped weather pre
 | Iridescent Generative | 18 °C | 66% | 11.55 °C | 1.256 km |
 
 The existing morphology mapping remains important: cirrus explicitly retains a 7.2 km effective base rather than following the near-surface LCL-inspired estimate. Artistic Mode continues to honour authored sculpture altitude. Automated regression tests cover all eight preset estimates and the cirrus exception. These are deterministic model-level comparisons; they are not a visual review or target-hardware performance measurement.
+
+
+## 15. M2.1 wind-field and cloud-advection contract
+
+The wind controls are defined in `src/types/atmosphere.ts` and exposed by the UI as follows:
+
+| Input | Declared unit/domain | Interpretation |
+|---|---|---|
+| `windSpeed` | m/s, 0..45 | Horizontal wind-speed control |
+| `windDirection` | degrees, 0..360 | Scene travel bearing: 0° points along -Z; 90° along +X |
+| `updrafts` | normalized, 0..1 | Artistic vertical-motion control |
+| `windShear` | normalized, 0..1 | Artistic vertical shear strength |
+| `turbulence` | normalized, 0..1 | Local deformation intensity |
+
+The direction convention describes the direction the cloud field travels. It is not the meteorological convention of the direction from which wind originates.
+
+### Analytic conversion
+
+`src/simulation/windField.ts` now owns the CPU-side conversion constants and derivation:
+
+- Horizontal wind: `windSpeed × 0.0022`, projected onto X/Z. The result is scene-coordinate units per simulation second before framing scale. The 0.0022 factor is an authored visual conversion, not a physically calibrated mapping from metres to world coordinates.
+- Vertical motion: `updrafts × 0.012` scene-coordinate units per simulation second before framing scale.
+- Shear magnitude: `windShear × 0.65`, oriented 0.45 radians away from the mean wind bearing. This is a pre-profile scene-space offset vector, not a second physical velocity.
+- The cloud shader applies a framing multiplier of 8 in Snowglobe and 28 in Open Sky to the wind-vector displacement. These existing values are now shared from the wind-field module rather than duplicated as shader literals.
+
+### Shader application and time basis
+
+`CloudRenderer` supplies simulation time in seconds to the cloud shader's `uTime` uniform. Cloud density sampling subtracts the wind displacement from the sample position, and weather-map sampling uses the horizontal wind displacement. Shear is applied as a quadratic height-fraction offset (`hFrac²)), multiplied by a framing-specific visual scale (0.85 Snowglobe; 2.4 Open Sky). Thus low cloud layers receive little shear while upper layers receive the full authored offset.
+
+Global translation and local deformation remain distinct:
+
+- Global translation is driven by the analytic wind vector and simulation time.
+- Vertical detail-coordinate drift and animated detail-noise domain warping are separate local procedural effects. The current RGB detail-noise sample is used as a bounded vector-like domain warp; it is not a mathematically constructed curl field and must not be described as divergence-free.
+- The weather map's alpha channel is not established as a vector-flow field by this contract. The current cloud-density path samples weather-map RGB.
+
+### Verification and limitations
+
+The new `tests/simulation/windField.test.ts` checks zero horizontal wind, scene-axis direction, exact direction reversal, linear speed scaling, independent updraft/shear mappings, preserved framing multipliers and elapsed-time partition equivalence. Existing atmospheric-model tests continue to verify the derived vector integration, and the simulation-clock tests cover pause/resume and time-scale advancement.
+
+These are deterministic source/unit-level checks. They do not prove that the chosen conversion factors look meteorologically convincing, that visible cloud drift is aesthetically optimal, or that GPU cost is unchanged. Those require fixed-camera runtime comparison on the target browser/hardware. M2.1 is therefore complete at the contract and invariant-test level; visual acceptance remains open.
