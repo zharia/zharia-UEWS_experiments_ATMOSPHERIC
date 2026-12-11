@@ -443,6 +443,7 @@ export function buildSnowglobeFloraSystem(
     placements.oak.length = 0;
     // Moist forest-floor fern sites become smaller aroid/broadleaf understory
     // specimens; their original alpine fern geometry is retained in baseline.
+    const remainingFern: PlacementSpec[] = [];
     for (const fern of placements.fern) {
       if (fern.moisture > 0.42 && rng() < 0.58) {
         placements.tropical_broadleaf.push({
@@ -451,9 +452,11 @@ export function buildSnowglobeFloraSystem(
           scale: fern.scale * 0.58,
           tint: [0.96, 0.98, 0.92],
         });
+      } else {
+        remainingFern.push(fern);
       }
     }
-    placements.fern = placements.fern.filter((fern) => fern.moisture <= 0.42 || rng() >= 0.58);
+    placements.fern = remainingFern;
   }
 
   // Several independently seeded procedural exemplars per species prevent
