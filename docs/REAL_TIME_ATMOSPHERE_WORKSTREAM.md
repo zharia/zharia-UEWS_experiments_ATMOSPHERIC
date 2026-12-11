@@ -21,6 +21,18 @@ The objective is **perceptual impact**. Prefer changes that make the image more 
 - No increase in ray-march sample counts as the default remedy for visual shortcomings.
 - No geospatial Earth, climate, or operational weather-data integration in this workstream.
 
+### Flora material and chromatic pass
+
+- [x] Add world-space multi-scale procedural pigment variation to the flora fragment shader; avoid UV seams and repeated texture tiling.
+- [x] Separate bark, deciduous foliage, conifer needles and flowers through material-kind chromatic responses.
+- [x] Add longitudinal bark grain, fine foliage mottling and restrained micro-pigment variation.
+- [x] Use per-instance moisture with rain/humidity to subtly darken wet vegetation; add restrained wet-surface sheen.
+- [x] Add spatially varied frost response on exposed upper surfaces without allowing weather uniforms to control baseline visibility.
+- [ ] Inspect close, medium and normal viewing distances for aliasing, excessive noise, colour clipping and species readability.
+- [ ] Tune species palettes against the live snowglobe lighting and terrain palette; current shader response is a first visual pass, not final art direction.
+
+**Acceptance:** bark reads as fibrous and species-appropriate; leaves and needles show layered chromatic variation without looking speckled; wetness and frost remain subordinate to the underlying botanical colour.
+
 ## M0 audit record
 
 The source-level audit is recorded in [M0 Runtime and State Audit](./M0_RUNTIME_AND_STATE_AUDIT.md). It identifies state contracts and implementation limitations. Runtime profiling and detailed instrumentation are deferred unless a visible performance problem demands them; they are not prerequisites for artistic work.
