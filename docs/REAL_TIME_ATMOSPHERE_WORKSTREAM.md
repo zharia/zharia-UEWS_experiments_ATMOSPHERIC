@@ -1,6 +1,6 @@
 # Real-Time Atmospheric Systems Workstream
 
-**Status:** in progress (M0 source audit complete; runtime baseline pending)  
+**Status:** in progress (M0 source audit complete; runtime baseline pending; M2.1 source contract and invariant tests implemented)  
 **Priority:** high  
 **Scope:** incremental improvements to the live ATMOSPHERIC experience  
 **Product constraint:** remain a procedural, interactive real-time visual system; do not evolve into a numerical weather prediction (NWP), climate, or cloud-microphysics simulator.  
@@ -106,15 +106,15 @@ Milestones are sequential where dependencies require it, but implementation may 
 **Purpose:** make the atmosphere feel alive through coherent motion of existing procedural fields.
 
 #### Sprint 2.1 — Wind-field contract and coordinate advection
-- [ ] Trace current wind and shear controls through atmospheric state, weather map and cloud shader.
-- [ ] Define wind-vector coordinate space, units, altitude dependence and sign conventions.
-- [ ] Implement time-based advection of existing cloud/noise coordinates using wind vectors.
-- [ ] Add height-dependent drift/shear using a compact analytic profile; avoid a 3-D velocity grid.
-- [ ] Ensure advection is frame-rate independent and stable across pause/resume and variable frame deltas.
-- [ ] Separate global translation from local turbulent deformation so each can be tuned independently.
-- [ ] Add deterministic tests for zero wind, constant wind, direction reversal and elapsed-time equivalence.
+- [x] Trace current wind and shear controls through atmospheric state, UI, renderer uniforms and cloud shader.
+- [x] Define the wind-vector scene coordinate space, conversion factors, altitude profile and sign conventions in `src/simulation/windField.ts`.
+- [x] Verify and retain time-based advection of existing cloud/noise coordinates using simulation time (`uTime`), not frame count.
+- [x] Verify and retain height-dependent shear using the existing quadratic height-fraction profile; no 3-D velocity grid is introduced.
+- [x] Verify elapsed-time advancement and pause/resume behaviour through the simulation clock; shader displacement is evaluated from absolute simulation time.
+- [x] Keep global wind translation separate from local time-varying detail-noise domain deformation.
+- [x] Add deterministic tests for zero wind, constant wind, linear speed scaling, direction reversal, shear mapping, framing scales and elapsed-time partition equivalence.
 
-**Acceptance:** constant wind produces predictable cloud displacement; changing wind direction changes drift smoothly; results are independent of frame rate within tolerance; no persistent CPU-side volumetric state is introduced.
+**Acceptance:** source-level wind and advection contracts are explicit and invariant-tested. Existing Snowglobe/Open Sky framing multipliers are preserved. Visual drift quality and target-hardware cost still require runtime review; the unit tests do not claim either.
 
 #### Sprint 2.2 — Turbulent deformation and weather-map flow
 - [ ] Audit the existing curl-noise construction before describing it as divergence-free.
