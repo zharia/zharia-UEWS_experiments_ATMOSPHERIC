@@ -430,18 +430,45 @@ function collapsePatterns(
     let selectedSource: SourcePatternMap | undefined;
     let sourceOriginX = 0, sourceOriginY = 0;
     if (usableSourceMaps.length) {
-      const source = preferredSourceMapIndex === undefined
-        ? usableSourceMaps[Math.floor(random() * usableSourceMaps.length)]
+      const preferredMap = preferredSourceMapIndex === undefined
+        ? undefined
         : usableSourceMaps[preferredSourceMapIndex % usableSourceMaps.length];
-      selectedSource = source;
-      const ox = Math.floor(random() * (source.width - width + 1));
-      const oy = Math.floor(random() * (source.height - height + 1));
-      sourceOriginX = ox;
-      sourceOriginY = oy;
+      const mapOrder = preferredMap
+        ? [preferredMap, ...usableSourceMaps.filter((source) => source !== preferredMap)]
+        : usableSourceMaps;
+      let chosenCrop: { source: SourcePatternMap; x: number; y: number; range: number } | undefined;
+      let bestCrop: typeof chosenCrop;
+      for (const source of mapOrder) {
+        const candidates: Array<{ source: SourcePatternMap; x: number; y: number; range: number }> = [];
+        for (let oy = 0; oy <= source.height - height; oy++) {
+          for (let ox = 0; ox <= source.width - width; ox++) {
+            let low = Infinity, high = -Infinity;
+            for (let y = 0; y < height; y++) {
+              for (let x = 0; x < width; x++) {
+                const value = source.heights[(oy + y + 1) * source.heightSize + ox + x + 1];
+                low = Math.min(low, value);
+                high = Math.max(high, value);
+              }
+            }
+            const candidate = { source, x: ox, y: oy, range: high - low };
+            if (!bestCrop || candidate.range > bestCrop.range) bestCrop = candidate;
+            if (candidate.range > 0.06) candidates.push(candidate);
+          }
+        }
+        if (candidates.length) {
+          chosenCrop = candidates[Math.floor(random() * candidates.length)];
+          break;
+        }
+      }
+      chosenCrop ??= bestCrop;
+      if (!chosenCrop) throw new Error('Measured exemplar atlas has no usable source crop');
+      selectedSource = chosenCrop.source;
+      sourceOriginX = chosenCrop.x;
+      sourceOriginY = chosenCrop.y;
       preferred = new Uint32Array(count);
       for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
-          preferred[y * width + x] = source.patternIds[(oy + y) * source.width + ox + x];
+          preferred[y * width + x] = selectedSource.patternIds[(sourceOriginY + y) * selectedSource.width + sourceOriginX + x];
         }
       }
     }
