@@ -12,6 +12,8 @@
  * extraction so measured elevation tiles can replace these exemplars.
  */
 
+import { TERRAIN_EXEMPLARS, type TerrainExemplarData } from './terrainExemplarAtlas.generated';
+
 export type TerrainWfcBiome = 'alpine' | 'tropical_subtropical';
 
 interface Pattern {
@@ -109,7 +111,7 @@ function quantiseSlope(dx: number, dz: number): number {
   return direction * MAGNITUDES.length + band;
 }
 
-function createPatternLibrary(biome: TerrainWfcBiome): Pattern[] {
+function createAnalyticPatternLibrary(biome: TerrainWfcBiome): Pattern[] {
   const kinds = biome === 'alpine'
     ? ['ridge', 'valley', 'massif', 'cirque', 'saddle']
     : ['plateau', 'inselberg', 'basin', 'escarpment', 'dissected'];
@@ -160,6 +162,77 @@ function createPatternLibrary(biome: TerrainWfcBiome): Pattern[] {
     }
   }
   return [...counts.values()];
+}
+
+function rotateHeightMap(source: Float64Array, size: number, turns: number): Float64Array {
+  const output = new Float64Array(source.length);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      let sx = x, sy = y;
+      if ((turns & 3) === 1) { sx = y; sy = size - 1 - x; }
+      else if ((turns & 3) === 2) { sx = size - 1 - x; sy = size - 1 - y; }
+      else if ((turns & 3) === 3) { sx = size - 1 - y; sy = x; }
+      output[y * size + x] = source[sy * size + sx];
+    }
+  }
+  return output;
+}
+
+function addExemplarPatterns(exemplar: TerrainExemplarData, counts: Map<string, Pattern>): void {
+  const width = exemplar.width, height = exemplar.height;
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < PATTERN_SIZE ||
+      height < PATTERN_SIZE || exemplar.elevations.length !== width * height) {
+    throw new RangeError('Terrain exemplar has invalid dimensions or sample count: ' + exemplar.name);
+  }
+  if (width !== height) throw new RangeError('Terrain exemplar maps must be square: ' + exemplar.name);
+  const source = Float64Array.from(exemplar.elevations);
+  const stride = Math.max(1, Math.floor((width - PATTERN_SIZE) / 8));
+
+  for (let turn = 0; turn < 4; turn++) {
+    const heights = rotateHeightMap(source, width, turn);
+    const codes = new Int16Array(width * height);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const left = Math.max(0, x - 1), right = Math.min(width - 1, x + 1);
+        const north = Math.max(0, y - 1), south = Math.min(height - 1, y + 1);
+        // The source elevation is normalised; gain restores a useful slope
+        // distribution before quantisation, independent of the source tile's
+        // absolute elevation range.
+        const dx = (heights[y * width + right] - heights[y * width + left]) /
+          Math.max(1, right - left) * 6;
+        const dz = (heights[south * width + x] - heights[north * width + x]) /
+          Math.max(1, south - north) * 6;
+        codes[y * width + x] = quantiseSlope(dx, dz);
+      }
+    }
+
+    for (let y = 0; y <= height - PATTERN_SIZE; y += stride) {
+      for (let x = 0; x <= width - PATTERN_SIZE; x += stride) {
+        const cells: number[] = [];
+        for (let py = 0; py < PATTERN_SIZE; py++) {
+          for (let px = 0; px < PATTERN_SIZE; px++) cells.push(codes[(y + py) * width + x + px]);
+        }
+        const key = cells.join(',');
+        const existing = counts.get(key);
+        if (existing) existing.weight++;
+        else counts.set(key, { cells, weight: 1 });
+      }
+    }
+  }
+}
+
+function createDemPatternLibrary(exemplars: readonly TerrainExemplarData[]): Pattern[] {
+  const counts = new Map<string, Pattern>();
+  for (const exemplar of exemplars) addExemplarPatterns(exemplar, counts);
+  if (counts.size < 16) throw new Error('Measured terrain exemplar atlas produced too few unique slope patterns');
+  return [...counts.values()];
+}
+
+function createPatternLibrary(biome: TerrainWfcBiome): Pattern[] {
+  const measured = TERRAIN_EXEMPLARS.filter((exemplar) => exemplar.biome === biome);
+  return measured.length
+    ? createDemPatternLibrary(measured)
+    : createAnalyticPatternLibrary(biome);
 }
 
 const patternLibraryCache = new Map<TerrainWfcBiome, Pattern[]>();
