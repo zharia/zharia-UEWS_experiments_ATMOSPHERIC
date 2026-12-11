@@ -300,3 +300,13 @@ This workstream is complete when:
 - tests, visual acceptance evidence, README and research catalogue agree with the implementation.
 
 **Maintenance rule:** update this workstream whenever scope, dependencies, acceptance criteria or implementation decisions change. Keep sprint checkboxes honest; mark an item complete only after its acceptance evidence exists.
+
+## 9. M0 snapshot integrity progress
+
+- [x] Validate snapshot version, timestamp, simulation clock, camera vectors/FOV, enum values, booleans and bounded finite configuration values before restore.
+- [x] Reject malformed snapshots before the restore callback can mutate application or renderer state.
+- [x] Add positive and negative snapshot-validation tests to the CI suite.
+- [ ] Verify export/import round-trip against a running browser session, including camera pose and simulation-clock continuity.
+- [ ] Record runtime browser/hardware baseline and visual defect inventory.
+
+The structural validation work is complete; M0 remains open. Browser-session round-trip and performance evidence cannot be inferred from unit tests or a successful production build.
