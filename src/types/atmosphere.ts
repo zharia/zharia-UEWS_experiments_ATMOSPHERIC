@@ -27,6 +27,9 @@ export type SimulationMode = 'meteorological' | 'artistic';
 
 export type WorldFraming = 'snowglobe' | 'open';
 
+/** Pigment study selector; tropical mode changes optical/pigment response, not alpine species geometry. */
+export type FloraPalette = 'alpine' | 'tropical_subtropical';
+
 export type WeatherPresetId =
   | 'fair_cumulus'
   | 'golden_horizon'
@@ -89,6 +92,7 @@ export interface RenderConfigParams {
 export interface SimulationConfig {
   seed: number;
   worldFraming: WorldFraming;
+  floraPalette: FloraPalette;
   simulationMode: SimulationMode;
   weatherPreset: WeatherPresetId | 'custom';
   timeOfDay: number; // 0 to 24 hours
