@@ -626,6 +626,7 @@ export class CloudRenderer {
       this.terrainDepthMesh.geometry.dispose();
       this.terrainDepthMesh.geometry = buildTerrainDepthProxyGeometry(144, 192, 4.92, this.terrainField);
       this.cloudMat.uniforms.uTerrainHeightMap.value = this.terrainField.texture;
+      this.compositeMat.uniforms.uTerrainHeightMap.value = this.terrainField.texture;
       this.floraSystem = buildSnowglobeFloraSystem(
         next.seed,
         this.floraMat,
