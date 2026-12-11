@@ -44,11 +44,24 @@ The flora shader already receives a per-vertex/per-instance material-kind value.
 | 7 | Alpine rosette foliage |
 | Terrain | Snow / exposed ground, classified separately |
 
-The classification pass should export a compact material mask independently of the beauty colour. It must preserve the visible flora pass and the existing analytic terrain depth test. Terrain must receive an explicit terrain class; it must not be inferred from a zero-valued flora pixel alone where that would conflate terrain with background.
+The flora classification mask is now exported as attachment 1 of the existing flora draw (MRT). It does not add another flora traversal or draw call. Attachment 0 remains the visible flora colour; the depth attachment continues to receive the analytic terrain depth prepass and flora depth-tested geometry.
 
-A first implementation may use a dedicated low-bandwidth classification target rendered from the existing flora batches. This is a correctness-first fallback, not the desired final architecture: it adds a second flora draw and therefore measurable geometry submission and vertex-processing cost. The preferred production implementation is a multi-render-target (MRT) output from the existing flora draw, subject to verified WebGL2/Three.js support and render-target compatibility on the target GPU. Do not introduce a second flora draw permanently merely to avoid implementing MRT.
+The mask uses byte-precision RGBA storage and nearest filtering. The red channel stores a discrete normalized ID, decoded as round(sample.r * 255):
 
-The classification encoding should be stable and documented, with normalized IDs or integer attachment semantics chosen to avoid filtering/interpolation across class boundaries. Sample it with nearest filtering. The post shader should use class IDs for material response, not reconstruct botanical identity from RGB. Keep material families distinct enough to permit different cel-band softness and edge allowances; do not collapse moss, lichen, deciduous leaves and conifer needles into one generic green class.
+| Encoded ID | Material family |
+|---|---|
+| 0 | Non-flora geometry (terrain depth prepass); also the cleared value |
+| 1 | Bark / woody structure |
+| 2 | Deciduous foliage |
+| 3 | Conifer foliage |
+| 4–5 | Flowers / understory |
+| 6 | Moss / bryophytes |
+| 7 | Lichen |
+| 8 | Alpine rosette foliage |
+
+The post shader only interprets an ID when the depth sample is a valid surface. Thus cleared background (far depth) is not mistaken for terrain. The existing terrain prepass writes depth but no material colour; its zero mask value consequently identifies terrain wherever valid depth exists and no flora fragment has overwritten the mask. Flora writes its class in the same fragment invocation as its visible colour.
+
+This is a compact semantic mask, not a full semantic G-buffer. The beauty attachment retains its existing precision; the mask uses unsigned-byte storage and nearest sampling to prevent interpolation across class boundaries. Material response now differentiates deciduous leaves, conifer foliage, rosettes, flowers, moss, lichen and bark rather than inferring them from final RGB. Terrain is currently treated as the snow/ground family. A separate explicit snow-versus-exposed-ground terrain classification remains future work.
 
 ## Surface normals and geometric edges
 
@@ -58,7 +71,7 @@ The current post shader reconstructs view-space positions from the depth texture
 - silhouettes have no valid neighbouring surface normal;
 - the depth target currently represents terrain/flora geometry, not every ray-composed scene element.
 
-The next quality improvement is to export a geometric normal alongside material classification, preferably from the existing flora/terrain render rather than by adding another scene traversal. Use the normal attachment for broad-form lighting and normal edges; retain depth discontinuities for silhouettes and occlusion. Do not use normal edges to outline every individual leaf or needle.
+The next quality improvement is to export a geometric normal alongside material classification, preferably as another compact MRT attachment from the existing flora draw. The current pass still derives normals from depth. Use a future normal attachment for broad-form lighting and normal edges; retain depth discontinuities for silhouettes and occlusion. Do not use normal edges to outline every individual leaf or needle.
 
 ## Atmospheric perspective
 
@@ -67,7 +80,7 @@ The finishing pass does not currently implement a dedicated distance-haze term. 
 ## Deliberate limitations
 
 - The depth source covers the analytic terrain proxy and flora geometry. Volumetric clouds and the ray-composed environmental backdrop do not have geometry depth in this pass; their atmospheric perspective remains authored in the existing composite shader.
-- Material response is currently inferred from colour characteristics. This is a known temporary approximation, not a semantic G-buffer.
+- Flora material response uses the explicit MRT class mask. Terrain is currently identified as valid depth with no flora class; snow and exposed ground are not yet separated semantically.
 - Contact occlusion is a small fixed-neighbourhood approximation. It is not multi-bounce ambient illumination and must not be tuned until vegetation becomes muddy.
 - Bloom is an optional four-tap bright spread, off by default. It is not multi-scale bloom and must not wash out snow crystals or the glass shell.
 - No second tone-mapping curve is applied in the finishing stage; the composite pass already performs exposure/tone mapping.
@@ -76,7 +89,7 @@ The finishing pass does not currently implement a dedicated distance-haze term. 
 
 The current finishing stage uses one full-resolution colour target and one full-screen draw. Depth reconstruction and local samples are bounded; no additional scene traversal, ray marching or per-instance flora work is introduced by the current pass.
 
-A semantic material/normal G-buffer should preferentially use MRT to avoid another flora traversal. If a temporary second-pass implementation is used, report its GPU cost separately and keep it behind a quality/performance gate until it is replaced. The pass must not introduce per-instance CPU work or increase flora draw-call count beyond what the renderer's existing batching requires.
+Semantic flora material classification now uses MRT and adds no flora traversal or per-instance CPU work. The next normal attachment should follow the same architecture. The pass must not introduce per-instance CPU work or increase flora draw-call count beyond what the renderer's existing batching requires.
 
 Validation requirements:
 
