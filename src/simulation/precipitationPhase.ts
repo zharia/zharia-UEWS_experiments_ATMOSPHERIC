@@ -5,6 +5,15 @@
  * Inputs are clamped to its practical domain; output is a visual phase cue,
  * not a vertical melting-layer or hydrometeor microphysics model.
  */
+function clamp(value: number, min: number, max: number): number {
+  return Math.max(min, Math.min(max, value));
+}
+
+function smoothstep(edge0: number, edge1: number, value: number): number {
+  const t = clamp((value - edge0) / (edge1 - edge0), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+
 export function estimateWetBulbTemperature(temperatureC: number, relativeHumidityPercent: number): number {
   const t = Number.isFinite(temperatureC) ? clamp(temperatureC, -20, 50) : 15;
   const rh = Number.isFinite(relativeHumidityPercent)
