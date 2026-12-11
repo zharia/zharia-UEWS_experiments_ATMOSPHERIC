@@ -153,7 +153,9 @@ function addTaperedTubeSegment(
     const c = ring0[i + 1];
     const d = ring1[i];
     const e = ring1[i + 1];
-    b.indices.push(a, d, e, a, e, c);
+    // Match triangle winding to the outward radial normals. With FrontSide
+    // material culling, the old winding removed the trunk and branch tubes.
+    b.indices.push(a, e, d, a, c, e);
   }
 }
 
