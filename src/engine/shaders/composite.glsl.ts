@@ -163,8 +163,16 @@ float environmentRidge(float azimuth, int profile, float layer, float seedPhase)
     height = 0.012 + spires + buttresses + (broad - 0.5) * 0.006;
   }
 
+  // The skyline must never read as a continuous, level cut-out. Break its
+  // lower contour with broad landform undulation and finer erosion, while
+  // retaining the authored peaks, headlands, mesas and spires above it.
+  float horizonUndulation = (broad - 0.5) * 0.040
+                          + (broken - 0.5) * 0.026
+                          + (detail - 0.5) * 0.012;
+  height += horizonUndulation;
+
   // Parallax-like silhouette separation: each band has its own contour.
-  return max(0.008, height * layer);
+  return max(0.006, height * layer);
 }
 
 void environmentPalette(int profile, out vec3 zenith, out vec3 horizon,
@@ -342,6 +350,14 @@ vec3 environmentBackdropForProfile(vec3 rd, int profile, float seedPhase) {
   float mistVariation = 0.35 + 0.65 * environmentRingNoise(azimuth + 0.4, 2.4, seedPhase + 53.0);
   vec3 mistTint = mix(horizon, zenith, 0.34);
   color = mix(color, mistTint, valleyMist * mistVariation * 0.009);
+
+  // Low, broken veils interrupt the skyline in places: distant ridges recede
+  // into air rather than terminating against a single emphatic horizon.
+  float horizonCloud = environmentRingNoise(azimuth * 0.86, 1.9, seedPhase + 67.0);
+  float horizonBreak = smoothstep(0.48, 0.76, horizonCloud);
+  float horizonBand = exp(-pow((elevation - (0.028 + (horizonCloud - 0.5) * 0.055)) / 0.034, 2.0));
+  float horizonVeil = horizonBand * horizonBreak * (0.045 + 0.055 * mistVariation);
+  color = mix(color, mix(horizon, zenith, 0.52), horizonVeil);
 
   float drift = uTime * 0.00045;
   float vapour = environmentRingNoise(azimuth + drift, 3.1, seedPhase + 23.0);
