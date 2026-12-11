@@ -291,14 +291,14 @@ vec3 computeSkyRadiance(
 
   // Preserve a blue zenith where it contributes to depth, but prevent the
   // low-angle Rayleigh scattering from forming a conspicuous blue horizon
-  // inside the globe. Desaturate only the atmospheric limb, with a restrained
-  // warm-neutral bias that follows the existing day/twilight/night balance.
+  // inside the globe. Retain atmospheric hue at the limb; only a small neutral correction
+  // prevents excessive colour clipping at very low solar elevations.
   float neutralHorizon = pow(1.0 - y, 3.0);
   float skyLuminance = dot(sky, vec3(0.299, 0.587, 0.114));
   vec3 horizonNeutral = mix(vec3(1.035, 1.010, 0.965),
                             vec3(1.020, 0.995, 0.955), nightMask);
   sky = mix(sky, vec3(skyLuminance) * horizonNeutral,
-            neutralHorizon * 0.88);
+            neutralHorizon * 0.24);
 
   return max(sky, vec3(0.0));
 }
