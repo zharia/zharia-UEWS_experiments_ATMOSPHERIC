@@ -731,14 +731,25 @@ void main() {
         interiorBg = abyss;
       }
 
-      // Composite 3D Procedural Flora (Space-Colonization trees, L-system conifers, ferns, reeds, grass)
-      // Flora was already depth-tested against the terrain proxy in its own
-      // render pass. Do not apply a second, independently reconstructed
-      // terrain-depth test here: small ray/heightfield discrepancies can
-      // reject valid canopy and understory pixels.
+      // Composite procedural flora only when its hardware depth lies in
+      // front of the analytic terrain intersection for this exact camera ray.
+      // This preserves canopy overhangs while preventing trunks/branches from
+      // showing through foreground ridges. The flora pass itself contains
+      // only botanical geometry; terrain remains owned by this terrain ray.
       vec4 floraSample = texture(uFloraTex, vUv);
       if (floraSample.a > 0.5) {
-        interiorBg = floraSample.rgb;
+        float floraDepth = texture(uFloraDepthTex, vUv).r;
+        if (floraDepth < 0.999999) {
+          vec4 floraView = uInvProjection * vec4(vUv * 2.0 - 1.0, floraDepth * 2.0 - 1.0, 1.0);
+          floraView /= max(abs(floraView.w), 1e-6);
+          vec3 floraWorld = (uInvView * vec4(floraView.xyz, 1.0)).xyz;
+          float floraRayDistance = dot(floraWorld - ro, rd);
+          bool inFrontOfTerrain = tTerr <= 0.0 || floraRayDistance < tTerr - 0.012;
+          bool insideGlobeShell = length(floraWorld - GLOBE_CENTER) < GLOBE_RADIUS - 0.15;
+          if (inFrontOfTerrain && insideGlobeShell) {
+            interiorBg = floraSample.rgb;
+          }
+        }
       }
 
       // Composite volumetric clouds inside the globe
