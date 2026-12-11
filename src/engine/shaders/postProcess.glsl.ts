@@ -16,6 +16,7 @@ out vec4 fragColor;
 uniform sampler2D uColorTex;
 uniform sampler2D uDepthTex;
 uniform vec2 uResolution;
+uniform vec2 uDepthTexel;
 uniform mat4 uInvProjection;
 uniform vec3 uSunDirView;
 uniform float uNear;
@@ -90,7 +91,7 @@ void main() {
         vec2(0.0, 1.0), vec2(0.0, -1.0)
       );
       for (int i = 0; i < 4; i++) {
-        float sampleDepth = texture(uDepthTex, vUv + offsets[i] * texel * 2.5).r;
+        float sampleDepth = texture(uDepthTex, vUv + offsets[i] * uDepthTexel * 2.5).r;
         if (sampleDepth < 0.99999) {
           float delta = d0 - linearDepth(sampleDepth);
           occlusion += smoothstep(0.035, 0.32, delta);
@@ -106,7 +107,7 @@ void main() {
       for (int x = -1; x <= 1; x++) {
         for (int y = -1; y <= 1; y++) {
           if (x == 0 && y == 0) continue;
-          vec2 suv = vUv + vec2(float(x), float(y)) * texel;
+          vec2 suv = vUv + vec2(float(x), float(y)) * uDepthTexel;
           float sd = texture(uDepthTex, suv).r;
           if (sd < 0.99999) {
             float delta = abs(linearDepth(sd) - d0) / max(d0, 0.1);
