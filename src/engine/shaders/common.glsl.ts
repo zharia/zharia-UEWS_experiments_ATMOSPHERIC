@@ -129,10 +129,16 @@ float dualHgPhase(float cosTheta, float gForward) {
 float globeTerrainHeight(vec2 xz) {
   if (any(greaterThan(abs(xz), vec2(5.02)))) return -0.32;
   vec2 uv = clamp(xz / 10.04 + 0.5, 0.0, 1.0);
-  // Map world coordinates to texel centres so hardware linear filtering
-  // matches the CPU bilinear sampler exactly.
-  uv = uv * (1.0 - uTerrainHeightTexel) + 0.5 * uTerrainHeightTexel;
-  return texture(uTerrainHeightMap, uv).r;
+  ivec2 size = textureSize(uTerrainHeightMap, 0);
+  vec2 grid = uv * vec2(size - ivec2(1));
+  ivec2 p0 = ivec2(floor(grid));
+  ivec2 p1 = min(p0 + ivec2(1), size - ivec2(1));
+  vec2 f = fract(grid);
+  float h00 = texelFetch(uTerrainHeightMap, ivec2(p0.x, p0.y), 0).r;
+  float h10 = texelFetch(uTerrainHeightMap, ivec2(p1.x, p0.y), 0).r;
+  float h01 = texelFetch(uTerrainHeightMap, ivec2(p0.x, p1.y), 0).r;
+  float h11 = texelFetch(uTerrainHeightMap, ivec2(p1.x, p1.y), 0).r;
+  return mix(mix(h00, h10, f.x), mix(h01, h11, f.x), f.y);
 }
 
 vec3 globeTerrainNormal(vec2 xz) {
