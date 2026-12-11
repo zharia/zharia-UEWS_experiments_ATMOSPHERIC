@@ -602,7 +602,7 @@ export class CloudRenderer {
       this.floraSystem = buildSnowglobeFloraSystem(
         next.seed,
         this.floraMat,
-        next.floraPalette === 'tropical_subtropical'
+        next.floraPalette
       );
       for (const batch of this.floraSystem.batches) {
         batch.mesh.renderOrder = 1;
