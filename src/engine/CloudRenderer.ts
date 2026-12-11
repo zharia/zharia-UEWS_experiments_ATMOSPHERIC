@@ -486,7 +486,8 @@ export class CloudRenderer {
         uCelStrength: { value: 0.42 },
         uEdgeStrength: { value: 0.38 },
         uFloraOutlineEnabled: { value: 1.0 },
-        uFloraOutlineStrength: { value: 0.78 },
+        uFloraOutlineStrength: { value: 0.90 },
+        uFloraOutlineWidth: { value: 1.8 },
         uAoStrength: { value: 0.52 },
         uBloomStrength: { value: 0.28 },
       },
@@ -1059,7 +1060,8 @@ export class CloudRenderer {
     pu.uCelEnabled.value = this.config.rendering.celShading === false ? 0.0 : 1.0;
     pu.uEdgeEnabled.value = this.config.rendering.edgeDefinition === false ? 0.0 : 1.0;
     pu.uFloraOutlineEnabled.value = this.config.rendering.floraOutlines === false ? 0.0 : 1.0;
-    pu.uFloraOutlineStrength.value = this.config.rendering.floraOutlineStrength ?? 0.78;
+    pu.uFloraOutlineStrength.value = this.config.rendering.floraOutlineStrength ?? 0.90;
+    pu.uFloraOutlineWidth.value = this.config.rendering.floraOutlineWidth ?? 1.8;
     pu.uAoEnabled.value = this.config.rendering.ambientOcclusion === false ? 0.0 : 1.0;
     pu.uBloomEnabled.value = this.config.rendering.bloom ? 1.0 : 0.0;
 
