@@ -809,21 +809,28 @@ export function generateMeadowTuft(seed: number): THREE.BufferGeometry {
       const g = root[1] * (1 - colourMix) + tip[1] * colourMix;
       const bl = root[2] * (1 - colourMix) + tip[2] * colourMix;
       const camber = Math.sin(Math.PI * t) * width * 0.22;
-      for (const side of [-1, 1]) {
+      for (const side of [-1, 0, 1]) {
         const px = point.x + rightX * halfWidth * side;
         const pz = point.z + rightZ * halfWidth * side;
-        const py = point.y + camber * (side === 0 ? 1 : 0);
+        const py = point.y + camber * (1 - side * side);
+        const shade = side === 0 ? 1.035 : 0.97;
         pushVertex(b, px, py, pz, normal.x, normal.y, normal.z,
-          r * (side < 0 ? 0.96 : 1.04), g * (side < 0 ? 0.96 : 1.04), bl,
-          side < 0 ? 0 : 1, t, Math.pow(t, 1.4), 4);
+          r * shade, g * shade, bl * shade,
+          (side + 1) * 0.5, t, Math.pow(t, 1.4), 4);
       }
     }
 
     for (let j = 0; j < stations.length - 1; j++) {
-      const a = first + j * 2;
-      const d = a + 2;
-      b.indices.push(a, a + 1, d + 1, a, d + 1, d);
-      b.indices.push(a, d + 1, a + 1, a, d, d + 1);
+      const a = first + j * 3;
+      const d = a + 3;
+      for (let k = 0; k < 2; k++) {
+        const left = a + k;
+        const right = left + 1;
+        const nextLeft = d + k;
+        const nextRight = nextLeft + 1;
+        b.indices.push(left, right, nextRight, left, nextRight, nextLeft);
+        b.indices.push(left, nextRight, right, left, nextLeft, nextRight);
+      }
     }
   }
   return finalizeBuilder(b);
