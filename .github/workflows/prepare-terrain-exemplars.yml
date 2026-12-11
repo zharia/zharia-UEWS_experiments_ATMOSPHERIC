@@ -1,0 +1,35 @@
+name: Prepare measured terrain exemplars
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/prepare-terrain-exemplars.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Download and downsample measured SRTM exemplars
+        run: npm run terrain:exemplars
+
+      - name: Upload generated exemplar atlas
+        uses: actions/upload-artifact@v4
+        with:
+          name: measured-terrain-exemplar-atlas
+          path: src/engine/worldgen/terrainExemplarAtlas.generated.ts
+          if-no-files-found: error
+          retention-days: 14
