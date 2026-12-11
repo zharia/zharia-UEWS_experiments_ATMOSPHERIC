@@ -310,3 +310,5 @@ This workstream is complete when:
 - [ ] Record runtime browser/hardware baseline and visual defect inventory.
 
 The structural validation work is complete; M0 remains open. Browser-session round-trip and performance evidence cannot be inferred from unit tests or a successful production build.
+
+- [x] Isolate pause-aware, elapsed-time simulation-clock advancement and test freeze/resume behaviour without paused-duration catch-up.
