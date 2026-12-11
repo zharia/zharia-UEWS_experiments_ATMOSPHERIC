@@ -218,7 +218,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
 
                   <div className="flex flex-col gap-1.5">
                     <span className="text-[11px] font-medium text-slate-400">
-                      Flora Pigment Study
+                      Flora Biome & Pigment Study
                     </span>
                     <select
                       value={config.floraPalette}
@@ -227,10 +227,10 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                       aria-label="Flora pigment study"
                     >
                       <option value="alpine">Alpine baseline</option>
-                      <option value="tropical_subtropical">Tropical / subtropical pigments</option>
+                      <option value="tropical_subtropical">Tropical / subtropical lowlands</option>
                     </select>
                     <span className="text-[10px] leading-relaxed text-slate-500">
-                      Pigment and leaf-surface preview only; plant geometry remains alpine.
+                      Adds tropical broadleaf canopy forms in moist lowlands; alpine conifers remain on upper slopes.
                     </span>
                   </div>
 
