@@ -158,7 +158,7 @@ export function buildSnowglobeFloraSystem(
     let tint: [number, number, number];
     // Tree crowns must read as trees at the snowglobe's presentation scale.
     // The previous sub-unit instances collapsed into the fern/shrub canopy at orbit distance.
-    let scale = 1.48 + rng() * 0.52;
+    let scale = 0.85 + rng() * 0.42;
 
     if (c.y < 0.36) {
       // Lower fjord valleys: deciduous oaks & birches + occasional riverside spruce
