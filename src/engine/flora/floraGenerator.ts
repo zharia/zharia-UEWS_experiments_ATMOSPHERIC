@@ -758,51 +758,74 @@ export function generateFloweringShrub(seed: number): THREE.BufferGeometry {
 }
 
 /**
- * ALGORITHM 5A: Quadratic Bezier Curved Meadow Grass Tussock
+ * ALGORITHM 5A: Curved, individually varied alpine grass tussock.
+ * Each blade is a tapered, double-sided ribbon sampled along a quadratic
+ * Bezier arc. A golden-angle phyllotactic distribution avoids spoke-like
+ * radial repetition while keeping the crown densely rooted.
  */
 export function generateMeadowTuft(seed: number): THREE.BufferGeometry {
   const rng = mulberry32(seed);
   const b = createBuilder();
-
-  const blades = 9;
-  const colRoot: [number, number, number] = [0.11, 0.23, 0.08];
-  const colTip: [number, number, number] = [0.34, 0.48, 0.16];
+  const blades = 13 + Math.floor(rng() * 6);
+  const rootPalette: [number, number, number][] = [
+    [0.10, 0.20, 0.065], [0.14, 0.25, 0.075], [0.17, 0.27, 0.085],
+  ];
+  const tipPalette: [number, number, number][] = [
+    [0.30, 0.43, 0.14], [0.38, 0.49, 0.18], [0.43, 0.48, 0.20],
+  ];
+  const stations = [0, 0.22, 0.48, 0.74, 1];
 
   for (let i = 0; i < blades; i++) {
-    const yaw = (i / blades) * Math.PI * 2 + rng() * 0.45;
-    const offsetR = rng() * 0.032;
-    const ox = Math.cos(yaw) * offsetR;
-    const oz = Math.sin(yaw) * offsetR;
-
-    const h = 0.09 + rng() * 0.08;
-    const bend = 0.04 + rng() * 0.06;
-    const wBase = 0.011;
-
-    const p0 = new THREE.Vector3(ox, -0.015, oz);
-    const p1 = new THREE.Vector3(ox + Math.cos(yaw) * bend * 0.4, h * 0.58, oz + Math.sin(yaw) * bend * 0.4);
-    const p2 = new THREE.Vector3(ox + Math.cos(yaw) * bend, h * 0.92, oz + Math.sin(yaw) * bend);
-
+    const yaw = i * 2.399963229728653 + (rng() - 0.5) * 0.34;
+    const radial = Math.sqrt(rng()) * 0.043;
+    const ox = Math.cos(yaw) * radial;
+    const oz = Math.sin(yaw) * radial;
+    const h = 0.075 + rng() * 0.125;
+    const bend = 0.025 + rng() * 0.085;
+    const width = 0.0038 + rng() * 0.0048;
+    const leanYaw = yaw + (rng() - 0.5) * 0.65;
+    const dx = Math.cos(leanYaw);
+    const dz = Math.sin(leanYaw);
     const rightX = -Math.sin(yaw);
     const rightZ = Math.cos(yaw);
-    const nx = Math.cos(yaw) * 0.35;
-    const ny = 0.92;
-    const nz = Math.sin(yaw) * 0.35;
+    const p0 = new THREE.Vector3(ox, -0.009, oz);
+    const p1 = new THREE.Vector3(ox + dx * bend * 0.42, h * 0.54, oz + dz * bend * 0.42);
+    const p2 = new THREE.Vector3(ox + dx * bend, h, oz + dz * bend);
+    const root = rootPalette[Math.floor(rng() * rootPalette.length)];
+    const tip = tipPalette[Math.floor(rng() * tipPalette.length)];
+    const first = b.positions.length / 3;
 
-    const v0L = pushVertex(b, p0.x - rightX * wBase, p0.y, p0.z - rightZ * wBase, nx, ny, nz, colRoot[0], colRoot[1], colRoot[2], 0, 0, 0, 4);
-    const v0R = pushVertex(b, p0.x + rightX * wBase, p0.y, p0.z + rightZ * wBase, nx, ny, nz, colRoot[0], colRoot[1], colRoot[2], 1, 0, 0, 4);
+    for (let j = 0; j < stations.length; j++) {
+      const t = stations[j];
+      const inv = 1 - t;
+      const point = p0.clone().multiplyScalar(inv * inv)
+        .addScaledVector(p1, 2 * inv * t)
+        .addScaledVector(p2, t * t);
+      const taper = Math.pow(1 - t, 0.72);
+      const halfWidth = width * (0.10 + taper * 0.90);
+      const normal = new THREE.Vector3(dx * 0.22, 0.94, dz * 0.22).normalize();
+      const colourMix = Math.pow(t, 0.82);
+      const r = root[0] * (1 - colourMix) + tip[0] * colourMix;
+      const g = root[1] * (1 - colourMix) + tip[1] * colourMix;
+      const bl = root[2] * (1 - colourMix) + tip[2] * colourMix;
+      const camber = Math.sin(Math.PI * t) * width * 0.22;
+      for (const side of [-1, 1]) {
+        const px = point.x + rightX * halfWidth * side;
+        const pz = point.z + rightZ * halfWidth * side;
+        const py = point.y + camber * (side === 0 ? 1 : 0);
+        pushVertex(b, px, py, pz, normal.x, normal.y, normal.z,
+          r * (side < 0 ? 0.96 : 1.04), g * (side < 0 ? 0.96 : 1.04), bl,
+          side < 0 ? 0 : 1, t, Math.pow(t, 1.4), 4);
+      }
+    }
 
-    const mixR = (colRoot[0] + colTip[0]) * 0.5;
-    const mixG = (colRoot[1] + colTip[1]) * 0.5;
-    const mixB = (colRoot[2] + colTip[2]) * 0.5;
-    const v1L = pushVertex(b, p1.x - rightX * wBase * 0.55, p1.y, p1.z - rightZ * wBase * 0.55, nx, ny, nz, mixR, mixG, mixB, 0, 0.5, 0.45, 4);
-    const v1R = pushVertex(b, p1.x + rightX * wBase * 0.55, p1.y, p1.z + rightZ * wBase * 0.55, nx, ny, nz, mixR, mixG, mixB, 1, 0.5, 0.45, 4);
-
-    const vTip = pushVertex(b, p2.x, p2.y, p2.z, nx, ny, nz, colTip[0], colTip[1], colTip[2], 0.5, 1, 1.0, 4);
-
-    b.indices.push(v0L, v0R, v1R, v0L, v1R, v1L, v1L, v1R, vTip);
-    b.indices.push(v0L, v1R, v0R, v0L, v1L, v1R, v1L, vTip, v1R);
+    for (let j = 0; j < stations.length - 1; j++) {
+      const a = first + j * 2;
+      const d = a + 2;
+      b.indices.push(a, a + 1, d + 1, a, d + 1, d);
+      b.indices.push(a, d + 1, a + 1, a, d, d + 1);
+    }
   }
-
   return finalizeBuilder(b);
 }
 
