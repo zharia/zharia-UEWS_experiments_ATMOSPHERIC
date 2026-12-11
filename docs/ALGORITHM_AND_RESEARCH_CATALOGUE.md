@@ -71,7 +71,6 @@ The first six are recognizable graphics algorithms. The meteorological layer is 
 
 **Primary references**
 
-- James T. Kajiya and Brian P. von Herzen, “Ray Tracing Volume Densities,” *Computer Graphics (SIGGRAPH ’84)* 18(3), 1984, pp. 165–174. DOI: https://doi.org/10.1145/800031.808್ತ?  (See ACM record; verify DOI before citing in derivative publications.)
 - Tomoyuki Nishita, Yoshinori Dobashi and Eihachiro Nakamae, “Display of Clouds Taking into Account Multiple Anisotropic Scattering and Sky Light,” *SIGGRAPH ’96*, pp. 379–386. DOI: https://doi.org/10.1145/237170.237277
 - L. G. Henyey and J. L. Greenstein, “Diffuse Radiation in the Galaxy,” *The Astrophysical Journal* 93, 1941, pp. 70–83. DOI: https://doi.org/10.1086/144246. The phase function is used widely in radiative transfer; the paper's original astrophysical context is not cloud meteorology.
 - Beer–Lambert attenuation is a foundational radiative-transfer relation. The implementation should document its extinction coefficient, density units and per-step integration convention; this catalogue does not attribute a specific paper to the current shader implementation.
