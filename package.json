@@ -10,7 +10,8 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test": "tsx --test tests/simulation/*.test.ts",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "terrain:exemplars": "node scripts/prepare-terrain-exemplars.mjs"
   },
   "dependencies": {
     "@google/genai": "^2.4.0",
