@@ -74,7 +74,7 @@ export const SceneStorageModal: React.FC<SceneStorageModalProps> = ({
         <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5">
           <h2 className="font-display text-sm font-semibold tracking-wide text-white">
             {mode === 'scene'
-              ? 'Deterministic Scene Snapshot'
+              ? 'Scene Configuration Snapshot'
               : 'Controls, Architecture & Limitations'}
           </h2>
           <button
@@ -89,8 +89,8 @@ export const SceneStorageModal: React.FC<SceneStorageModalProps> = ({
         {mode === 'scene' ? (
           <div className="flex flex-col gap-4 p-5">
             <p className="text-xs text-slate-300 leading-relaxed">
-              Export or restore a scene setup (seed, simulation clock, camera framing, atmospheric controls,
-              and render settings). Transient runtime events are not included in this snapshot.
+              Export or restore a scene configuration (seed, simulation clock, camera framing, atmospheric controls,
+              and render settings). This is a reproducible setup, not a complete runtime checkpoint; transient events and controller history are not serialized.
             </p>
 
             <div className="flex flex-col gap-1.5">
