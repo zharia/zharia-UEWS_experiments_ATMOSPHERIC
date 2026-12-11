@@ -135,6 +135,7 @@ interface PlacementSpec {
   tint: [number, number, number];
   phase: number;
   moisture: number;
+  lightExposure?: number;
 }
 
 /**
