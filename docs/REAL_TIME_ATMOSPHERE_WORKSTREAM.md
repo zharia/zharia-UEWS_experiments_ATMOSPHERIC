@@ -243,18 +243,19 @@ The phase partition is a visual near-surface approximation. It does not model an
 
 The island terrain now combines persistent high-alpine snow with transient fresh cover during cold precipitation. Fresh cover is broken up by the existing geological field, favours gentler terrain, and is redistributed towards lee-facing slopes while wind-exposed faces remain more scoured. This is a deterministic shader response derived from current weather controls; it does not introduce a persistent snow grid or touch the exterior backdrop.
 
-### M5.0 implementation note — visible Snowglobe forest baseline (2026-12-11)
+### M5.0 implementation note — procedural forest is the production path (2026-12-11)
 
-The Snowglobe renderer now adds an instanced silhouette layer to the existing `floraScene`, in addition to the procedural species batches produced by `buildSnowglobeFloraSystem`. The layer uses deterministic terrain-sampled placement, separate trunk/conifer/broadleaf instance batches and unlit materials so that tree-scale forms remain legible at the normal Snowglobe camera distance. It is a visibility and composition baseline, not a replacement for the species geometry or a claim of completed botanical fidelity.
+The visible forest placement pattern is now applied directly to the established procedural species system in `buildSnowglobeFloraSystem`. Its deterministic terrain-sampled grid creates instances of the existing botanical meshes: space-colonization birch/oak, L-system spruce/pine, plus the existing krummholz, fern, flowering shrub, fjord reed and meadow-tuft generators. Bridson Poisson-disc placement remains as the ecological enrichment layer.
 
-**Known limitations — deliberately not marked complete:**
-- The silhouette layer currently distinguishes conical and broadleaf crown masses, but does not itself model branch architecture, bark variation or species-specific crown morphology.
-- Its deterministic placement is terrain-height filtered, but does not yet use the full moisture/slope/elevation ecology of the procedural placement system.
-- The renderer's existing procedural species batches remain responsible for detailed birch, oak, spruce, pine and understory geometry.
-- Wind, wetness, frost/snow and lightning response still require the integration audit in Sprint 5.1.
-- Visual acceptance must still compare the live composition against the reference forest across camera movement and weather states. CI render startup is not proof of botanical quality.
+The temporary unlit silhouette forest has been removed from `CloudRenderer`. There is one production flora path: generated species geometry, instanced in `floraScene`, shaded by `FLORA_VERTEX_GLSL3` / `FLORA_FRAGMENT_GLSL3`, and depth-occluded by the terrain proxy. The guaranteed canopy placement reuses the proven visible forest's spatial rhythm and terrain bounds, but substitutes the actual species generators for primitive cone/icosahedron crowns.
 
-The silhouette layer is intentionally retained while the detailed flora is refined: do not remove or weaken this visible baseline without a replacement that passes the same visual acceptance review.
+**Remaining limitations — deliberately not marked complete:**
+- Visual acceptance must confirm that the detailed species meshes remain legible at the normal camera distance and under camera movement; this source-level integration is not itself proof of the rendered result.
+- The deterministic canopy grid uses terrain height and radial bounds; the Poisson-disc layer adds slope/moisture filtering. A unified ecological weighting function remains future refinement.
+- Wind sway, wetness, frost/snow and lightning response still require the integration audit in Sprint 5.1.
+- Botanical architecture and species proportions still require comparison against the reference forest.
+
+The primitive silhouette layer is not to be reintroduced as a parallel production system. If distant readability needs improvement, refine the procedural species geometry, instance scale, placement or flora shader itself.
 
 ### M5 — Ecosystem response and integration
 
