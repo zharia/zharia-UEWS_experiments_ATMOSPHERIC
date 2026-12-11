@@ -67,7 +67,7 @@ function validateConfig(value: unknown): value is SimulationConfig {
   if (!finiteIn(r.resolutionScale, 0.35, 1)) return false;
   if (!finiteIn(r.exposure, 0.6, 2)) return false;
   return ['cloudShadows', 'volumetricLighting', 'dynamicResolution', 'temporalAccumulation', 'postProcessing']
-    .every((key) => typeof r[key] === 'boolean);
+    .every((key) => typeof r[key] === 'boolean');
 }
 
 function validateVector(value: unknown): value is [number, number, number] {
