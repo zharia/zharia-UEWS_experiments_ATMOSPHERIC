@@ -10,6 +10,7 @@ import type {
   SimulationConfig,
 } from '../types/atmosphere';
 import { buildSnowglobeFloraSystem, type FloraSystem } from './flora/ecosystemDistribution';
+import { deriveFreeControllerState, deriveOrbitControllerState } from './cameraSnapshot';
 import { buildTerrainDepthProxyGeometry } from './flora/terrainHeight';
 import { createProceduralTextureSet, type ProceduralTextureSet } from './noiseGenerator';
 import {
@@ -539,21 +540,16 @@ export class CloudRenderer {
     // Restore controller state as well as the visible pose. Otherwise the next
     // updateCamera() tick would snap an orbit/free camera back to stale controls.
     if (cameraMode === 'orbit') {
-      this.orbitCenter.copy(this.currentLookAt);
-      const dx = pos[0] - target[0];
-      const dy = pos[1] - target[1];
-      const dz = pos[2] - target[2];
-      this.orbitRadius = Math.max(0.001, Math.hypot(dx, dy, dz));
-      this.orbitYaw = Math.atan2(dx, dz);
-      this.orbitPitch = Math.asin(clamp(-dy / this.orbitRadius, -1, 1));
+      const state = deriveOrbitControllerState(pos, target);
+      this.orbitCenter.set(...state.center);
+      this.orbitRadius = state.radius;
+      this.orbitYaw = state.yaw;
+      this.orbitPitch = state.pitch;
     } else if (cameraMode === 'free') {
-      const dx = target[0] - pos[0];
-      const dy = target[1] - pos[1];
-      const dz = target[2] - pos[2];
-      const horizontalLength = Math.hypot(dx, dz);
-      if (horizontalLength > 1e-6) {
-        this.freeYaw = Math.atan2(dx, -dz);
-        this.freePitch = Math.atan2(dy, horizontalLength);
+      const state = deriveFreeControllerState(pos, target);
+      if (state) {
+        this.freeYaw = state.yaw;
+        this.freePitch = state.pitch;
       }
     }
 
