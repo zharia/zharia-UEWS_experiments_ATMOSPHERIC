@@ -419,9 +419,8 @@ function collapsePatterns(
   const { right, down } = compatibility;
   const usableSourceMaps = library.sourceMaps.filter((source) => source.width >= width && source.height >= height);
 
-  for (let attempt = 0; attempt < 48; attempt++) {
+  for (let attempt = 0; attempt < 12; attempt++) {
     const random = makeRandom(seed ^ Math.imul(attempt + 1, 0x9e3779b9));
-    const domains = Array.from({ length: count }, () => Array.from({ length: patternCount }, (_, i) => i));
     const versions = new Uint32Array(count);
     const entropyHeap = new EntropyHeap();
 
@@ -446,6 +445,25 @@ function collapsePatterns(
         }
       }
     }
+
+    // Restrict each cell to patterns compatible with the source patch's
+    // immediate neighbours. The exemplar assignment remains in every domain,
+    // while impossible local combinations are excluded before propagation.
+    const domains = Array.from({ length: count }, (_, cell) => {
+      if (!preferred) return Array.from({ length: patternCount }, (__, id) => id);
+      const x = cell % width, y = Math.floor(cell / width);
+      const candidates: number[] = [];
+      for (let candidate = 0; candidate < patternCount; candidate++) {
+        let supported = true;
+        if (x + 1 < width && !right[candidate * patternCount + preferred[cell + 1]]) supported = false;
+        if (supported && x > 0 && !right[preferred[cell - 1] * patternCount + candidate]) supported = false;
+        if (supported && y + 1 < height && !down[candidate * patternCount + preferred[cell + width]]) supported = false;
+        if (supported && y > 0 && !down[preferred[cell - width] * patternCount + candidate]) supported = false;
+        if (supported) candidates.push(candidate);
+      }
+      if (!candidates.length) throw new Error('Measured exemplar produced an empty local WFC domain');
+      return candidates;
+    });
 
     const propagate = (start: number, trackEntropy = true): boolean => {
       const queue = [start];
@@ -495,7 +513,7 @@ function collapsePatterns(
 
     let failed = false;
     if (preferred) {
-      const anchorRate = attempt === 47 ? 1 : Math.min(0.72, 0.30 + attempt * 0.009);
+      const anchorRate = attempt === 11 ? 1 : Math.min(0.88, 0.55 + attempt * 0.03);
       const anchors: number[] = [];
       for (let cell = 0; cell < count; cell++) {
         if (random() < anchorRate) {
@@ -532,7 +550,7 @@ function collapsePatterns(
       }
       if (cell < 0) break;
       const preferredId = preferred?.[cell];
-      const selected = preferredId !== undefined && domains[cell].includes(preferredId) && random() < 0.72
+      const selected = preferredId !== undefined && domains[cell].includes(preferredId) && random() < 0.85
         ? preferredId
         : chooseWeighted(domains[cell], patterns, random);
       domains[cell] = [selected];
@@ -567,7 +585,7 @@ function collapsePatterns(
       return { patternIds: solution, sourceHeights };
     }
   }
-  throw new Error('Slope-pattern terrain WFC could not find a consistent field after 48 deterministic seeded collapses');
+  throw new Error('Slope-pattern terrain WFC could not find a consistent field after 12 deterministic seeded collapses');
 }
 
 function decodeSlope(code: number): [number, number] {
