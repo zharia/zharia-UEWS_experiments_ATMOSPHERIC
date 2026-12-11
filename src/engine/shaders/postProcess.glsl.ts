@@ -168,14 +168,14 @@ void main() {
           : 1.0;
         float silhouette = neighbourSurface && neighbourId > 0.5
           ? 0.0 : smoothstep(0.0025, 0.025, relativeDepthGap);
-        float organBoundary = neighbourSurface && abs(neighbourId - centreId) > 0.5 ? 0.72 : 0.0;
+        float organBoundary = neighbourSurface && abs(neighbourId - centreId) > 0.5 ? 0.28 : 0.0;
         outline = max(outline, max(silhouette, organBoundary));
       }
       // Slightly softened ink retains the hand-illustrated look without
       // filling fine leaf gaps or turning dense crowns into black masses.
       float ink = smoothstep(0.18, 0.82, outline) * uFloraOutlineStrength;
       vec3 inkColour = vec3(0.018, 0.026, 0.023);
-      color = mix(color, inkColour, clamp(ink * 0.88, 0.0, 0.92));
+      color = mix(color, inkColour, clamp(ink * 0.62, 0.0, 0.62));
     }
   }
 
