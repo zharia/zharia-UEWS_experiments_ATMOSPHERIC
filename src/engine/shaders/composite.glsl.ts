@@ -85,97 +85,162 @@ float sampleGroundCloudShadow(vec3 gp) {
   return 1.0 - shadowMask * clamp(uCloudDensity * 0.5, 0.18, 0.74);
 }
 
-// Low-cost, direction-space exterior landscapes. Integer azimuthal harmonics
-// keep every profile seamless around the view axis without cubemap sampling.
+// Art-directed Snowglobe surroundings.
+//
+// The backdrop is treated as a composed miniature painting: deliberate
+// silhouettes, broad colour fields, atmospheric veils and a restrained
+// luminous focal direction. Geometry is evaluated on a circular azimuth
+// domain, so the panorama closes without a cubemap seam.
+float environmentRingNoise(float azimuth, float frequency, float phase) {
+  vec2 ring = vec2(cos(azimuth), sin(azimuth));
+  return fbm2D(ring * frequency + vec2(phase, phase * 0.61));
+}
+
+float environmentPeak(float azimuth, float centre, float width) {
+  float d = atan(sin(azimuth - centre), cos(azimuth - centre));
+  return exp(-pow(d / width, 2.0));
+}
+
 float environmentRidge(float azimuth, int profile, float layer, float seedPhase) {
-  float broad = sin(azimuth * 2.0 + seedPhase * 0.7);
-  float medium = sin(azimuth * 5.0 - seedPhase * 1.3);
-  float fine = sin(azimuth * 11.0 + seedPhase * 0.4);
+  float broad = environmentRingNoise(azimuth, 2.0, seedPhase + 1.0);
+  float broken = environmentRingNoise(azimuth, 5.0, seedPhase + 8.0);
+  float detail = environmentRingNoise(azimuth, 11.0, seedPhase + 19.0);
   float height = 0.0;
 
   if (profile == 0) {
-    // Alpine Escarpment: overlapping, broken mountain ridges.
-    height = 0.075 + broad * 0.026 + abs(medium) * 0.055 + fine * 0.012;
-    height += sin(azimuth * 17.0 + seedPhase) * 0.006;
+    // Alpine: a few authored summits, with smaller serrated shoulders.
+    float massif = environmentPeak(azimuth, -1.05 + seedPhase * 0.025, 0.23) * 0.15;
+    massif += environmentPeak(azimuth, 0.12 + seedPhase * 0.018, 0.17) * 0.105;
+    massif += environmentPeak(azimuth, 1.62, 0.30) * 0.12;
+    height = 0.025 + massif + (1.0 - abs(broken * 2.0 - 1.0)) * 0.043;
+    height += (detail - 0.5) * 0.018 + (broad - 0.5) * 0.025;
   } else if (profile == 1) {
-    // Fjord Reach: separated headlands and steep coastal shoulders.
-    float headland = smoothstep(-0.28, 0.08, broad) * (1.0 - smoothstep(0.55, 0.9, broad));
-    height = 0.045 + broad * 0.018 + headland * 0.105 + abs(medium) * 0.018;
+    // Fjord: long cliff shoulders separated by deep open water corridors.
+    float cliffs = environmentPeak(azimuth, -1.35, 0.42) * 0.12;
+    cliffs += environmentPeak(azimuth, 0.72, 0.34) * 0.145;
+    cliffs += environmentPeak(azimuth, 2.45, 0.25) * 0.075;
+    height = 0.018 + cliffs + (broad - 0.5) * 0.028 + (broken - 0.5) * 0.022;
   } else if (profile == 2) {
-    // Highveld Mesa: broad, flat-topped plateaus with broken gaps.
-    float plateau = smoothstep(0.22, 0.34, medium) * (1.0 - smoothstep(0.82, 0.96, medium));
-    height = 0.055 + broad * 0.018 + plateau * 0.075 + fine * 0.009;
+    // Highveld: broad, eroded tablelands, with stepped and interrupted rims.
+    float mesaA = smoothstep(0.30, 0.48, environmentRingNoise(azimuth, 1.7, seedPhase + 2.0));
+    float mesaB = smoothstep(0.43, 0.61, environmentRingNoise(azimuth, 3.2, seedPhase + 11.0));
+    height = 0.025 + mesaA * 0.095 + mesaB * 0.055;
+    height += (broken - 0.5) * 0.025 + (detail - 0.5) * 0.012;
   } else {
-    // Basalt Spires: sparse, narrow vertical formations with open intervals.
-    float spires = pow(max(0.0, sin(azimuth * 4.0 + seedPhase)), 18.0);
-    float shoulders = pow(max(0.0, sin(azimuth * 7.0 - seedPhase * 0.6)), 7.0);
-    height = 0.035 + broad * 0.012 + spires * 0.19 + shoulders * 0.045;
+    // Basalt: isolated, tapered monuments with long quiet intervals.
+    float spires = environmentPeak(azimuth, -2.0, 0.075) * 0.19;
+    spires += environmentPeak(azimuth, -0.48, 0.052) * 0.235;
+    spires += environmentPeak(azimuth, 0.88, 0.082) * 0.17;
+    spires += environmentPeak(azimuth, 2.35, 0.06) * 0.205;
+    height = 0.018 + spires + (broad - 0.5) * 0.018;
+    height += (broken - 0.5) * 0.012;
   }
 
-  return height * mix(0.72, 1.0, layer);
+  // Parallax-like silhouette separation: each band has its own contour.
+  return max(0.008, height * layer);
 }
 
-vec3 renderEnvironmentProfile(vec3 rd, int profile, float seedPhase) {
-  float azimuth = atan(rd.x, -rd.z);
-  float elevation = rd.y;
-  float farRidge = environmentRidge(azimuth + 0.19, profile, 0.66, seedPhase + 1.7);
-  float midRidge = environmentRidge(azimuth, profile, 1.0, seedPhase);
-  float nearRidge = environmentRidge(azimuth - 0.13, profile, 1.18, seedPhase + 3.1);
-
-  vec3 zenith;
-  vec3 horizon;
-  vec3 farColor;
-  vec3 midColor;
-  vec3 nearColor;
+void environmentPalette(int profile, out vec3 zenith, out vec3 horizon,
+                        out vec3 farColor, out vec3 midColor, out vec3 nearColor,
+                        out vec3 glowColor) {
   if (profile == 0) {
-    zenith = vec3(0.018, 0.030, 0.052);
-    horizon = vec3(0.105, 0.145, 0.185);
-    farColor = vec3(0.075, 0.105, 0.135);
-    midColor = vec3(0.050, 0.075, 0.100);
-    nearColor = vec3(0.032, 0.050, 0.070);
+    // Blue-ice dusk, with a faint rose-gold afterglow.
+    zenith = vec3(0.022, 0.038, 0.072);
+    horizon = vec3(0.135, 0.155, 0.205);
+    farColor = vec3(0.105, 0.135, 0.190);
+    midColor = vec3(0.060, 0.085, 0.135);
+    nearColor = vec3(0.034, 0.052, 0.090);
+    glowColor = vec3(0.30, 0.19, 0.19);
   } else if (profile == 1) {
-    zenith = vec3(0.018, 0.034, 0.052);
-    horizon = vec3(0.105, 0.155, 0.175);
-    farColor = vec3(0.065, 0.105, 0.125);
-    midColor = vec3(0.045, 0.080, 0.095);
-    nearColor = vec3(0.030, 0.055, 0.070);
+    // Deep teal water and slate cliffs under pearl-grey air.
+    zenith = vec3(0.018, 0.045, 0.064);
+    horizon = vec3(0.125, 0.175, 0.185);
+    farColor = vec3(0.085, 0.135, 0.145);
+    midColor = vec3(0.047, 0.087, 0.098);
+    nearColor = vec3(0.025, 0.052, 0.066);
+    glowColor = vec3(0.19, 0.29, 0.29);
   } else if (profile == 2) {
-    zenith = vec3(0.035, 0.035, 0.048);
-    horizon = vec3(0.155, 0.125, 0.095);
-    farColor = vec3(0.105, 0.095, 0.080);
-    midColor = vec3(0.075, 0.070, 0.060);
-    nearColor = vec3(0.050, 0.052, 0.050);
+    // Muted ochre, dusty mauve and long late-afternoon light.
+    zenith = vec3(0.045, 0.040, 0.055);
+    horizon = vec3(0.205, 0.145, 0.112);
+    farColor = vec3(0.145, 0.112, 0.092);
+    midColor = vec3(0.092, 0.075, 0.065);
+    nearColor = vec3(0.055, 0.052, 0.052);
+    glowColor = vec3(0.36, 0.20, 0.11);
   } else {
-    zenith = vec3(0.020, 0.026, 0.040);
-    horizon = vec3(0.105, 0.115, 0.135);
-    farColor = vec3(0.075, 0.080, 0.095);
-    midColor = vec3(0.050, 0.060, 0.075);
-    nearColor = vec3(0.032, 0.042, 0.055);
+    // Volcanic plum, charcoal and a subtle mineral-violet atmosphere.
+    zenith = vec3(0.026, 0.026, 0.052);
+    horizon = vec3(0.135, 0.125, 0.165);
+    farColor = vec3(0.095, 0.082, 0.125);
+    midColor = vec3(0.058, 0.052, 0.085);
+    nearColor = vec3(0.033, 0.033, 0.058);
+    glowColor = vec3(0.22, 0.15, 0.31);
   }
-
-  float skyT = smoothstep(-0.04, 0.72, elevation);
-  vec3 sky = mix(horizon, zenith, skyT);
-  float farMask = 1.0 - smoothstep(farRidge - 0.010, farRidge + 0.010, elevation);
-  float midMask = 1.0 - smoothstep(midRidge - 0.008, midRidge + 0.008, elevation);
-  float nearMask = 1.0 - smoothstep(nearRidge - 0.006, nearRidge + 0.006, elevation);
-
-  vec3 color = mix(sky, farColor, farMask * 0.72);
-  color = mix(color, midColor, midMask * 0.82);
-  color = mix(color, nearColor, nearMask * 0.88);
-
-  // Sparse, low-contrast mist bands soften the depth boundaries without
-  // introducing a second cloud volume or animated high-frequency detail.
-  float mistNoise = 0.5 + 0.5 * sin(azimuth * 3.0 + seedPhase * 0.3);
-  float mistBand = exp(-pow((elevation - 0.145 - mistNoise * 0.018) * 22.0, 2.0));
-  color = mix(color, horizon * 0.92, mistBand * 0.16);
-  return color;
 }
 
 vec3 snowglobeEnvironmentalBackdrop(vec3 rd) {
   float seedPhase = uEnvironmentSeed * 0.017;
-  vec3 fromColor = renderEnvironmentProfile(rd, uEnvironmentFrom, seedPhase);
-  vec3 toColor = renderEnvironmentProfile(rd, uEnvironmentTo, seedPhase + 0.37);
-  return mix(fromColor, toColor, clamp(uEnvironmentBlend, 0.0, 1.0));
+  float azimuth = atan(rd.x, -rd.z);
+  float elevation = rd.y;
+
+  vec3 zenithA, horizonA, farA, midA, nearA, glowA;
+  vec3 zenithB, horizonB, farB, midB, nearB, glowB;
+  environmentPalette(uEnvironmentFrom, zenithA, horizonA, farA, midA, nearA, glowA);
+  environmentPalette(uEnvironmentTo, zenithB, horizonB, farB, midB, nearB, glowB);
+  float blend = clamp(uEnvironmentBlend, 0.0, 1.0);
+
+  // Blend the actual landform contours before shading. This avoids the
+  // doubled silhouettes produced by crossfading two complete panoramas.
+  float farRidge = mix(
+    environmentRidge(azimuth + 0.23, uEnvironmentFrom, 0.68, seedPhase + 1.7),
+    environmentRidge(azimuth + 0.23, uEnvironmentTo, 0.68, seedPhase + 1.7), blend);
+  float midRidge = mix(
+    environmentRidge(azimuth, uEnvironmentFrom, 1.0, seedPhase),
+    environmentRidge(azimuth, uEnvironmentTo, 1.0, seedPhase), blend);
+  float nearRidge = mix(
+    environmentRidge(azimuth - 0.18, uEnvironmentFrom, 1.17, seedPhase + 3.1),
+    environmentRidge(azimuth - 0.18, uEnvironmentTo, 1.17, seedPhase + 3.1), blend);
+
+  vec3 zenith = mix(zenithA, zenithB, blend);
+  vec3 horizon = mix(horizonA, horizonB, blend);
+  vec3 farColor = mix(farA, farB, blend);
+  vec3 midColor = mix(midA, midB, blend);
+  vec3 nearColor = mix(nearA, nearB, blend);
+  vec3 glowColor = mix(glowA, glowB, blend);
+
+  float skyT = smoothstep(-0.10, 0.78, elevation);
+  vec3 sky = mix(horizon, zenith, skyT);
+
+  // A broad, painterly aureole lends the horizon a sense of illumination.
+  float sunAzimuth = atan(uSunDir.x, -uSunDir.z);
+  float sunArc = exp(-pow(atan(sin(azimuth - sunAzimuth), cos(azimuth - sunAzimuth)) / 0.92, 2.0));
+  float horizonGlow = exp(-pow((elevation - 0.105) * 5.2, 2.0));
+  sky += glowColor * sunArc * horizonGlow * 0.22;
+
+  // Three softened planes of distance, each with a distinct atmospheric veil.
+  float farMask = 1.0 - smoothstep(farRidge - 0.025, farRidge + 0.018, elevation);
+  float midMask = 1.0 - smoothstep(midRidge - 0.014, midRidge + 0.012, elevation);
+  float nearMask = 1.0 - smoothstep(nearRidge - 0.009, nearRidge + 0.008, elevation);
+  vec3 color = mix(sky, farColor, farMask * 0.70);
+  color = mix(color, midColor, midMask * 0.78);
+  color = mix(color, nearColor, nearMask * 0.84);
+
+  // A handful of broad, slow-moving vapour strokes. They are intentionally
+  // low contrast: atmospheric brushwork, not a competing cloud simulation.
+  float drift = uTime * 0.00045;
+  float vapour = environmentRingNoise(azimuth + drift, 3.1, seedPhase + 23.0);
+  float vapourBand = smoothstep(0.57, 0.78, vapour)
+                   * exp(-pow((elevation - 0.205 - (vapour - 0.5) * 0.055) * 17.0, 2.0));
+  float highVeil = smoothstep(0.70, 0.88,
+    environmentRingNoise(azimuth - drift * 0.7, 2.0, seedPhase + 37.0))
+    * exp(-pow((elevation - 0.43) * 13.0, 2.0));
+  vec3 vapourColor = mix(horizon, zenith, 0.46);
+  color = mix(color, vapourColor, vapourBand * 0.105 + highVeil * 0.045);
+
+  // Keep the outer frame gently vignetted so the globe reads as the jewel.
+  float edgeVignette = smoothstep(0.20, 0.98, abs(rd.x) * 0.72 + abs(rd.y) * 0.34);
+  color *= 1.0 - edgeVignette * 0.13;
+  return color;
 }
 
 // Intersect ray with vertical cylinder (axis along Y at origin)
