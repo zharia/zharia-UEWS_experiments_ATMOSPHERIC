@@ -22,7 +22,7 @@ The checked-in atlas is reproducible with `npm run terrain:exemplars`. The prepa
 
 **Important limitation:** the measured corpus currently contains six 1-degree tiles. It is sufficient to drive example-based WFC and distinguish the current biomes, but it does not represent the full geomorphological diversity of either biome. More geographically varied, quality-controlled DEM exemplars and held-out terrain-distribution validation are still required.
 
-The previous global relief multiplier of 4.4 was removed. The renderer now uses biome-specific vertical relief (2.1 alpine; 2.9 tropical/subtropical) to account for the different measured exemplar distributions. Terrain quality is assessed on the WFC field before renderer scaling, so relief multipliers cannot conceal a flat source field.
+The previous global relief multiplier of 4.4 was removed. The renderer now uses biome-specific vertical relief (2.1 alpine; 3.7 tropical/subtropical) to account for the different measured exemplar distributions. Terrain quality is assessed on the WFC field before renderer scaling, so relief multipliers cannot conceal a flat source field.
 
 ## Hydrology
 
