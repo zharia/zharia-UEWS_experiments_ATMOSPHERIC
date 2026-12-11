@@ -5,6 +5,7 @@ import type {
 } from '../types/atmosphere';
 import { clamp, hash1, lerp, smoothstep } from './prng';
 import { MORPHOLOGY_PROFILES } from './presets';
+import { estimateCloudBase } from './thermodynamics';
 
 /**
  * Coherent Atmospheric Model
@@ -86,8 +87,10 @@ export class AtmosphericModel {
     ];
 
     // 3. Lifting Condensation Level (LCL) & Meteorological Coupling
-    const dewpointSpread = (100 - atmosphere.humidity) * 0.2;
-    const lclAltitudeKm = clamp(0.45 + 0.125 * dewpointSpread, 0.45, 4.8);
+    const { lclAltitudeKm } = estimateCloudBase(
+      atmosphere.temperature,
+      atmosphere.humidity
+    );
     const lowPressureBoost = clamp((1013 - atmosphere.pressure) / 40, -0.35, 0.85);
 
     const seedPhase = hash1(17, seed) * Math.PI * 2;
