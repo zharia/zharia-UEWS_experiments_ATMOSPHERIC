@@ -611,21 +611,6 @@ export class CloudRenderer {
       this.resetHistoryFrames = 2;
     }
 
-    if (next.seed === prevSeed && next.floraPalette !== previousConfig.floraPalette) {
-      // Replace, rather than retain, the previous biome's batches. This keeps
-      // inactive geometry out of the draw list and avoids per-frame CPU work.
-      for (const batch of this.floraSystem.batches) {
-        this.floraScene.remove(batch.mesh);
-      }
-      this.floraSystem.dispose();
-      this.floraSystem = buildSnowglobeFloraSystem(next.seed, this.floraMat, next.floraPalette === 'tropical_subtropical');
-      for (const batch of this.floraSystem.batches) {
-        batch.mesh.renderOrder = 1;
-        this.floraScene.add(batch.mesh);
-      }
-      this.resetHistoryFrames = 2;
-    }
-
     if (next.worldFraming !== prevFraming) {
       this.resetCamera(next.cameraMode);
       this.resetHistoryFrames = 2;
