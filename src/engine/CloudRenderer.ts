@@ -602,7 +602,7 @@ export class CloudRenderer {
       this.floraSystem = buildSnowglobeFloraSystem(
         next.seed,
         this.floraMat,
-        next.floraPalette
+        next.floraPalette === 'tropical_subtropical'
       );
       for (const batch of this.floraSystem.batches) {
         batch.mesh.renderOrder = 1;
@@ -618,7 +618,7 @@ export class CloudRenderer {
         this.floraScene.remove(batch.mesh);
       }
       this.floraSystem.dispose();
-      this.floraSystem = buildSnowglobeFloraSystem(next.seed, this.floraMat, next.floraPalette);
+      this.floraSystem = buildSnowglobeFloraSystem(next.seed, this.floraMat, next.floraPalette === 'tropical_subtropical');
       for (const batch of this.floraSystem.batches) {
         batch.mesh.renderOrder = 1;
         this.floraScene.add(batch.mesh);
