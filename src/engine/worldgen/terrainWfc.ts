@@ -204,7 +204,7 @@ function addExemplarPatterns(
   // Reduce each measured tile to a compact, contiguous source lattice. Every
   // 3x3 window is extracted at stride one so WFC neighbours have real overlap;
   // subsampling disjoint windows would create a vocabulary with no adjacency.
-  const sourceSize = 17;
+  const sourceSize = 29;
   const original = Float64Array.from(exemplar.elevations);
   const source = new Float64Array(sourceSize * sourceSize);
   for (let y = 0; y < sourceSize; y++) {
@@ -398,11 +398,29 @@ function collapsePatterns(
   if (!compatibility) {
     const right = new Uint8Array(patternCount * patternCount);
     const down = new Uint8Array(patternCount * patternCount);
+    const leftGroups = new Map<string, number[]>();
+    const topGroups = new Map<string, number[]>();
+    const leftKey = (cells: number[]) => [cells[0], cells[1], cells[3], cells[4], cells[6], cells[7]].join(',');
+    const topKey = (cells: number[]) => [cells[0], cells[1], cells[2], cells[3], cells[4], cells[5]].join(',');
+    const rightKey = (cells: number[]) => [cells[1], cells[2], cells[4], cells[5], cells[7], cells[8]].join(',');
+    const bottomKey = (cells: number[]) => [cells[3], cells[4], cells[5], cells[6], cells[7], cells[8]].join(',');
+    for (let b = 0; b < patternCount; b++) {
+      const left = leftKey(patterns[b].cells);
+      const top = topKey(patterns[b].cells);
+      const leftList = leftGroups.get(left) ?? [];
+      leftList.push(b);
+      leftGroups.set(left, leftList);
+      const topList = topGroups.get(top) ?? [];
+      topList.push(b);
+      topGroups.set(top, topList);
+    }
+    // Exact overlap compatibility is indexed by six-cell edge signatures.
+    // This avoids an O(P^2 * pattern-area) pairwise scan for the larger DEM atlas.
     for (let a = 0; a < patternCount; a++) {
-      for (let b = 0; b < patternCount; b++) {
-        right[a * patternCount + b] = overlapsRight(patterns[a], patterns[b]) ? 1 : 0;
-        down[a * patternCount + b] = overlapsDown(patterns[a], patterns[b]) ? 1 : 0;
-      }
+      const rightMatches = leftGroups.get(rightKey(patterns[a].cells)) ?? [];
+      for (const b of rightMatches) right[a * patternCount + b] = 1;
+      const downMatches = topGroups.get(bottomKey(patterns[a].cells)) ?? [];
+      for (const b of downMatches) down[a * patternCount + b] = 1;
     }
     compatibility = { right, down };
     compatibilityCache.set(patterns, compatibility);
@@ -648,12 +666,12 @@ export function synthesizeTerrainWfc(
   // A 13x13 WFC patch is the largest synthesis domain that can be directly
   // supported by those overlapping source patterns; the renderer's larger
   // field is resampled from the hierarchical solution.
-  const fineSize = Math.min(size, 13);
+  const fineSize = Math.min(size, 25);
   const fine = solveScale(worldSeed, fineSize);
   if (fineSize <= 7) return fineSize === size ? fine : resampleHeightfield(fine, fineSize, size);
 
-  const coarseSize = 7;
-  const middleSize = Math.min(fineSize, 9);
+  const coarseSize = 9;
+  const middleSize = Math.min(fineSize, 17);
   const coarse = resampleHeightfield(
     solveScale(worldSeed ^ 0x6d2b79f5, coarseSize), coarseSize, size,
   );
