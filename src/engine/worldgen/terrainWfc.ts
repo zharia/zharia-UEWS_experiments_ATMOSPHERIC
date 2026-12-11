@@ -443,17 +443,23 @@ function collapsePatterns(
         const candidates: Array<{ source: SourcePatternMap; x: number; y: number; range: number }> = [];
         for (let oy = 0; oy <= source.height - height; oy++) {
           for (let ox = 0; ox <= source.width - width; ox++) {
-            let low = Infinity, high = -Infinity;
+            const values: number[] = [];
+            let landCells = 0;
             for (let y = 0; y < height; y++) {
               for (let x = 0; x < width; x++) {
                 const value = source.heights[(oy + y + 1) * source.heightSize + ox + x + 1];
-                low = Math.min(low, value);
-                high = Math.max(high, value);
+                values.push(value);
+                if (value > 0.05) landCells++;
               }
             }
-            const candidate = { source, x: ox, y: oy, range: high - low };
+            values.sort((a, b) => a - b);
+            const p05 = values[Math.floor(values.length * 0.05)];
+            const p95 = values[Math.floor(values.length * 0.95)];
+            const range = p95 - p05;
+            const landFraction = landCells / values.length;
+            const candidate = { source, x: ox, y: oy, range };
             if (!bestCrop || candidate.range > bestCrop.range) bestCrop = candidate;
-            if (candidate.range > 0.06) candidates.push(candidate);
+            if (range > 0.06 && landFraction > 0.80) candidates.push(candidate);
           }
         }
         if (candidates.length) {
