@@ -78,6 +78,7 @@ layout(location = 2) out vec4 normalData;
 uniform sampler2D uWeatherMap;
 
 uniform vec3 uCameraPos;
+uniform float uFloraPalette; // 0 alpine baseline, 1 tropical/subtropical pigment study
 uniform float uTime;
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
@@ -427,6 +428,34 @@ void main() {
     ? (barkGrain - 0.5) * 0.22
     : pigment * (vMatKind > 2.5 ? 0.62 : 1.0);
   vec3 chromatogram = floraChromatography(vUv, vWorldPos, plantSeed, vMatKind);
+
+  // Tropical/subtropical pigment study. Pigment and surface response only:
+  // current scene geometry remains the existing alpine species assemblage.
+  if (uFloraPalette > 0.5 && vMatKind > 0.5 && vMatKind < 1.5) {
+    float juvenileSignal = floraNoise3(vec3(plantSeed * 0.73, plantSeed * 1.91, 4.7));
+    float juvenile = smoothstep(0.34, 0.78, juvenileSignal);
+    float tipFlush = smoothstep(0.18, 0.92, vUv.y);
+    float marginFlush = smoothstep(0.52, 0.96, abs(vUv.x - 0.5) * 2.0);
+    float anthocyaninField = clamp(juvenile * (0.46 + tipFlush * 0.34 + marginFlush * 0.20), 0.0, 1.0);
+    float pigmentMottle = floraNoise3(vec3(vUv * vec2(8.0, 13.0), plantSeed * 0.41));
+    anthocyaninField *= 0.78 + pigmentMottle * 0.22;
+
+    // Mature chlorophyll greens transition through carotenoid amber into
+    // anthocyanin-rich copper/crimson on expanding leaves.
+    vec3 matureChlorophyll = vec3(0.54, 0.82, 0.43);
+    vec3 juvenileAnthocyanin = vec3(0.78, 0.19, 0.105);
+    vec3 carotenoidTransition = vec3(0.91, 0.48, 0.16);
+    vec3 tropicalLeaf = mix(matureChlorophyll, juvenileAnthocyanin, anthocyaninField);
+    float transitionBand = smoothstep(0.20, 0.58, anthocyaninField)
+      * (1.0 - smoothstep(0.62, 0.92, anthocyaninField));
+    tropicalLeaf = mix(tropicalLeaf, carotenoidTransition, transitionBand * 0.42);
+
+    // Irregular pale chlorophyll islands provide restrained variegation.
+    float variegation = smoothstep(0.70, 0.84,
+      floraNoise3(vec3(vUv * vec2(5.5, 7.0), plantSeed + 19.0)));
+    tropicalLeaf = mix(tropicalLeaf, vec3(0.78, 0.84, 0.57), variegation * 0.20);
+    chromatogram = mix(chromatogram, tropicalLeaf, 0.82);
+  }
   // Blend pigment separation into the generated species colours; this is
   // organ-local diffusion, while the earlier climate tint remains regional.
   float chromatogramStrength = vMatKind < 0.5 ? 0.58 : 0.68;
@@ -445,8 +474,9 @@ void main() {
   vec3 keyDir = normalize(vec3(-0.35, 0.82, 0.44));
   float key = 0.32 + 0.68 * max(dot(n, keyDir), 0.0);
   float hemi = 0.76 + 0.24 * clamp(n.y * 0.5 + 0.5, 0.0, 1.0);
+  float tropicalLeafSheen = uFloraPalette > 0.5 && vMatKind > 0.5 && vMatKind < 1.5 ? 0.17 : 0.0;
   float sheen = pow(max(dot(reflect(-keyDir, n), normalize(uCameraPos - vWorldPos)), 0.0), 18.0)
-    * (vMatKind > 0.5 ? 0.10 + uRainIntensity * 0.10 : 0.025);
+    * (vMatKind > 0.5 ? 0.10 + uRainIntensity * 0.10 + tropicalLeafSheen : 0.025);
   vec3 col = albedo * key * hemi * 1.14 + sheen * vec3(0.42, 0.48, 0.34);
 
   // Cold-weather frosting follows exposed upper surfaces and material type.
