@@ -18,7 +18,6 @@ export interface HabitatCell extends TerrainSample {
   tile: HabitatTile;
 }
 
-const TAU = Math.PI * 2;
 const fract = (v: number) => v - Math.floor(v);
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 const fade = (t: number) => t * t * (3 - 2 * t);
@@ -148,7 +147,7 @@ function candidates(sample: TerrainSample, biome: WorldBiome): HabitatTile[] {
   if (sample.slope < 0.62) out.push('grassland');
   if (sample.slope > 0.48 || sample.substrate === 'exposed_rock') out.push('rock');
   if (biome === 'tropical_subtropical' && sample.temperature > 0.48 && sample.moisture > 0.48 && sample.slope < 0.48) out.push('forest');
-  return [...new Set(out.length ? out : ['grassland'])];
+  return [...new Set<HabitatTile>(out.length ? out : ['grassland'])];
 }
 
 function compatible(a: HabitatTile, b: HabitatTile): boolean {
