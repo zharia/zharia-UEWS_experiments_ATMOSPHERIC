@@ -459,7 +459,7 @@ function collapsePatterns(
             const landFraction = landCells / values.length;
             const candidate = { source, x: ox, y: oy, range };
             if (!bestCrop || candidate.range > bestCrop.range) bestCrop = candidate;
-            if (range > 0.06 && landFraction > 0.80) candidates.push(candidate);
+            if (range > 0.20 && landFraction > 0.80) candidates.push(candidate);
           }
         }
         if (candidates.length) {
