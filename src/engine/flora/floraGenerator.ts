@@ -946,6 +946,217 @@ export function generateLichenPatch(seed: number): THREE.BufferGeometry {
   return finalizeBuilder(b);
 }
 
+
+/**
+ * Tropical lamina primitive. The surface is built as a curved, UV-mapped
+ * botanical organ with species-specific width envelopes. Monstera fenestration
+ * is represented by deliberate mesh openings rather than painted dark spots.
+ */
+function addTropicalLamina(
+  b: FloraMeshBuilder,
+  origin: THREE.Vector3,
+  yaw: number,
+  length: number,
+  width: number,
+  kind: 'ficus' | 'monstera' | 'alocasia' | 'croton' | 'palm',
+  base: [number, number, number],
+  tip: [number, number, number],
+  rng: () => number,
+  wind = 0.65
+): void {
+  const forward = new THREE.Vector3(Math.cos(yaw) * 0.22, 1, Math.sin(yaw) * 0.22).normalize();
+  const right = new THREE.Vector3(-Math.sin(yaw), 0, Math.cos(yaw)).normalize();
+  const normal = new THREE.Vector3().crossVectors(right, forward).normalize();
+  const stations = 12;
+  const across = 8;
+  const first = b.positions.length / 3;
+  for (let i = 0; i <= stations; i++) {
+    const t = i / stations;
+    const envelope = Math.pow(Math.max(0, Math.sin(Math.PI * t)), kind === 'croton' ? 0.9 : 0.68);
+    for (let j = 0; j <= across; j++) {
+      const u = j / across;
+      const lateral = u * 2 - 1;
+      let shape = 1;
+      if (kind === 'alocasia') shape = 0.24 + 0.76 * Math.pow(t, 0.72);
+      if (kind === 'monstera') shape *= 0.82 + 0.18 * Math.cos(t * Math.PI * 9);
+      if (kind === 'croton') shape *= 0.72 + 0.28 * Math.sin(t * Math.PI * 3);
+      const half = width * envelope * shape;
+      const camber = (1 - lateral * lateral) * width * 0.11;
+      const p = origin.clone()
+        .addScaledVector(forward, length * t)
+        .addScaledVector(right, lateral * half)
+        .addScaledVector(normal, camber + Math.sin(Math.PI * t) * length * 0.025);
+      const vein = Math.exp(-Math.abs(lateral) * 13);
+      let colour = [
+        base[0] * (1 - t) + tip[0] * t,
+        base[1] * (1 - t) + tip[1] * t,
+        base[2] * (1 - t) + tip[2] * t,
+      ];
+      const mottling = 0.92 + rng() * 0.16;
+      if (kind === 'croton') {
+        const band = 0.5 + 0.5 * Math.sin(t * 17 + Math.sin(lateral * 7) * 2.2);
+        colour = [
+          colour[0] * (0.72 + band * 0.55),
+          colour[1] * (0.70 + (1 - band) * 0.45),
+          colour[2] * (0.78 + band * 0.28),
+        ];
+      }
+      pushVertex(
+        b, p.x, p.y, p.z,
+        normal.x, normal.y, normal.z,
+        colour[0] * mottling + vein * 0.025,
+        colour[1] * mottling + vein * 0.025,
+        colour[2] * mottling + vein * 0.018,
+        u, t, wind * (0.45 + t * 0.55), 1
+      );
+    }
+  }
+  const row = across + 1;
+  for (let i = 0; i < stations; i++) {
+    for (let j = 0; j < across; j++) {
+      const t = (i + 0.5) / stations;
+      const u = (j + 0.5) / across;
+      // Monstera fenestrations: omit small interior cells, leaving clean,
+      // actual apertures in the lamina mesh. Openings vary by specimen seed.
+      const holeA = kind === 'monstera' && t > 0.38 && t < 0.88
+        && (Math.abs(u - 0.28) < 0.075 || Math.abs(u - 0.72) < 0.075)
+        && Math.sin((t * 19 + yaw) * 2.1) > 0.15;
+      const holeB = kind === 'monstera' && t > 0.54 && t < 0.82
+        && Math.abs(u - 0.5) < 0.055 && Math.sin(yaw * 8 + t * 31) > 0.45;
+      if (holeA || holeB) continue;
+      const a = first + i * row + j;
+      const c = a + 1;
+      const d = a + row;
+      const e = d + 1;
+      b.indices.push(a, c, d, c, e, d, a, d, c, c, d, e);
+    }
+  }
+}
+
+export function generateFicusTree(seed: number): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+  const trunkTop = new THREE.Vector3((rng() - 0.5) * 0.05, 0.53, (rng() - 0.5) * 0.05);
+  addTaperedTubeSegment(b, new THREE.Vector3(0, -0.025, 0), trunkTop, 0.028, 0.010, 7,
+    [0.25, 0.18, 0.12], [0.36, 0.25, 0.16], 0, 0.8);
+  const branches = 9;
+  for (let i = 0; i < branches; i++) {
+    const yaw = i * 2.399963229728653 + rng() * 0.35;
+    const start = trunkTop.clone().multiplyScalar(0.56 + rng() * 0.36);
+    const end = start.clone().add(new THREE.Vector3(Math.cos(yaw) * (0.17 + rng() * 0.08), 0.10 + rng() * 0.10, Math.sin(yaw) * (0.17 + rng() * 0.08)));
+    addTaperedTubeSegment(b, start, end, 0.009, 0.003, 5, [0.30, 0.21, 0.14], [0.34, 0.24, 0.15], 0.2, 0.8);
+    for (let leaf = 0; leaf < 7; leaf++) {
+      const t = 0.25 + leaf * 0.105;
+      const p = start.clone().lerp(end, t);
+      addTropicalLamina(b, p, yaw + (rng() - 0.5) * 1.1, 0.105 + rng() * 0.045, 0.032 + rng() * 0.012,
+        'ficus', [0.045, 0.20, 0.075], [0.12, 0.36, 0.12], rng, 0.45);
+    }
+  }
+  return finalizeBuilder(b);
+}
+
+export function generateMonstera(seed: number): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+  const leaves = 6 + Math.floor(rng() * 3);
+  for (let i = 0; i < leaves; i++) {
+    const yaw = i * 2.399963229728653 + rng() * 0.25;
+    const origin = new THREE.Vector3(Math.cos(yaw) * 0.035, 0.035, Math.sin(yaw) * 0.035);
+    addTaperedTubeSegment(b, new THREE.Vector3(0, -0.015, 0), origin, 0.004, 0.002, 4,
+      [0.12, 0.24, 0.10], [0.16, 0.30, 0.12], 0.1, 0.9);
+    addTropicalLamina(b, origin, yaw, 0.34 + rng() * 0.12, 0.105 + rng() * 0.025,
+      'monstera', [0.025, 0.18, 0.075], [0.08, 0.34, 0.12], rng, 0.95);
+  }
+  return finalizeBuilder(b);
+}
+
+export function generateAlocasia(seed: number): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+  const leaves = 5 + Math.floor(rng() * 3);
+  for (let i = 0; i < leaves; i++) {
+    const yaw = i * 2.399963229728653 + rng() * 0.3;
+    const origin = new THREE.Vector3(Math.cos(yaw) * 0.025, 0.025, Math.sin(yaw) * 0.025);
+    const length = 0.30 + rng() * 0.12;
+    addTaperedTubeSegment(b, new THREE.Vector3(0, -0.02, 0), origin, 0.0045, 0.002, 4,
+      [0.18, 0.23, 0.12], [0.27, 0.31, 0.17], 0.05, 0.9);
+    addTropicalLamina(b, origin, yaw, length, 0.105 + rng() * 0.025, 'alocasia',
+      [0.035, 0.16, 0.085], [0.09, 0.30, 0.14], rng, 0.72);
+  }
+  return finalizeBuilder(b);
+}
+
+export function generateCroton(seed: number): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+  const leaves = 18 + Math.floor(rng() * 8);
+  for (let i = 0; i < leaves; i++) {
+    const yaw = i * 2.399963229728653 + rng() * 0.4;
+    const height = 0.07 + (i / leaves) * 0.25;
+    const origin = new THREE.Vector3(Math.cos(yaw) * 0.035, height, Math.sin(yaw) * 0.035);
+    addTropicalLamina(b, origin, yaw, 0.13 + rng() * 0.08, 0.025 + rng() * 0.012,
+      'croton', [0.10, 0.27, 0.075], [0.70, 0.34, 0.075], rng, 0.62);
+  }
+  return finalizeBuilder(b);
+}
+
+export function generatePalm(seed: number): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+  const height = 0.70 + rng() * 0.12;
+  const trunkTop = new THREE.Vector3((rng() - 0.5) * 0.035, height, (rng() - 0.5) * 0.035);
+  addTaperedTubeSegment(b, new THREE.Vector3(0, -0.025, 0), trunkTop, 0.024, 0.012, 7,
+    [0.38, 0.27, 0.17], [0.50, 0.36, 0.22], 0, 0.2);
+  const fronds = 9;
+  for (let f = 0; f < fronds; f++) {
+    const yaw = f * (Math.PI * 2 / fronds) + rng() * 0.16;
+    const length = 0.40 + rng() * 0.12;
+    const tip = trunkTop.clone().add(new THREE.Vector3(Math.cos(yaw) * length * 0.42, -length * 0.58, Math.sin(yaw) * length * 0.42));
+    addTaperedTubeSegment(b, trunkTop, tip, 0.0045, 0.0018, 4, [0.10, 0.25, 0.10], [0.16, 0.34, 0.13], 0.55, 0.9);
+    const leaflets = 11;
+    for (let n = 1; n < leaflets; n++) {
+      const t = n / leaflets;
+      const rachis = trunkTop.clone().lerp(tip, t);
+      const side = new THREE.Vector3(-Math.sin(yaw), 0, Math.cos(yaw));
+      for (const sign of [-1, 1]) {
+        const leafletTip = rachis.clone()
+          .addScaledVector(side, sign * Math.sin(Math.PI * t) * 0.095)
+          .add(new THREE.Vector3(0, -0.035 - 0.018 * Math.sin(Math.PI * t), 0));
+        addTaperedTubeSegment(b, rachis, leafletTip, 0.0035, 0.0005, 3,
+          [0.09, 0.24, 0.09], [0.18, 0.39, 0.14], 0.75, 0.9);
+      }
+    }
+  }
+  return finalizeBuilder(b);
+}
+
+export function generateTropicalFern(seed: number): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+  const fronds = 11;
+  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  for (let f = 0; f < fronds; f++) {
+    const yaw = f * goldenAngle + rng() * 0.12;
+    const length = 0.28 + rng() * 0.12;
+    const forward = new THREE.Vector3(Math.cos(yaw), 0, Math.sin(yaw));
+    const right = new THREE.Vector3(-Math.sin(yaw), 0, Math.cos(yaw));
+    const base = new THREE.Vector3(0, 0.018, 0);
+    const tip = base.clone().addScaledVector(forward, length).add(new THREE.Vector3(0, 0.16 + rng() * 0.08, 0));
+    addTaperedTubeSegment(b, base, tip, 0.0035, 0.001, 4, [0.12, 0.22, 0.10], [0.20, 0.36, 0.15], 0.35, 1);
+    for (let n = 1; n < 10; n++) {
+      const t = n / 10;
+      const p = base.clone().lerp(tip, t);
+      const envelope = Math.sin(Math.PI * t) * 0.065;
+      for (const sign of [-1, 1]) {
+        const leaflet = p.clone().addScaledVector(right, sign * envelope).add(new THREE.Vector3(0, -0.025, 0));
+        addTaperedTubeSegment(b, p, leaflet, 0.0026, 0.0004, 3,
+          [0.10, 0.25, 0.10], [0.22, 0.42, 0.18], 0.7, 1);
+      }
+    }
+  }
+  return finalizeBuilder(b);
+}
+
 /**
  * Alpine rosette: compact, ground-hugging whorl of fleshy, tapered leaves.
  * It is deliberately distinct from the taller flowering-shrub architecture.
