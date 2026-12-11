@@ -398,7 +398,7 @@ export function generateSpaceColonizationTree(
     dir: new THREE.Vector3(0, 1, 0),
     parent: -1,
     children: [],
-    radius: 0.018,
+    radius: 0.01,
     depth: 0,
   });
 
@@ -416,7 +416,7 @@ export function generateSpaceColonizationTree(
       dir: nextDir,
       parent: currIdx,
       children: [],
-      radius: 0.018,
+      radius: 0.01,
       depth: prev.depth + 1,
     });
     prev.children.push(nextIdx);
@@ -436,7 +436,7 @@ export function generateSpaceColonizationTree(
         dir: bDir,
         parent: forkBase,
         children: [],
-        radius: 0.014,
+        radius: 0.008,
         depth: nodes[forkBase].depth + 1,
       });
       nodes[forkBase].children.push(bIdx);
@@ -504,7 +504,7 @@ export function generateSpaceColonizationTree(
   }
 
   // 4. Bottom-up Murray's Pipe Model radius accumulation (r_p^2.2 = sum r_c^2.2)
-  const leafRadius = isBirch ? 0.0075 : 0.009;
+  const leafRadius = isBirch ? 0.0042 : 0.0055;
   const pipeExp = 2.2;
   for (let i = nodes.length - 1; i >= 0; i--) {
     const node = nodes[i];
@@ -548,7 +548,7 @@ export function generateSpaceColonizationTree(
     );
 
     if (node.children.length === 0 || (node.depth >= 6 && node.children.length === 1 && rng() > 0.45)) {
-      const clusterR = (isBirch ? 0.14 : 0.16) * (0.85 + rng() * 0.35);
+      const clusterR = (isBirch ? 0.088 : 0.105) * (0.85 + rng() * 0.35);
       addFoliageRosette(
         b,
         node.pos,
@@ -583,7 +583,7 @@ export function generateLSystemConifer(
 
   const tiers = isSpruce ? 9 : isKrummholz ? 5 : 6;
   const height = isSpruce ? 0.88 : isKrummholz ? 0.32 : 0.72;
-  const baseRadius = isSpruce ? 0.044 : isKrummholz ? 0.028 : 0.040;
+  const baseRadius = isSpruce ? 0.032 : isKrummholz ? 0.022 : 0.030;
 
   const barkCol: [number, number, number] = isSpruce
     ? [0.21, 0.15, 0.11]
@@ -647,7 +647,7 @@ export function generateLSystemConifer(
       const tipDir = dir.clone().add(new THREE.Vector3(0, isSpruce ? 0.28 : 0.35, 0)).normalize();
       const tip = mid.clone().addScaledVector(tipDir, bLen * 0.5);
 
-      const br0 = baseRadius * (1 - tNorm * 0.7) * 0.48;
+      const br0 = baseRadius * (1 - tNorm * 0.7) * 0.38;
       addTaperedTubeSegment(b, origin, mid, br0, br0 * 0.55, 4, barkCol, barkCol, tNorm * 0.35, tNorm * 0.55);
       addTaperedTubeSegment(b, mid, tip, br0 * 0.55, br0 * 0.2, 3, barkCol, barkCol, tNorm * 0.55, tNorm * 0.78);
 
@@ -664,7 +664,7 @@ export function generateLSystemConifer(
         addFoliageRosette(
           b,
           subTip,
-          isSpruce ? 0.12 : 0.13,
+          isSpruce ? 0.072 : 0.082,
           3,
           needleBase,
           needleTip,
@@ -678,7 +678,7 @@ export function generateLSystemConifer(
       addFoliageRosette(
         b,
         tip,
-        isSpruce ? 0.13 : 0.14,
+        isSpruce ? 0.082 : 0.095,
         3,
         needleBase,
         needleTip,
