@@ -160,7 +160,11 @@ function addTaperedTubeSegment(
 }
 
 /**
- * Adds a sculpted 3-plane botanical leaf/needle spray cluster (not a sphere!)
+ * Builds botanical surfel splats: thin, curved, leaf-shaped laminae with
+ * explicit silhouettes and organ-local UVs. These retain a real surface
+ * normal and wind response, unlike camera-facing billboards or volumetric
+ * Gaussian blobs. Broadleaf rosettes use individual ovate leaves; conifers
+ * use bundles of narrow, tapered needle splats.
  */
 function addFoliageRosette(
   b: FloraMeshBuilder,
@@ -174,176 +178,82 @@ function addFoliageRosette(
   rng: () => number,
   droop = 0.08
 ): void {
-  const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  const isNeedle = matKind > 1.5 && matKind < 2.5;
+  const stations = [0, 0.16, 0.38, 0.62, 0.84, 1];
+  const across = [-1, 0, 1];
+  const splatsPerPlane = isNeedle ? 4 : 1;
+
   for (let p = 0; p < planes; p++) {
-    const yaw = p * goldenAngle + rng() * 0.4;
-    const tilt = 0.25 + rng() * 0.65;
-    const scale = radius * (0.78 + rng() * 0.44);
+    for (let s = 0; s < splatsPerPlane; s++) {
+      const yaw = p * Math.PI * (3 - Math.sqrt(5))
+        + (isNeedle ? (s / splatsPerPlane) * Math.PI * 2 : 0)
+        + (rng() - 0.5) * (isNeedle ? 0.72 : 0.42);
+      const tilt = isNeedle ? 0.18 + rng() * 0.62 : 0.24 + rng() * 0.62;
+      const scale = radius * (isNeedle ? 0.48 + rng() * 0.44 : 0.86 + rng() * 0.28);
+      const length = scale * (isNeedle ? 1.72 : 1.82);
+      const halfWidth = scale * (isNeedle ? 0.052 : 0.235);
 
-    const cy = Math.cos(yaw);
-    const sy = Math.sin(yaw);
-    const ct = Math.cos(tilt);
-    const st = Math.sin(tilt);
+      const cy = Math.cos(yaw);
+      const sy = Math.sin(yaw);
+      const ct = Math.cos(tilt);
+      const st = Math.sin(tilt);
+      const forward = new THREE.Vector3(-sy * ct, st, -cy * ct).normalize();
+      const right = new THREE.Vector3(cy, 0, -sy).normalize();
+      const normal = new THREE.Vector3().crossVectors(right, forward).normalize();
+      const azimuth = rng() * Math.PI * 2;
+      const radial = new THREE.Vector3(Math.cos(azimuth), 0, Math.sin(azimuth));
+      const base = center.clone()
+        .addScaledVector(radial, isNeedle ? radius * (0.12 + s * 0.035) : radius * 0.10)
+        .addScaledVector(forward, -length * (isNeedle ? 0.10 : 0.16));
+      const first = b.positions.length / 3;
 
-    // Local diamond/ovate botanical leaf card bent slightly along midrib
-    const upX = sy * st;
-    const upY = ct;
-    const upZ = cy * st;
+      for (let i = 0; i < stations.length; i++) {
+        const t = stations[i];
+        const taper = Math.pow(Math.max(0, Math.sin(Math.PI * t)), isNeedle ? 0.72 : 0.78);
+        const localHalfWidth = halfWidth * (isNeedle
+          ? 0.015 + taper * 0.985
+          : 0.008 + taper * 0.992);
+        const centreline = base.clone()
+          .addScaledVector(forward, length * t)
+          .addScaledVector(normal, Math.sin(Math.PI * t) * scale * (isNeedle ? 0.025 : 0.105))
+          .add(new THREE.Vector3(0, -droop * scale * t * t, 0));
 
-    const rightX = cy;
-    const rightY = (rng() - 0.5) * 0.22;
-    const rightZ = -sy;
+        for (let j = 0; j < across.length; j++) {
+          const side = across[j];
+          const camber = (1 - side * side) * scale * (isNeedle ? 0.008 : 0.045);
+          const point = centreline.clone()
+            .addScaledVector(right, side * localHalfWidth)
+            .addScaledVector(normal, camber);
+          const tipMix = Math.pow(t, isNeedle ? 0.82 : 0.72);
+          const colour = [
+            colBase[0] * (1 - tipMix) + colTip[0] * tipMix,
+            colBase[1] * (1 - tipMix) + colTip[1] * tipMix,
+            colBase[2] * (1 - tipMix) + colTip[2] * tipMix,
+          ];
+          pushVertex(
+            b, point.x, point.y, point.z,
+            normal.x, normal.y, normal.z,
+            colour[0], colour[1], colour[2],
+            (side + 1) * 0.5, t,
+            Math.min(1, wind * (0.78 + t * 0.42)),
+            matKind
+          );
+        }
+      }
 
-    const fwdX = -sy * ct;
-    const fwdY = st;
-    const fwdZ = -cy * ct;
-
-    const baseX = center.x;
-    const baseY = center.y;
-    const baseZ = center.z;
-
-    const tipX = baseX + fwdX * scale * 1.15;
-    const tipY = baseY + fwdY * scale * 1.15 - droop * scale;
-    const tipZ = baseZ + fwdZ * scale * 1.15;
-
-    const midX = (baseX + tipX) * 0.5 + upX * scale * 0.16;
-    const midY = (baseY + tipY) * 0.5 + upY * scale * 0.16;
-    const midZ = (baseZ + tipZ) * 0.5 + upZ * scale * 0.16;
-
-    const w = scale * 0.46;
-
-    const vBase = pushVertex(
-      b,
-      baseX - fwdX * scale * 0.25,
-      baseY - fwdY * scale * 0.25,
-      baseZ - fwdZ * scale * 0.25,
-      upX,
-      upY + 0.35,
-      upZ,
-      colBase[0],
-      colBase[1],
-      colBase[2],
-      0.5,
-      0.0,
-      wind * 0.85,
-      matKind
-    );
-    const vLeft = pushVertex(
-      b,
-      midX - rightX * w,
-      midY - rightY * w,
-      midZ - rightZ * w,
-      upX - rightX * 0.3,
-      upY + 0.3,
-      upZ - rightZ * 0.3,
-      (colBase[0] + colTip[0]) * 0.5,
-      (colBase[1] + colTip[1]) * 0.5,
-      (colBase[2] + colTip[2]) * 0.5,
-      0.0,
-      0.5,
-      wind,
-      matKind
-    );
-    const vRight = pushVertex(
-      b,
-      midX + rightX * w,
-      midY + rightY * w,
-      midZ + rightZ * w,
-      upX + rightX * 0.3,
-      upY + 0.3,
-      upZ + rightZ * 0.3,
-      (colBase[0] + colTip[0]) * 0.5,
-      (colBase[1] + colTip[1]) * 0.5,
-      (colBase[2] + colTip[2]) * 0.5,
-      1.0,
-      0.5,
-      wind,
-      matKind
-    );
-    const vTip = pushVertex(
-      b,
-      tipX,
-      tipY,
-      tipZ,
-      upX,
-      upY + 0.25,
-      upZ,
-      colTip[0],
-      colTip[1],
-      colTip[2],
-      0.5,
-      1.0,
-      Math.min(1, wind * 1.15),
-      matKind
-    );
-
-    b.indices.push(vBase, vRight, vTip, vBase, vTip, vLeft);
-    // Double-sided back face with inverted normal
-    const vbBase = pushVertex(
-      b,
-      baseX - fwdX * scale * 0.25,
-      baseY - fwdY * scale * 0.25,
-      baseZ - fwdZ * scale * 0.25,
-      -upX,
-      -upY,
-      -upZ,
-      colBase[0] * 0.88,
-      colBase[1] * 0.88,
-      colBase[2] * 0.88,
-      0.5,
-      0.0,
-      wind * 0.85,
-      matKind
-    );
-    const vbLeft = pushVertex(
-      b,
-      midX - rightX * w,
-      midY - rightY * w,
-      midZ - rightZ * w,
-      -upX,
-      -upY,
-      -upZ,
-      (colBase[0] + colTip[0]) * 0.44,
-      (colBase[1] + colTip[1]) * 0.44,
-      (colBase[2] + colTip[2]) * 0.44,
-      0.0,
-      0.5,
-      wind,
-      matKind
-    );
-    const vbRight = pushVertex(
-      b,
-      midX + rightX * w,
-      midY + rightY * w,
-      midZ + rightZ * w,
-      -upX,
-      -upY,
-      -upZ,
-      (colBase[0] + colTip[0]) * 0.44,
-      (colBase[1] + colTip[1]) * 0.44,
-      (colBase[2] + colTip[2]) * 0.44,
-      1.0,
-      0.5,
-      wind,
-      matKind
-    );
-    const vbTip = pushVertex(
-      b,
-      tipX,
-      tipY,
-      tipZ,
-      -upX,
-      -upY,
-      -upZ,
-      colTip[0] * 0.88,
-      colTip[1] * 0.88,
-      colTip[2] * 0.88,
-      0.5,
-      1.0,
-      Math.min(1, wind * 1.15),
-      matKind
-    );
-    b.indices.push(vbBase, vbTip, vbRight, vbBase, vbLeft, vbTip);
+      for (let i = 0; i < stations.length - 1; i++) {
+        const row0 = first + i * across.length;
+        const row1 = row0 + across.length;
+        for (let j = 0; j < across.length - 1; j++) {
+          const a = row0 + j;
+          const c = row0 + j + 1;
+          const d = row1 + j;
+          const e = row1 + j + 1;
+          // Winding follows the outward botanical lamina normal.
+          b.indices.push(a, c, d, c, e, d);
+        }
+      }
+    }
   }
 }
 
