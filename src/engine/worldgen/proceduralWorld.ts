@@ -184,8 +184,8 @@ export function collapseHabitatPatch(
   biome: WorldBiome,
   cellSize = 0.55,
 ): HabitatCell[] {
-  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 || width * height > 4096) {
-    throw new RangeError('WFC patch dimensions must be positive integers with at most 4096 cells');
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 3 || height < 3 || width * height > 4096 || !(cellSize > 0) || !Number.isFinite(cellSize)) {
+    throw new RangeError('WFC patch dimensions must be at least 3x3 and at most 4096 cells, with a positive finite cell size');
   }
   const samples = Array.from({ length: width * height }, (_, i) => {
     const x = (i % width - (width - 1) / 2) * cellSize;

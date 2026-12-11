@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { deriveHydrology } from '../../src/engine/worldgen/proceduralWorld';
+import { collapseHabitatPatch, deriveHydrology } from '../../src/engine/worldgen/proceduralWorld';
 
 test('priority flood fills a closed depression and routes it to an outlet', () => {
   const width = 7, height = 7;
@@ -27,4 +27,20 @@ test('hydrology is deterministic, conserves contributing area and rejects invali
   assert.equal(outletAccumulation, width * height);
   assert.ok(outlets > 0);
   assert.throws(() => deriveHydrology(new Float32Array(4), 2, 2));
+});
+
+
+test('habitat collapse consumes the hydrology field and is deterministic', () => {
+  const a = collapseHabitatPatch(481516, 9, 9, 'alpine', 0.55);
+  const b = collapseHabitatPatch(481516, 9, 9, 'alpine', 0.55);
+  assert.deepEqual(a, b);
+  assert.equal(a.length, 81);
+  assert.ok(a.every((cell) => Number.isFinite(cell.flowAccumulation) && cell.flowAccumulation >= 1));
+  assert.ok(a.every((cell) => typeof cell.river === 'boolean'));
+  assert.ok(a.some((cell) => cell.river));
+});
+
+test('habitat collapse rejects grids too small for boundary-outlet hydrology', () => {
+  assert.throws(() => collapseHabitatPatch(1, 2, 8, 'alpine'));
+  assert.throws(() => collapseHabitatPatch(1, 8, 8, 'alpine', 0));
 });
