@@ -53,7 +53,7 @@ Most browser 3D weather demos rely on pre-baked textures, static skyboxes, or bi
 4. **Triplanar Surface-Gradient Mountain Bump Mapping**
    Steep alpine cliffs receive 3D ridged multifractal granite fractures, warped geological strata veins, cavity occlusion, and wind-carved snow sastrugi via tangent-plane gradient projection—eliminating UV stretching on sheer rock faces.
 5. **Meteorological Coherence Separated from Artistic Sculpture**
-   A dedicated atmospheric evaluator couples normalized weather controls to bounded visual heuristics for cloud base, convection, wind shear, lifecycle waves (*Forming → Growing → Mature → Decaying → Dissipating*), virga appearance and deterministic storm flashes. The current cloud-base mapping is humidity-only; it is not a thermodynamic LCL calculation. Artistic Mode remains intentionally unconstrained.
+   A dedicated atmospheric evaluator couples normalized weather controls to bounded visual heuristics for cloud base, convection, wind shear, lifecycle waves (*Forming → Growing → Mature → Decaying → Dissipating*), virga appearance and deterministic storm flashes. The cloud-base estimate uses a Magnus dewpoint approximation and a bounded LCL-inspired rule of thumb based on temperature and relative humidity; it is not a full thermodynamic parcel-ascent calculation. Artistic Mode remains intentionally unconstrained.
 
 ---
 
