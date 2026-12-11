@@ -22,6 +22,26 @@ test('CPU terrain normals and depth proxy consume the generated heightfield', ()
   } finally { field.dispose(); }
 });
 
+test('generated terrain has substantial visible relief across both biomes', () => {
+  for (const biome of ['alpine', 'tropical_subtropical'] as const) {
+    const field = createGeneratedTerrainField(314159, biome, 65, 5.02);
+    try {
+      const interior: number[] = [];
+      for (let z = 0; z < field.resolution; z++) {
+        const wz = -field.extent + (z / (field.resolution - 1)) * field.extent * 2;
+        for (let x = 0; x < field.resolution; x++) {
+          const wx = -field.extent + (x / (field.resolution - 1)) * field.extent * 2;
+          if (Math.hypot(wx, wz) < 3.5) interior.push(field.heights[z * field.resolution + x]);
+        }
+      }
+      interior.sort((a, b) => a - b);
+      const p05 = interior[Math.floor(interior.length * 0.05)];
+      const p95 = interior[Math.floor(interior.length * 0.95)];
+      assert.ok(p95 - p05 > 0.55, biome + ' terrain central 5th–95th percentile relief should exceed 0.55 units; got ' + (p95 - p05));
+      assert.ok(Math.max(...interior) - Math.min(...interior) > 1.0, biome + ' terrain should contain more than 1.0 unit of vertical relief');
+    } finally { field.dispose(); }
+  }
+});
 test('generated terrain remains deterministic across renderer consumers', () => {
   const a = createGeneratedTerrainField(991, 'tropical_subtropical', 17, 5.02);
   const b = createGeneratedTerrainField(991, 'tropical_subtropical', 17, 5.02);
