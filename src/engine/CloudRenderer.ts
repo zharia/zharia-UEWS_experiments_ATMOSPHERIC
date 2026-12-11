@@ -14,7 +14,6 @@ import type {
 } from '../types/atmosphere';
 import { buildSnowglobeFloraSystem, type FloraSystem } from './flora/ecosystemDistribution';
 import { deriveFreeControllerState, deriveOrbitControllerState } from './cameraSnapshot';
-import { buildTerrainDepthProxyGeometry } from './flora/terrainHeight';
 import { createProceduralTextureSet, type ProceduralTextureSet } from './noiseGenerator';
 import {
   COMPOSITE_FRAGMENT,
@@ -78,9 +77,6 @@ export class CloudRenderer {
   private readonly temporalMat: THREE.ShaderMaterial;
   private readonly compositeMat: THREE.ShaderMaterial;
   private readonly floraMat: THREE.ShaderMaterial;
-  private readonly terrainProxyMat: THREE.MeshBasicMaterial;
-  private readonly terrainProxyGeo: THREE.BufferGeometry;
-  private readonly terrainProxyMesh: THREE.Mesh;
   private readonly floraScene: THREE.Scene;
   private floraSystem: FloraSystem;
   private readonly quadMesh: THREE.Mesh;
@@ -240,18 +236,11 @@ export class CloudRenderer {
       depthTexture: floraDepthTex,
     });
 
-    // Procedural 3D Botanical Flora Scene & Terrain Depth Occluder
+    // Procedural 3D Botanical Flora Scene.
+    // Terrain occlusion is evaluated against the exact analytic heightfield
+    // in flora.glsl; a coarse proxy mesh can sit above the true surface and
+    // incorrectly depth-occlude entire trees on steep slopes.
     this.floraScene = new THREE.Scene();
-    this.terrainProxyGeo = buildTerrainDepthProxyGeometry();
-    this.terrainProxyMat = new THREE.MeshBasicMaterial({
-      colorWrite: false,
-      depthWrite: true,
-      depthTest: true,
-    });
-    this.terrainProxyMesh = new THREE.Mesh(this.terrainProxyGeo, this.terrainProxyMat);
-    this.terrainProxyMesh.renderOrder = 0;
-    this.terrainProxyMesh.frustumCulled = false;
-    this.floraScene.add(this.terrainProxyMesh);
 
     this.floraMat = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3,
@@ -1180,8 +1169,6 @@ export class CloudRenderer {
 
     this.textures.dispose();
     this.floraSystem.dispose();
-    this.terrainProxyGeo.dispose();
-    this.terrainProxyMat.dispose();
     this.floraMat.dispose();
     this.floraTarget.depthTexture?.dispose();
     this.floraTarget.dispose();
