@@ -32,6 +32,7 @@ interface SourcePatternMap {
 interface CollapsedPatternField {
   patternIds: number[];
   sourceHeights?: Float32Array;
+  sourceMapIndex?: number;
 }
 
 interface TerrainPatternLibrary {
@@ -609,7 +610,11 @@ function collapsePatterns(
           }
         }
       }
-      return { patternIds: solution, sourceHeights };
+      return {
+        patternIds: solution,
+        sourceHeights,
+        sourceMapIndex: selectedSource ? library.sourceMaps.indexOf(selectedSource) : undefined,
+      };
     }
   }
   throw new Error('Slope-pattern terrain WFC could not find a consistent field after 12 deterministic seeded collapses');
@@ -728,9 +733,10 @@ export function synthesizeTerrainWfc(
   const patterns = library.patterns;
   const biomeSalt = biome === 'alpine' ? 0x2c1b3c69 : 0x297a2d33;
   const worldSeed = (seed ^ biomeSalt) >>> 0;
-  const sourceMapIndex = library.sourceMaps.length ? worldSeed % library.sourceMaps.length : undefined;
+  let sourceMapIndex = library.sourceMaps.length ? worldSeed % library.sourceMaps.length : undefined;
   const solveScale = (scaleSeed: number, scaleSize: number): Float32Array => {
     const collapsed = collapsePatterns(scaleSeed, scaleSize, scaleSize, library, sourceMapIndex);
+    if (collapsed.sourceMapIndex !== undefined) sourceMapIndex = collapsed.sourceMapIndex;
     const codes = new Int16Array(scaleSize * scaleSize);
     for (let i = 0; i < collapsed.patternIds.length; i++) {
       codes[i] = patterns[collapsed.patternIds[i]].cells[4];
