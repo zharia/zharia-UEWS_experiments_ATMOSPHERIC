@@ -243,6 +243,17 @@ vec3 environmentBackdropForProfile(vec3 rd, int profile, float seedPhase) {
   color = mix(color, midColor, midMask * 0.91);
   color = mix(color, nearColor, nearMask * 0.96);
 
+  // Peripheral foreground shoulders create a composed window around the
+  // central globe. They rise only toward the panorama's outer quarters, so
+  // the centre retains open negative space and the distant vista stays visible.
+  float frameAzimuth = abs(atan(sin(azimuth), cos(azimuth)));
+  float frameGate = smoothstep(0.62, 1.18, frameAzimuth);
+  float frameShape = environmentRingNoise(azimuth * 0.91, 1.45, seedPhase + 91.0);
+  float frameRidge = 0.072 + frameGate * (0.030 + frameShape * 0.043);
+  float frameMask = 1.0 - smoothstep(frameRidge - 0.005, frameRidge + 0.006, elevation);
+  vec3 frameColor = mix(nearColor * 0.76, nearColor * 0.94, frameShape);
+  color = mix(color, frameColor, frameMask * frameGate * 0.88);
+
   // A little reflected light catches selected skyline faces. These broad,
   // low-energy washes sit just above the silhouettes; they are not neon rims.
   float farRim = exp(-pow((elevation - farRidge - 0.010) / 0.018, 2.0));
@@ -254,6 +265,13 @@ vec3 environmentBackdropForProfile(vec3 rd, int profile, float seedPhase) {
   color += distantLight * farRim * grazingLight * 0.042;
   color += nearerLight * midRim * grazingLight * 0.026;
   color += glowColor * nearRim * grazingLight * 0.012;
+
+  // The foreground frame receives only a soft, directional shoulder of light.
+  // This gives the panorama a sense of enclosure without turning every edge
+  // into a bright contour or competing with the globe.
+  float frameRim = exp(-pow((elevation - frameRidge - 0.007) / 0.016, 2.0));
+  float frameLight = (0.18 + 0.82 * sunArc) * (0.22 + twilight * 0.58 + daylight * 0.12);
+  color += mix(glowColor, horizon, 0.62) * frameRim * frameGate * frameLight * 0.018;
 
   // A quiet atmospheric pocket separates the distant and middle bands.
   // Its broken edge follows the panorama's low-frequency form, leaving the
