@@ -68,7 +68,8 @@ in float vMatKind;
 in float vWindWeight;
 in vec4 vInstParam;
 
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
+layout(location = 1) out vec4 materialData;
 
 uniform sampler2D uWeatherMap;
 
@@ -442,5 +443,9 @@ void main() {
   }
 
   fragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
+  // Discrete semantic ID in a separate MRT attachment. Zero is reserved for
+  // non-flora geometry (terrain) and cleared background; valid flora IDs are 1..8.
+  float materialId = floor(vMatKind + 0.5) + 1.0;
+  materialData = vec4(materialId / 255.0, 0.0, 0.0, 1.0);
 }
 `;
