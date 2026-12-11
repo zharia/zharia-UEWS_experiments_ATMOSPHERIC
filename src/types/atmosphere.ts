@@ -119,6 +119,8 @@ export interface DerivedAtmosphere {
   effectiveAnvil: number;
   effectiveWispy: number;
   effectiveRain: number;
+  effectiveSleet: number;
+  effectiveSnow: number;
   effectiveVirga: number;
   effectiveFog: number;
   lclAltitudeKm: number;

@@ -132,6 +132,16 @@ Milestones are sequential where dependencies require it, but implementation may 
 
 **Acceptance:** cloud forms visibly grow, evolve and dissolve as coherent structures; live controls remain expressive and transitions do not pop. No fluid solver or high-resolution state grid is required.
 
+### M2/M3 atmospheric phenomena extension — precipitation phase
+
+- [x] Add a bounded wet-bulb estimate using the Stull approximation.
+- [x] Partition precipitation continuously into rain, mixed-phase sleet and snow.
+- [x] Render snow as slower, broken flurries and retain streak-like rain/sleet/virga.
+- [x] Test phase continuity, conservation of configured precipitation amount, and finite boundary behaviour.
+- [ ] Visually tune phase appearance across cold, near-freezing and warm Snowglobe scenes.
+
+The phase partition is a visual near-surface approximation. It does not model an elevated melting layer, wet-bulb-zero height, hail growth or hydrometeor size distributions.
+
 ### M3 — Cloud morphology and precipitation coherence
 
 **Purpose:** strengthen the visual identity of cloud forms and make precipitation appear to originate from plausible atmospheric conditions.

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { AtmosphericModel } from '../../src/simulation/AtmosphericModel';
+import { estimateWetBulbTemperature, partitionPrecipitation } from '../../src/simulation/precipitationPhase';
 import { createInitialConfig, MORPHOLOGY_PROFILES, WEATHER_PRESETS } from '../../src/simulation/presets';
 import { validateSerializedScene } from '../../src/simulation/sceneValidation';
 import { advanceSimulationClock } from '../../src/simulation/clock';
@@ -397,4 +398,45 @@ test('lightning event timing follows the selected preset during a visual transit
   assert.equal(blendedResult.lightning.boltSeed, targetFlash.boltSeed);
   assert.equal(blendedResult.lightning.intensity, targetFlash.intensity);
   assert.equal(blendedResult.lightning.age, targetFlash.age);
+});
+
+test('wet-bulb precipitation partition shifts continuously from snow through sleet to rain', () => {
+  const cold = partitionPrecipitation(0.8, -8, 90);
+  const nearFreezing = partitionPrecipitation(0.8, 1, 90);
+  const warm = partitionPrecipitation(0.8, 18, 60);
+
+  assert.ok(cold.snow > cold.sleet && cold.snow > cold.rain);
+  assert.ok(nearFreezing.sleet > 0);
+  assert.ok(warm.rain > warm.snow && warm.rain > warm.sleet);
+  for (const phase of [cold, nearFreezing, warm]) {
+    assert.ok(Math.abs(phase.rain + phase.sleet + phase.snow - 0.8) < 1e-10);
+    assert.ok([phase.rain, phase.sleet, phase.snow].every(v => v >= 0 && v <= 0.8));
+  }
+});
+
+test('wet-bulb estimate and precipitation phases remain finite at input boundaries', () => {
+  for (const temperature of [-100, -20, 0, 42, 100, Number.NaN]) {
+    for (const humidity of [-10, 5, 50, 99, 120, Number.NaN]) {
+      assert.ok(Number.isFinite(estimateWetBulbTemperature(temperature, humidity)));
+      const phase = partitionPrecipitation(0.7, temperature, humidity);
+      assert.ok(Number.isFinite(phase.rain + phase.sleet + phase.snow));
+    }
+  }
+  const dry = partitionPrecipitation(0, -10, 90);
+  assert.deepEqual([dry.rain, dry.sleet, dry.snow], [0, 0, 0]);
+});
+
+test('meteorological model exposes distinct snow and mixed precipitation channels', () => {
+  const config = createInitialConfig();
+  config.simulationMode = 'meteorological';
+  config.atmosphere.precipitation = 0.9;
+  config.atmosphere.humidity = 95;
+  config.atmosphere.temperature = -8;
+  const cold = new AtmosphericModel().evaluate(config, 42);
+  assert.ok(cold.effectiveSnow > cold.effectiveRain);
+  assert.equal(cold.effectiveSleet, 0);
+
+  config.atmosphere.temperature = 1;
+  const mixed = new AtmosphericModel().evaluate(config, 42);
+  assert.ok(mixed.effectiveSleet > 0);
 });

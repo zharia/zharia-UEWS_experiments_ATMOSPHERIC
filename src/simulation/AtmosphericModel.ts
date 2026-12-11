@@ -7,6 +7,7 @@ import { clamp, hash1, lerp, smoothstep } from './prng';
 import { MORPHOLOGY_PROFILES } from './presets';
 import { estimateCloudBase } from './thermodynamics';
 import { deriveWindField } from './windField';
+import { partitionPrecipitation } from './precipitationPhase';
 
 /**
  * Coherent Atmospheric Model
@@ -212,6 +213,11 @@ export class AtmosphericModel {
       effectiveVirga = clamp(effectiveRain * 0.6, 0, 1);
     }
 
+    const precipitationPhase = partitionPrecipitation(effectiveRain, atmosphere.temperature, atmosphere.humidity);
+    effectiveRain = precipitationPhase.rain;
+    const effectiveSleet = precipitationPhase.sleet;
+    const effectiveSnow = precipitationPhase.snow;
+
     const { windVector, shearVector } = deriveWindField(atmosphere);
 
     const isGlobe = config.worldFraming === 'snowglobe';
@@ -252,6 +258,8 @@ export class AtmosphericModel {
       effectiveAnvil,
       effectiveWispy,
       effectiveRain,
+      effectiveSleet,
+      effectiveSnow,
       effectiveVirga,
       effectiveFog,
       lclAltitudeKm,

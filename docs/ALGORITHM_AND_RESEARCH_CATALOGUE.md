@@ -127,6 +127,17 @@ The first six are recognizable graphics algorithms. The meteorological layer is 
 
 **Important distinction:** the shader's dual-lobe phase function and Beer–Powder lighting are real-time approximations. Nishita et al. (1996) is a relevant multiple-anisotropic-scattering reference, but the present shader does not reproduce that paper's full method.
 
+### B2. Precipitation phase and mixed hydrometeor appearance
+
+| Concept | Repository location | Status | Role and implementation notes |
+|---|---|---|---|
+| Wet-bulb temperature | `src/simulation/precipitationPhase.ts` | Stull (2011) approximation, domain-clamped | Estimates near-surface wet-bulb temperature from air temperature and relative humidity. It is used as a compact precipitation-phase cue, not as a vertical thermodynamic profile. |
+| Rain / sleet / snow partition | precipitation phase helper + volumetric shader | Stylized phase partition | A smooth wet-bulb transition allocates the configured precipitation amount between rain, a mixed-phase sleet band, and snow. The shader renders rain/sleet as denser streak curtains and snow as slower broken flurries. No particle-size distribution, melting layer, ice habit or sedimentation microphysics is resolved. |
+
+**Primary reference**
+
+- Roland Stull, “ wet-bulb temperature from relative humidity and air temperature,” *Journal of Applied Meteorology and Climatology* 50, 2011, pp. 2267–2269. DOI: https://doi.org/10.1175/JAMC-D-11-0143.1
+
 ### C. Temporal accumulation and sampling
 
 | Algorithm / concept | Repository location | Status | Role and implementation notes |

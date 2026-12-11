@@ -56,6 +56,8 @@ uniform vec3 uWindVector;
 uniform vec2 uShearVector;
 uniform float uTurbulence;
 uniform float uRainIntensity;
+uniform float uSleetIntensity;
+uniform float uSnowIntensity;
 uniform float uVirgaIntensity;
 uniform float uFogDensity;
 
@@ -441,7 +443,7 @@ void main() {
   }
 
   // Sub-cloud Volumetric Rain Shafts & Virga curtains
-  if (uRainIntensity > 0.02 || uVirgaIntensity > 0.02) {
+  if (uRainIntensity > 0.02 || uSleetIntensity > 0.02 || uSnowIntensity > 0.02 || uVirgaIntensity > 0.02) {
     vec2 gShaftHit = raySphere(ro, rd, GLOBE_CENTER, GLOBE_RADIUS - 0.16);
     float shaftStart = (uWorldFraming == 0) ? max(0.0, gShaftHit.x) : 0.5;
     float shaftEnd = (uWorldFraming == 0) ? min(maxTerrainT, gShaftHit.y) : min(maxTerrainT, 32.0);
@@ -459,11 +461,20 @@ void main() {
         float rainPocket = smoothstep(0.28, 0.74, w.g * 0.55 + w.r * 0.55);
         float hfRain = clamp(sp.y / max(0.25, baseY + 0.2), 0.0, 1.0);
         float virgaMask = smoothstep(0.18, 0.82, hfRain) * uVirgaIntensity;
-        float precip = max(uRainIntensity, virgaMask) * rainPocket;
-        if (precip > 0.02) {
-          float streak = valueNoise2D((sp.xz - rainWindDrift) * ((uWorldFraming == 0) ? 7.2 : 2.8) + vec2(sp.y * 0.5, uTime * 2.4));
-          shaftAccum += precip * (0.38 + 0.62 * streak) * ((uWorldFraming == 0) ? 0.19 : 0.065);
-        }
+        float rainPrecip = max(uRainIntensity, virgaMask) * rainPocket;
+        float sleetPrecip = uSleetIntensity * rainPocket;
+        float snowPrecip = uSnowIntensity * rainPocket;
+        float streak = valueNoise2D((sp.xz - rainWindDrift) * ((uWorldFraming == 0) ? 7.2 : 2.8) + vec2(sp.y * 0.5, uTime * 2.4));
+        float rainShaft = rainPrecip * (0.38 + 0.62 * streak);
+        float sleetShaft = sleetPrecip * (0.30 + 0.70 * streak);
+        // Snow is rendered as slower, broken flurries rather than continuous rain curtains.
+        vec2 flakeUv = (sp.xz - rainWindDrift * 0.32) * ((uWorldFraming == 0) ? 10.5 : 4.2)
+                     + vec2(sp.y * 0.22, uTime * 0.42);
+        float flakeField = valueNoise2D(flakeUv);
+        float flake = smoothstep(0.76, 0.91, flakeField);
+        float snowFlurry = snowPrecip * flake * (0.55 + 0.45 * streak);
+        shaftAccum += (rainShaft + sleetShaft * 0.82 + snowFlurry * 0.9)
+                    * ((uWorldFraming == 0) ? 0.19 : 0.065);
       }
       if (shaftAccum > 0.001) {
         float shaftTrans = exp(-shaftAccum);

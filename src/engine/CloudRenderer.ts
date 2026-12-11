@@ -336,6 +336,8 @@ export class CloudRenderer {
         uShearVector: { value: new THREE.Vector2() },
         uTurbulence: { value: 0.4 },
         uRainIntensity: { value: 0 },
+        uSleetIntensity: { value: 0 },
+        uSnowIntensity: { value: 0 },
         uVirgaIntensity: { value: 0 },
         uFogDensity: { value: 0.2 },
         uLightningIntensity: { value: 0 },
@@ -865,6 +867,8 @@ export class CloudRenderer {
     cu.uShearVector.value.set(derived.shearVector[0], derived.shearVector[1]);
     cu.uTurbulence.value = visualConfig.atmosphere.turbulence;
     cu.uRainIntensity.value = derived.effectiveRain;
+    cu.uSleetIntensity.value = derived.effectiveSleet;
+    cu.uSnowIntensity.value = derived.effectiveSnow;
     cu.uVirgaIntensity.value = derived.effectiveVirga;
     cu.uFogDensity.value = derived.effectiveFog;
 
