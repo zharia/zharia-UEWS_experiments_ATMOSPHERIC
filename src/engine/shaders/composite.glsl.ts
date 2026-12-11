@@ -92,8 +92,12 @@ float sampleGroundCloudShadow(vec3 gp) {
 // luminous focal direction. Geometry is evaluated on a circular azimuth
 // domain, so the panorama closes without a cubemap seam.
 float environmentRingNoise(float azimuth, float frequency, float phase) {
-  vec2 ring = vec2(cos(azimuth), sin(azimuth));
-  return fbm2D(ring * frequency + vec2(phase, phase * 0.61));
+  // A compact harmonic field is cheaper than invoking multi-octave fbm for
+  // every silhouette layer, while retaining a hand-shaped irregular contour.
+  float a = sin(azimuth * frequency + phase);
+  float b = sin(azimuth * frequency * 2.37 - phase * 1.31);
+  float c = sin(azimuth * frequency * 4.11 + phase * 0.73);
+  return 0.5 + 0.25 * a + 0.15 * b + 0.10 * c;
 }
 
 float environmentPeak(float azimuth, float centre, float width) {
