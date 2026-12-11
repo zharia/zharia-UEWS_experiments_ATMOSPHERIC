@@ -23,17 +23,17 @@ The current snowglobe terrain remains the shared substrate. Consequently, the tr
 
 ## Pigment and surface interpretation
 
-Tropical foliage geometry exports its leaf laminae as the deciduous-foliage semantic material class so that the existing flora material buffer and outline/post-processing pipeline treat leaves as foliage rather than bark. Vertex pigment variation is spatially attached to the specimen and leaf surface. The tropical shader study supplies juvenile anthocyanin/copper transitions, mature chlorophyll colour, variegation and stronger cuticular sheen.
+Tropical foliage geometry exports its leaf laminae and fronds as the deciduous-foliage semantic material class so that the existing flora material buffer and outline/post-processing pipeline treat leaves as foliage rather than bark. Woody scaffolds remain bark. Each placement carries a heuristic light-exposure factor: canopy Ficus and palms are assigned higher exposure; Monstera, Alocasia and ferns lower exposure; Croton intermediate/high exposure. The shader uses this to shift mature chlorophyll greens between sun- and shade-acclimated tendencies and to modulate leaf sheen. Vertex pigment variation is spatially attached to the specimen and leaf surface. The tropical shader study supplies juvenile anthocyanin/copper transitions, carotenoid transition bands, irregular variegation and stronger cuticular sheen.
 
 These are artistic, literature-informed tendencies, not fixed universal rules. Juvenile red flush varies by species and developmental stage; sun/shade acclimation and wax/trichome optics require more explicit per-organ data before they can be called physiologically modelled.
 
 ## Known limitations
 
 - The six tropical architectural groups are stylised procedural analogues, not full botanical taxonomies.
-- Current tropical understory and canopy placement are terrain-moisture heuristics; there is no simulated canopy light field or competition model.
+- Current tropical understory and canopy placement are terrain-moisture and light-exposure heuristics; there is no simulated canopy light field, ray-traced shading/competition model or photosynthetic acclimation model.
 - The shared alpine terrain/climate remains in place.
 - Palm pinnae and fern pinnae are currently simplified tubular elements; future work should replace these with thin leaflets and frond-specific rachis geometry.
-- Pigment state is not yet a time-evolving phenology model. Juvenile flush is a specimen-coherent shader treatment, not a simulated leaf-age distribution.
+- Pigment state is not yet a time-evolving phenology model. Juvenile flush is a specimen-coherent shader treatment, not a simulated leaf-age distribution. Sun/shade response is a per-stratum exposure heuristic, not a physiological photosynthesis model.
 - Structural colour, wax crystal microgeometry, trichome scattering and measured reflectance spectra are not yet implemented.
 
 ## Acceptance criteria
