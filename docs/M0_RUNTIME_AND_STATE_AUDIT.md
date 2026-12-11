@@ -99,7 +99,7 @@ The cloud and history targets use half-float when the relevant colour-buffer ext
 ## 6. Defects in claims and documentation to correct
 
 - Replace “solar ephemeris” with “artistic solar-position curve” until date/location-aware calculations exist.
-- Replace claims that the current model computes a thermodynamic LCL with “humidity-only cloud-base heuristic”.
+- Describe the current calculation as a Magnus dewpoint approximation plus an LCL-inspired cloud-base rule of thumb; do not claim a full thermodynamic parcel-ascent LCL.
 - Describe instability as a normalized CAPE-like artistic input, not a CAPE calculation.
 - Describe curl-noise as a proposed future method, not an implemented vector field.
 - Distinguish frame cadence from GPU frame time.
