@@ -629,9 +629,10 @@ export function synthesizeTerrainWfc(
   if (!Number.isInteger(size) || size < 5 || size > 65) {
     throw new RangeError('Terrain WFC size must be an integer from 5 to 65');
   }
-  const patterns = buildPatternLibrary(biome);
+  const library = buildPatternLibrary(biome);
+  const patterns = library.patterns;
   const solveScale = (scaleSeed: number, scaleSize: number): Float32Array => {
-    const collapsed = collapsePatterns(scaleSeed, scaleSize, scaleSize, patterns);
+    const collapsed = collapsePatterns(scaleSeed, scaleSize, scaleSize, library);
     const codes = new Int16Array(scaleSize * scaleSize);
     for (let i = 0; i < collapsed.length; i++) codes[i] = patterns[collapsed[i]].cells[4];
     return integrateSlopes(codes, scaleSize, 10.04 / (scaleSize - 1));
@@ -641,12 +642,12 @@ export function synthesizeTerrainWfc(
   // A 13x13 WFC patch is the largest synthesis domain that can be directly
   // supported by those overlapping source patterns; the renderer's larger
   // field is resampled from the hierarchical solution.
-  const fineSize = Math.min(size, 9);
+  const fineSize = Math.min(size, 13);
   const fine = solveScale(seed, fineSize);
   if (fineSize <= 7) return fineSize === size ? fine : resampleHeightfield(fine, fineSize, size);
 
-  const coarseSize = 5;
-  const middleSize = Math.min(fineSize, 7);
+  const coarseSize = 7;
+  const middleSize = Math.min(fineSize, 9);
   const coarse = resampleHeightfield(
     solveScale(seed ^ 0x6d2b79f5, coarseSize), coarseSize, size,
   );
@@ -656,7 +657,7 @@ export function synthesizeTerrainWfc(
   const fineResampled = fineSize === size ? fine : resampleHeightfield(fine, fineSize, size);
   const combined = new Float32Array(size * size);
   for (let i = 0; i < combined.length; i++) {
-    combined[i] = coarse[i] * 0.68 + middle[i] * 0.24 + fineResampled[i] * 0.08;
+    combined[i] = coarse[i] * 0.55 + middle[i] * 0.30 + fineResampled[i] * 0.15;
   }
   return normaliseHeightfield(combined);
 }
