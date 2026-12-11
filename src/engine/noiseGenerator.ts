@@ -245,12 +245,12 @@ function generateDetailNoise3D(seed: number): THREE.Data3DTexture {
         const r = w6.sample(wx, wy, wz);
         const g = w10.sample(wx, wy, wz);
         const b = w14.sample(wx, wy, wz);
-        const curlScalar = periodicPerlin3D(wx, wy, wz, 6, perm);
+        const perlinWarpScalar = periodicPerlin3D(wx, wy, wz, 6, perm);
 
         data[ptr++] = (r * 255) | 0;
         data[ptr++] = (g * 255) | 0;
         data[ptr++] = (b * 255) | 0;
-        data[ptr++] = (curlScalar * 255) | 0;
+        data[ptr++] = (perlinWarpScalar * 255) | 0;
       }
     }
   }
@@ -364,13 +364,13 @@ function generateWeatherMap2D(seed: number): THREE.DataTexture {
       const t2 = periodicPerlin3D(u, v, 0.62, 9, perm);
       const heightVar = t1 * 0.68 + t2 * 0.32;
 
-      // Curl / flow vector magnitude
-      const flow = periodicPerlin3D(u, v, 0.44, 5, perm);
+      // Scalar flow-noise signal; this channel is not a vector field.
+      const flowSignal = periodicPerlin3D(u, v, 0.44, 5, perm);
 
       data[ptr++] = Math.floor(Math.max(0, Math.min(1, coverage)) * 255);
       data[ptr++] = Math.floor(Math.max(0, Math.min(1, moisture)) * 255);
       data[ptr++] = Math.floor(Math.max(0, Math.min(1, heightVar)) * 255);
-      data[ptr++] = Math.floor(Math.max(0, Math.min(1, flow)) * 255);
+      data[ptr++] = Math.floor(Math.max(0, Math.min(1, flowSignal)) * 255);
     }
   }
 
