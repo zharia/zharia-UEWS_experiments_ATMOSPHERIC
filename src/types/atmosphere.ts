@@ -80,6 +80,7 @@ export interface RenderConfigParams {
   edgeDefinition?: boolean;
   floraOutlines?: boolean;
   floraOutlineStrength?: number;
+  floraOutlineWidth?: number;
   ambientOcclusion?: boolean;
   bloom?: boolean;
   exposure: number; // 0.6 to 2.0
