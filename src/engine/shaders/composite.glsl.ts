@@ -182,47 +182,23 @@ void environmentPalette(int profile, out vec3 zenith, out vec3 horizon,
   }
 }
 
-vec3 snowglobeEnvironmentalBackdrop(vec3 rd) {
-  float seedPhase = uEnvironmentSeed * 0.017;
+vec3 environmentBackdropForProfile(vec3 rd, int profile, float seedPhase) {
   float azimuth = atan(rd.x, -rd.z);
   float elevation = rd.y;
+  vec3 zenith, horizon, farColor, midColor, nearColor, glowColor;
+  environmentPalette(profile, zenith, horizon, farColor, midColor, nearColor, glowColor);
 
-  vec3 zenithA, horizonA, farA, midA, nearA, glowA;
-  vec3 zenithB, horizonB, farB, midB, nearB, glowB;
-  environmentPalette(uEnvironmentFrom, zenithA, horizonA, farA, midA, nearA, glowA);
-  environmentPalette(uEnvironmentTo, zenithB, horizonB, farB, midB, nearB, glowB);
-  float blend = clamp(uEnvironmentBlend, 0.0, 1.0);
+  float farRidge = environmentRidge(azimuth + 0.23, profile, 0.68, seedPhase + 1.7);
+  float midRidge = environmentRidge(azimuth, profile, 1.0, seedPhase);
+  float nearRidge = environmentRidge(azimuth - 0.18, profile, 1.17, seedPhase + 3.1);
 
-  // Blend the actual landform contours before shading. This avoids the
-  // doubled silhouettes produced by crossfading two complete panoramas.
-  float farRidge = mix(
-    environmentRidge(azimuth + 0.23, uEnvironmentFrom, 0.68, seedPhase + 1.7),
-    environmentRidge(azimuth + 0.23, uEnvironmentTo, 0.68, seedPhase + 1.7), blend);
-  float midRidge = mix(
-    environmentRidge(azimuth, uEnvironmentFrom, 1.0, seedPhase),
-    environmentRidge(azimuth, uEnvironmentTo, 1.0, seedPhase), blend);
-  float nearRidge = mix(
-    environmentRidge(azimuth - 0.18, uEnvironmentFrom, 1.17, seedPhase + 3.1),
-    environmentRidge(azimuth - 0.18, uEnvironmentTo, 1.17, seedPhase + 3.1), blend);
-
-  vec3 zenith = mix(zenithA, zenithB, blend);
-  vec3 horizon = mix(horizonA, horizonB, blend);
-  vec3 farColor = mix(farA, farB, blend);
-  vec3 midColor = mix(midA, midB, blend);
-  vec3 nearColor = mix(nearA, nearB, blend);
-  vec3 glowColor = mix(glowA, glowB, blend);
-
-  float skyT = smoothstep(-0.10, 0.78, elevation);
-  vec3 sky = mix(horizon, zenith, skyT);
-
-  // A broad, painterly aureole lends the horizon a sense of illumination.
+  vec3 sky = mix(horizon, zenith, smoothstep(-0.10, 0.78, elevation));
   float sunAzimuth = atan(uSunDir.x, -uSunDir.z);
   float sunArc = exp(-pow(atan(sin(azimuth - sunAzimuth), cos(azimuth - sunAzimuth)) / 0.92, 2.0));
   float horizonGlow = exp(-pow((elevation - 0.105) * 5.2, 2.0));
   sky += glowColor * sunArc * horizonGlow * 0.22;
 
-  // Preserve readable landforms. Distance softens colour and edge treatment,
-  // never the existence of the silhouette: each plane remains visibly distinct.
+  // Landforms retain crisp, readable contours; depth comes from colour and overlap.
   float farMask = 1.0 - smoothstep(farRidge - 0.010, farRidge + 0.008, elevation);
   float midMask = 1.0 - smoothstep(midRidge - 0.006, midRidge + 0.005, elevation);
   float nearMask = 1.0 - smoothstep(nearRidge - 0.004, nearRidge + 0.003, elevation);
@@ -230,7 +206,6 @@ vec3 snowglobeEnvironmentalBackdrop(vec3 rd) {
   color = mix(color, midColor, midMask * 0.91);
   color = mix(color, nearColor, nearMask * 0.96);
 
-  // A light atmospheric veil gives the planes distance without washing them out.
   float drift = uTime * 0.00045;
   float vapour = environmentRingNoise(azimuth + drift, 3.1, seedPhase + 23.0);
   float vapourBand = smoothstep(0.57, 0.78, vapour)
@@ -238,12 +213,36 @@ vec3 snowglobeEnvironmentalBackdrop(vec3 rd) {
   float highVeil = smoothstep(0.70, 0.88,
     environmentRingNoise(azimuth - drift * 0.7, 2.0, seedPhase + 37.0))
     * exp(-pow((elevation - 0.43) * 13.0, 2.0));
-  vec3 vapourColor = mix(horizon, zenith, 0.46);
-  color = mix(color, vapourColor, vapourBand * 0.045 + highVeil * 0.018);
+  color = mix(color, mix(horizon, zenith, 0.46), vapourBand * 0.045 + highVeil * 0.018);
 
-  // The frame remains gently composed, but the world must stay plainly visible.
   float edgeVignette = smoothstep(0.20, 0.98, abs(rd.x) * 0.72 + abs(rd.y) * 0.34);
-  color *= 1.0 - edgeVignette * 0.07;
+  return color * (1.0 - edgeVignette * 0.07);
+}
+
+vec3 snowglobeEnvironmentalBackdrop(vec3 rd) {
+  float seedPhase = uEnvironmentSeed * 0.017;
+  float azimuth = atan(rd.x, -rd.z);
+  float elevation = rd.y;
+  float blend = clamp(uEnvironmentBlend, 0.0, 1.0);
+
+  // A moving atmospheric reveal replaces the mechanical interpolation of
+  // one continuous ridge into another. Different parts of the panorama emerge
+  // at different moments, as though a veil of mist is passing across a vista.
+  float revealField = environmentRingNoise(azimuth + elevation * 1.8, 1.35, seedPhase + 61.0);
+  revealField = 0.72 * revealField
+              + 0.28 * environmentRingNoise(azimuth * 0.73 - elevation * 2.4, 2.1, seedPhase + 79.0);
+  float reveal = smoothstep(revealField - 0.115, revealField + 0.115, blend);
+
+  vec3 outgoing = environmentBackdropForProfile(rd, uEnvironmentFrom, seedPhase);
+  vec3 incoming = environmentBackdropForProfile(rd, uEnvironmentTo, seedPhase);
+  vec3 color = mix(outgoing, incoming, reveal);
+
+  // A restrained luminous veil lives only at the moving boundary. It softens
+  // the handover without obscuring either environment once it is revealed.
+  float transitionVeil = exp(-pow((revealField - blend) * 13.0, 2.0));
+  vec3 veilColor = mix(vec3(0.30, 0.34, 0.40), vec3(0.72, 0.66, 0.57),
+                       0.5 + 0.5 * sin(azimuth * 0.7 + seedPhase));
+  color = mix(color, veilColor, transitionVeil * 0.075);
   return color;
 }
 
