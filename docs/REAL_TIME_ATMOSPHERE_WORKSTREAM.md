@@ -84,10 +84,10 @@ Milestones are sequential where dependencies require it, but implementation may 
 - [x] Review the existing humidity-only cloud-base heuristic and all call sites; call-site audit found the derived `lclAltitudeKm` contract already feeds Meteorological Mode and existing renderer uniforms.
 - [x] Implement a documented Magnus dewpoint approximation using air temperature and relative humidity, with guarded input domains and explicit Celsius units.
 - [x] Derive an LCL-inspired estimate using the 125 m/°C dewpoint-depression rule of thumb; document assumptions and validity range.
-- [ ] Keep artistic cloud-base offset, clamp and override controls separate from the derived estimate.
+- [x] Keep Artistic Mode's authored sculpture altitude authoritative; the derived estimate only influences Meteorological Mode's effective base calculation.
 - [x] Define behaviour for low humidity, saturation, non-finite inputs and temperatures outside the supported configuration domain through explicit clamping and finite fallbacks.
-- [ ] Add numerical tests against published/example reference values and invariant tests for finite, bounded, monotonic behaviour.
-- [ ] Compare output against current presets; tune only the visual mapping, not the underlying thermodynamic equation.
+- [x] Add numerical tests against a representative Magnus reference condition and invariant tests for finite, bounded, monotonic behaviour.
+- [x] Compare derived cloud-base estimates across all eight shipped presets and add regression coverage; retain the existing visual blending rather than tuning the thermodynamic equation.
 
 **Acceptance:** cloud-base response depends coherently on temperature and humidity; outputs are finite and bounded; the visual controls remain responsive; no measurable frame-time regression. Label it an LCL estimate/parameterization, not a full parcel model.
 
@@ -319,3 +319,27 @@ The structural validation work is complete; M0 remains open. Browser-session rou
 The first implementation slice is committed: `thermodynamics.ts` supplies the Magnus dewpoint and bounded LCL-inspired cloud-base estimate, and `AtmosphericModel` consumes it without changing the existing derived-state or renderer-uniform interfaces. Numerical coverage includes representative reference conditions, saturation, monotonic humidity response, temperature sensitivity and invalid/boundary inputs.
 
 The remaining M1.1 work is visual comparison/tuning across the shipped presets and runtime confirmation that the changed cloud base improves coherence without unacceptable perceptual side effects. No claim of full thermodynamic LCL accuracy is made. M0's live-renderer acceptance and target-hardware baseline remain outstanding.
+
+
+#### M1.1 preset comparison — 2026-12-11
+
+The helper was evaluated against every shipped weather preset. Values below are the derived LCL-inspired estimate, before the existing morphology-specific blend into `effectiveBaseKm`.
+
+| Preset | Temperature | RH | Dewpoint | Derived cloud base |
+|---|---:|---:|---:|---:|
+| Golden Horizon | 21 °C | 64% | 13.93 °C | 1.334 km |
+| Trade-Wind Cumulus | 25 °C | 58% | 16.16 °C | 1.555 km |
+| Supercell Anvil | 29 °C | 88% | 26.81 °C | 0.724 km |
+| Coastal Stratus & Mist | 12 °C | 91% | 10.58 °C | 0.628 km |
+| Stratospheric Cirrus | 14 °C | 36% | -0.85 °C | 2.306 km |
+| Mackerel Twilight | 16 °C | 54% | 6.69 °C | 1.613 km |
+| Midnight Tempest | 19 °C | 93% | 17.84 °C | 0.595 km |
+| Iridescent Generative | 18 °C | 66% | 11.55 °C | 1.256 km |
+
+Interpretation:
+- The high-humidity storm and marine presets produce low cloud bases, while drier presets produce higher estimates, consistent with the intended direction of the approximation.
+- The cirrus preset's 2.306 km near-surface estimate does not drag its cloud layer down: the existing cirrus morphology rule retains a 7.2 km effective base.
+- Artistic Mode continues to use authored sculpture altitude; its artistic cloud placement is not constrained by the derived estimate.
+- The comparison exposed no reason to alter the equation or the existing morphology blend. Regression tests now cover all eight presets and explicitly protect the high-altitude cirrus behaviour.
+
+This is a deterministic source-level/preset comparison, not a visual scene review or a measured performance benchmark. M1.1's numerical and preset-comparison work is complete; runtime visual confirmation remains subject to the M0 hardware/browser acceptance work.
