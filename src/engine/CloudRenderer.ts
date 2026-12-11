@@ -14,7 +14,7 @@ import type {
 } from '../types/atmosphere';
 import { buildSnowglobeFloraSystem, type FloraSystem } from './flora/ecosystemDistribution';
 import { deriveFreeControllerState, deriveOrbitControllerState } from './cameraSnapshot';
-import { buildTerrainDepthProxyGeometry } from './flora/terrainHeight';
+import { buildTerrainDepthProxyGeometry, globeTerrainHeight } from './flora/terrainHeight';
 import { createProceduralTextureSet, type ProceduralTextureSet } from './noiseGenerator';
 import {
   COMPOSITE_FRAGMENT,
@@ -50,6 +50,70 @@ const _viewProj = new THREE.Matrix4();
 const _sunColorVec = new THREE.Vector3();
 const _zenithVec = new THREE.Vector3();
 const _horizonVec = new THREE.Vector3();
+
+/**
+ * Opaque, unlit silhouette forest used as the production snowglobe canopy.
+ * The procedural flora shader remains responsible for detailed botanical
+ * response; these low-poly instanced forms guarantee that tree architecture
+ * survives distant-camera downsampling and atmospheric colour grading.
+ */
+function buildSnowglobeTreeSilhouettes(): THREE.Group {
+  const group = new THREE.Group();
+  const trunkGeo = new THREE.CylinderGeometry(0.035, 0.075, 1, 7);
+  const coniferGeo = new THREE.ConeGeometry(0.43, 1.0, 7);
+  const broadleafGeo = new THREE.IcosahedronGeometry(0.43, 1);
+  const trunkMat = new THREE.MeshBasicMaterial({ color: 0x493a2b });
+  const coniferMat = new THREE.MeshBasicMaterial({ color: 0x17452f, flatShading: true });
+  const broadleafMat = new THREE.MeshBasicMaterial({ color: 0x477b43, flatShading: true });
+  const trunks: THREE.Matrix4[] = [];
+  const conifers: THREE.Matrix4[] = [];
+  const broadleaves: THREE.Matrix4[] = [];
+  const dummy = new THREE.Object3D();
+
+  for (let gx = -3.55; gx <= 3.55; gx += 0.52) {
+    for (let gz = -3.55; gz <= 3.55; gz += 0.52) {
+      const x = gx + Math.sin(gx * 13.7 + gz * 4.1) * 0.10;
+      const z = gz + Math.cos(gz * 11.3 - gx * 3.7) * 0.10;
+      if (Math.hypot(x, z) > 3.82) continue;
+      const ground = globeTerrainHeight(x, z);
+      if (ground < 0.055 || ground > 0.88) continue;
+      const selector = Math.abs(Math.sin(x * 7.1 + z * 9.7));
+      if (selector < 0.12) continue;
+      const height = 1.25 + Math.abs(Math.sin(x * 3.3 - z * 5.9)) * 0.62;
+
+      dummy.position.set(x, ground + 0.31, z);
+      dummy.rotation.set(0, selector * Math.PI * 2, 0);
+      dummy.scale.set(1, height * 0.62, 1);
+      dummy.updateMatrix();
+      trunks.push(dummy.matrix.clone());
+
+      dummy.position.set(x, ground + height * 0.83, z);
+      if (selector < 0.55) {
+        dummy.scale.set(0.82 + selector * 0.25, height * 0.86, 0.82 + selector * 0.25);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        conifers.push(dummy.matrix.clone());
+      } else {
+        dummy.scale.set(1.0, 0.82 + selector * 0.2, 1.0);
+        dummy.rotation.set(0, 0, 0);
+        dummy.updateMatrix();
+        broadleaves.push(dummy.matrix.clone());
+      }
+    }
+  }
+
+  const trunkMesh = new THREE.InstancedMesh(trunkGeo, trunkMat, trunks.length);
+  const coniferMesh = new THREE.InstancedMesh(coniferGeo, coniferMat, conifers.length);
+  const broadleafMesh = new THREE.InstancedMesh(broadleafGeo, broadleafMat, broadleaves.length);
+  trunks.forEach((m, i) => trunkMesh.setMatrixAt(i, m));
+  conifers.forEach((m, i) => coniferMesh.setMatrixAt(i, m));
+  broadleaves.forEach((m, i) => broadleafMesh.setMatrixAt(i, m));
+  trunkMesh.frustumCulled = coniferMesh.frustumCulled = broadleafMesh.frustumCulled = false;
+  trunkMesh.renderOrder = coniferMesh.renderOrder = broadleafMesh.renderOrder = 2;
+  group.add(trunkMesh, coniferMesh, broadleafMesh);
+  return group;
+}
+
 
 export interface RendererCallbacks {
   onDiagnostics?: (diag: PerformanceDiagnostics, derived: DerivedAtmosphere, simTime: number) => void;
@@ -283,6 +347,8 @@ export class CloudRenderer {
         uLightningColor: { value: new THREE.Vector3(0.75, 0.85, 1.0) },
       },
     });
+
+    this.floraScene.add(buildSnowglobeTreeSilhouettes());
 
     this.floraSystem = buildSnowglobeFloraSystem(initialConfig.seed, this.floraMat);
     for (const batch of this.floraSystem.batches) {
