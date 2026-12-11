@@ -1,6 +1,6 @@
 # Real-Time Atmospheric Systems Workstream
 
-**Status:** in progress (M0 source audit complete; runtime baseline pending; M2.1 source contract and invariant tests implemented)  
+**Status:** in progress (art-first development; cloud morphology and Snowglobe environmental backdrop actively evolving)  
 **Priority:** high  
 **Scope:** incremental improvements to the live ATMOSPHERIC experience  
 **Product constraint:** remain a procedural, interactive real-time visual system; do not evolve into a numerical weather prediction (NWP), climate, or cloud-microphysics simulator.  
@@ -8,9 +8,9 @@
 
 ## 1. Objective
 
-Implement the research-informed systems identified in the algorithm catalogue: more coherent atmospheric controls, continuous wind-driven cloud evolution, recognisable cloud morphology, coherent precipitation, and more stable temporal rendering. Make selective use of low-cost scientific relationships where they improve visible behaviour.
+Create a compelling, living atmospheric artwork: expressive cloud forms, beautiful light, layered environmental depth, graceful evolution and memorable weather compositions. Use scientific relationships selectively when they improve what the viewer sees; artistic intent remains authoritative.
 
-The objective is **perceptual gain per unit of runtime and engineering cost**. The workstream should improve the behaviour of existing state, fields and render passes before introducing new subsystems.
+The objective is **perceptual impact**. Prefer changes that make the image more beautiful, legible, expressive or alive. Keep implementation appropriately economical, but do not turn measurement, physical fidelity or algorithmic completeness into ends in themselves.
 
 ### Explicit non-goals
 
@@ -23,29 +23,29 @@ The objective is **perceptual gain per unit of runtime and engineering cost**. T
 
 ## M0 audit record
 
-The source-level audit is recorded in [M0 Runtime and State Audit](./M0_RUNTIME_AND_STATE_AUDIT.md). It identifies the current state contracts, renderer instrumentation, procedural motion semantics, and documentation claims that must be corrected. This does **not** close M0: reproducible browser captures and target-hardware performance measurements remain outstanding. Current diagnostics expose FPS/frame cadence, not GPU frame time or memory use.
+The source-level audit is recorded in [M0 Runtime and State Audit](./M0_RUNTIME_AND_STATE_AUDIT.md). It identifies state contracts and implementation limitations. Runtime profiling and detailed instrumentation are deferred unless a visible performance problem demands them; they are not prerequisites for artistic work.
 
 ## 2. Engineering principles
 
-1. **Preserve real-time performance.** Measure baseline GPU frame time, CPU frame time, memory and dynamic-resolution behaviour before changing rendering cost.
+1. **Protect the viewing experience.** Keep the artwork responsive and avoid obvious stutter or quality collapse. Investigate performance only when it visibly harms the experience; instrumentation is optional, not a gate.
 2. **Prefer existing architecture.** Reuse `AtmosphericModel`, existing uniforms, procedural noise/weather maps, current cloud ray marcher and temporal pass wherever practicable.
 3. **Separate controls from derived quantities.** User-facing artistic controls remain authoritative in Artistic Mode. Research-derived values inform Meteorological Mode and may be blended or overridden intentionally.
 4. **Use explicit units.** Document temperature (°C or K), pressure (hPa or Pa), relative humidity (0–1 or %), altitude/distance (km or scene units), wind speed and vector coordinate spaces at module boundaries.
 5. **Keep time-step behaviour stable.** Evolve state using elapsed time, not frame count; clamp pathological deltas and ensure pause/resume and deterministic snapshots remain coherent.
 6. **Bound every heuristic.** Define valid input ranges, output ranges, smoothing constants and fallback behaviour. Avoid NaN/Infinity propagation.
-7. **Validate visual value and cost.** Each sprint records before/after observations and frame-time impact at fixed camera, seed, preset, resolution and quality settings.
+7. **Judge the image first.** Each visual sprint should have a clear artistic intention and a before/after review. Fixed seeds and camera positions are useful comparison aids, not laboratory obligations. Measure cost only when a change appears to threaten the experience.
 8. **Maintain provenance.** Update the research catalogue whenever a method is introduced or materially adapted. Distinguish reference algorithm, adaptation and heuristic.
 
 ## 3. Milestone overview
 
 | Milestone | Focus | Expected result | Priority |
 |---|---|---|---|
-| M0 | Baseline, contracts and instrumentation | Reproducible quality/performance baseline and explicit state/unit contracts | Gate |
-| M1 | Thermodynamic helper functions and solar position | More coherent cloud base and sun movement at negligible runtime cost | High |
-| M2 | Wind-driven procedural advection | Clouds evolve and travel coherently rather than merely changing opacity | Highest |
-| M3 | Morphology and precipitation coupling | Cloud types, rain shafts, virga and mist respond coherently to atmospheric state | High |
-| M4 | Temporal reconstruction and adaptive quality | More stable clouds with fewer artefacts and no indiscriminate sample increase | High |
-| M5 | Ecosystem response and final integration | Existing flora responds more coherently to weather; system-wide tuning and acceptance | Medium |
+| M0 | State integrity and essential safeguards | Stable controls, deterministic time and snapshots; optional diagnostics | Supporting |
+| M1 | Atmospheric controls and solar character | More expressive cloud placement and convincing light evolution | Supporting |
+| M2 | Living cloud evolution | Distinctive, coherent cloud motion, growth and dissolution | Highest |
+| M3 | Cloud character and atmospheric phenomena | Recognisable cloud forms, beautiful precipitation, mist and layered skies | Highest |
+| M4 | Image stability and visual refinement | Remove visible ghosting, shimmer and sampling artefacts without sacrificing detail | High |
+| M5 | Environmental composition and finishing | Cohesive Snowglobe/Open Sky compositions, flora response, presets and final polish | High |
 
 Milestones are sequential where dependencies require it, but implementation may overlap after the relevant contracts are established. Do not begin expensive work merely to keep all milestones active.
 
@@ -55,16 +55,13 @@ Milestones are sequential where dependencies require it, but implementation may 
 
 ### M0 — Baseline, state contracts and measurement
 
-**Purpose:** establish a trustworthy comparison point before algorithmic changes.
+**Purpose:** keep state, time and snapshots reliable. Detailed performance baselining is deferred; it is not a prerequisite for making the artwork better.
 
-#### Sprint 0.1 — Runtime baseline
-- [ ] Capture baseline CPU/frame cadence, GPU frame time where measurable, FPS, dynamic render scale, memory where measurable and render-target formats. Current diagnostics do not expose GPU time or memory; do not infer them from FPS.
-- [ ] Record representative scenes: clear sky, cumulus, cumulonimbus, stratus/mist, precipitation, snowglobe and open-sky framing.
-- [ ] Fix camera, seed, preset, viewport size and quality profile for repeatable comparisons.
-- [ ] Identify the target hardware/browser profile and define a performance budget; use current performance as the baseline rather than inventing a universal target.
-- [ ] Record known visual defects and artefacts before modifications.
+#### Sprint 0.1 — Runtime instrumentation (deferred)
+- [ ] Add GPU/CPU timing or memory instrumentation only if a visible performance problem cannot otherwise be diagnosed.
+- [ ] Keep a lightweight list of obvious stutter, resolution collapse or quality defects encountered during artistic review.
 
-**Acceptance:** repeatable baseline procedure and results are documented; performance instrumentation does not materially perturb the frame loop.
+**Status:** deliberately deferred. No detailed benchmark suite or performance report is required to proceed with visual development.
 
 #### Sprint 0.2 — State and units audit
 - [x] Trace atmospheric inputs from UI/types through `AtmosphericModel` into renderer uniforms (source audit recorded; runtime confirmation remains part of acceptance).
@@ -74,7 +71,7 @@ Milestones are sequential where dependencies require it, but implementation may 
 - [ ] Confirm pause/resume, snapshot import/export and deterministic seed behaviour.
 - [x] Add an automated invariant test harness and CI gate for typecheck, tests and production build (initial test coverage is intentionally limited; see audit).
 
-**Acceptance:** a concise state contract exists; no new physical helper is added until its inputs and outputs have explicit units and bounds.
+**Acceptance:** controls remain predictable, time and pause/resume behave coherently, and snapshots restore the intended composition. Physical helpers are optional artistic tools, not a fidelity mandate.
 
 ### M1 — Low-cost thermodynamic and solar calculations
 
@@ -172,9 +169,9 @@ Milestones are sequential where dependencies require it, but implementation may 
 
 **Acceptance:** weather changes feel continuous while controls remain immediate; seeded snapshots reproduce the same initial state and deterministic event sequence within the documented contract.
 
-### M4 — Temporal reconstruction and adaptive quality
+### M4 — Temporal reconstruction and image stability
 
-**Purpose:** improve quality per ray-march sample by reducing history artefacts and allocating work intelligently.
+**Purpose:** remove visible ghosting, trails, shimmer and loss of delicate cloud detail. Pursue only the corrections that improve the image.
 
 #### Sprint 4.1 — Reprojection correctness audit
 - [x] Trace current history UV calculation and camera-motion assumptions in the temporal pass.
@@ -194,15 +191,13 @@ Milestones are sequential where dependencies require it, but implementation may 
 
 **Acceptance:** materially reduced ghosting and trails in the test matrix; thin cloud structures remain legible; no increase in ray-march samples is required to obtain the improvement.
 
-#### Sprint 4.3 — Adaptive sampling and performance tuning
-- [ ] Profile the cloud pass with GPU timestamps and per-phase CPU timings before changing sampling; current wall-frame diagnostics are not GPU timings.
-- [x] Source-audit existing adaptive step sizing and dynamic resolution: empty-space coarse stepping, detailed re-entry, transmittance termination and bounded resolution hysteresis are documented.
-- [ ] Where measurements justify it, allocate samples using density/lighting/temporal confidence rather than globally increasing the count.
-- [x] Confirm the current controller has a 1.2-second update interval, separate 20.5/13.0 ms thresholds and bounded 0.65–1.0 multiplier; runtime oscillation testing remains open.
-- [ ] Compare fixed-quality and adaptive modes on the baseline scene set.
-- [ ] Document measured quality/performance trade-offs and safe fallback settings.
+#### Sprint 4.3 — Visual quality and adaptive rendering
+- [x] Retain the existing bounded empty-space stepping, detailed re-entry and transmittance termination; no blanket sample-count increase.
+- [ ] Review visible shimmer, cloud-edge breakup, temporal trails and thin-feature loss in representative scenes.
+- [ ] Adjust adaptive quality only when it visibly damages the composition or responsiveness.
+- [ ] Prefer preserving fine cloud detail over chasing an abstract frame-time target, provided interaction remains usable.
 
-**Acceptance:** equal or better perceived quality at the same or lower GPU cost on representative scenes; no unstable resolution/quality oscillation.
+**Acceptance:** the image remains stable and richly detailed during ordinary camera and weather movement; performance tuning is driven by visible defects, not measurement completeness.
 
 ### M5 — Ecosystem response and integration
 
@@ -226,14 +221,13 @@ Milestones are sequential where dependencies require it, but implementation may 
 
 **Acceptance:** integrated weather states remain visually coherent across both scene framings and all supported controls; no new feature regresses deterministic snapshots or core interaction.
 
-#### Sprint 5.3 — Final performance and research documentation
-- [ ] Repeat M0 baseline captures under identical conditions.
-- [ ] Compare CPU/GPU frame time, memory, dynamic resolution, visual artefacts and quality.
-- [ ] Remove experiments that do not justify their cost or retain them behind an explicit quality option if appropriate.
-- [ ] Update the algorithm catalogue with implementation locations, equations/approximations, references, units, cost and known limitations.
-- [ ] Record deferred ideas and why they were rejected or postponed.
+#### Sprint 5.3 — Artistic finishing and implementation notes
+- [ ] Refine the atmosphere's overall visual identity, presets, lighting, cloud silhouettes and Snowglobe/Open Sky compositions.
+- [ ] Remove visual experiments that weaken the composition; retain optional styles only when they add a genuinely different mood.
+- [ ] Update the algorithm catalogue and README where implementation descriptions materially change.
+- [ ] Record useful deferred artistic directions and why they were postponed.
 
-**Acceptance:** final performance report demonstrates the cost of the workstream; catalogue and README accurately describe what is implemented; all accepted work has tests or documented visual acceptance evidence.
+**Acceptance:** the atmosphere feels like a coherent finished artwork; documentation accurately describes the implemented experience. A formal performance report is not required.
 
 ---
 
@@ -298,9 +292,9 @@ Reconsider only if a demonstrated visual requirement cannot be met by the existi
 This workstream is complete when:
 - all accepted M1–M5 deliverables are implemented or explicitly deferred with rationale;
 - the atmosphere exhibits coherent solar motion, cloud-base response, wind-driven cloud evolution, morphology and precipitation behaviour;
-- temporal artefacts are measurably reduced;
+- visible temporal artefacts are acceptably controlled;
 - flora and atmospheric effects share consistent environmental inputs;
-- performance remains within the budget established in M0;
+- the experience remains responsive on the intended hardware;
 - tests, visual acceptance evidence, README and research catalogue agree with the implementation.
 
 **Maintenance rule:** update this workstream whenever scope, dependencies, acceptance criteria or implementation decisions change. Keep sprint checkboxes honest; mark an item complete only after its acceptance evidence exists.
