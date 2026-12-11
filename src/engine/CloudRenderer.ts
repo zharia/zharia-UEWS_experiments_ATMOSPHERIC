@@ -241,7 +241,16 @@ export class CloudRenderer {
       depthBuffer: true,
       stencilBuffer: false,
       depthTexture: floraDepthTex,
+      count: 2,
     });
+    // Attachment 1 is a compact, discrete semantic material mask. Keep it
+    // byte-precision and nearest-filtered so IDs never blend at boundaries.
+    const floraMaterialTex = this.floraTarget.textures[1];
+    floraMaterialTex.type = THREE.UnsignedByteType;
+    floraMaterialTex.format = THREE.RGBAFormat;
+    floraMaterialTex.minFilter = THREE.NearestFilter;
+    floraMaterialTex.magFilter = THREE.NearestFilter;
+    floraMaterialTex.generateMipmaps = false;
     // Full-resolution colour target separates scene composition from the
     // configurable stylization stage. The flora pass supplies scene depth.
     this.postTarget = new THREE.WebGLRenderTarget(this.renderer.domElement.width, this.renderer.domElement.height, {
@@ -455,6 +464,7 @@ export class CloudRenderer {
       uniforms: {
         uColorTex: { value: this.postTarget.texture },
         uDepthTex: { value: this.floraTarget.depthTexture },
+        uMaterialTex: { value: this.floraTarget.textures[1] },
         uResolution: { value: new THREE.Vector2(this.postTarget.width, this.postTarget.height) },
         uDepthTexel: { value: new THREE.Vector2(1 / width, 1 / height) },
         uInvProjection: { value: this.camera.projectionMatrixInverse.clone() },
