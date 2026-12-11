@@ -9,11 +9,18 @@ import {
   generateMossCushion,
   generateLichenPatch,
   generateAlpineRosette,
+  generateAlocasia,
+  generateCroton,
+  generateFicusTree,
+  generateMonstera,
+  generatePalm,
+  generateTropicalFern,
   generatePhyllotaxisFern,
   generateSpaceColonizationTree,
   generateTropicalBroadleaf,
 } from './floraGenerator';
 import { fbm2D, globeTerrainHeight, globeTerrainNormal } from './terrainHeight';
+import type { FloraPalette } from '../../types/atmosphere';
 
 export interface FloraBatch {
   species: FloraSpeciesId;
@@ -157,109 +164,53 @@ export function buildSnowglobeFloraSystem(
     tropical_broadleaf: [],
   };
 
-  // Stratum 1: Primary Canopy Trees (Birch, Oak, Spruce, Scots Pine)
-  const canopySamples = samplePoissonDisc(4.35, 0.72, rng);
-  for (const pt of canopySamples) {
-    const c = evaluateCandidate(pt.x, pt.z);
-    if (!c || c.slope < 0.48 || c.y < 0.04 || c.y > 0.92 || rng() > 0.38) continue;
 
-    let species: FloraSpeciesId;
-    let tint: [number, number, number];
-    let scale = 0.66 + rng() * 0.24;
-
-    if (c.y < 0.36) {
-      // Lower fjord valleys: deciduous oaks & birches + occasional riverside spruce
-      const roll = rng();
-      if (roll < 0.44) {
-        species = 'birch';
-        tint = [0.92 + rng() * 0.16, 0.95 + rng() * 0.12, 0.85 + rng() * 0.14];
-      } else if (roll < 0.80) {
-        species = 'oak';
-        tint = [0.88 + rng() * 0.18, 0.92 + rng() * 0.14, 0.84 + rng() * 0.12];
-        scale *= 1.05;
-      } else {
-        species = 'spruce';
-        tint = [0.88 + rng() * 0.14, 0.94 + rng() * 0.12, 0.90 + rng() * 0.12];
-      }
-    } else if (c.y < 0.68) {
-      // Mid-montane transition belt: spruce, Scots pine, and hardy birch
-      const roll = rng();
-      if (roll < 0.52) {
-        species = 'spruce';
-        tint = [0.86 + rng() * 0.16, 0.92 + rng() * 0.14, 0.88 + rng() * 0.14];
-      } else if (roll < 0.84) {
-        species = 'pine';
-        tint = [0.90 + rng() * 0.16, 0.94 + rng() * 0.12, 0.86 + rng() * 0.12];
-      } else {
-        species = 'birch';
-        tint = [0.98 + rng() * 0.12, 0.92 + rng() * 0.12, 0.78 + rng() * 0.12];
-        scale *= 0.82;
-      }
-    } else {
-      // Upper subalpine forest: resilient spruce & pine
-      species = rng() < 0.62 ? 'spruce' : 'pine';
-      tint = [0.84 + rng() * 0.14, 0.90 + rng() * 0.14, 0.90 + rng() * 0.14];
-      scale *= 0.92;
-    }
-
-    placements[species].push({
-      species,
-      x: c.x,
-      y: c.y,
-      z: c.z,
-      scale,
-      rotY: rng() * Math.PI * 2,
-      tiltX: (rng() - 0.5) * 0.08,
-      tiltZ: (rng() - 0.5) * 0.08,
-      tint,
-      phase: rng() * Math.PI * 2,
-      moisture: c.moisture,
-    });
-  }
-
-
-  // Guaranteed primary forest belt. This uses the same deterministic spatial
-  // pattern as the previously validated visible canopy, but instantiates the
-  // actual botanical species geometries above each sampled terrain point.
-  // The Poisson-disc pass remains the ecological enrichment layer.
-  for (let gx = -3.55; gx <= 3.55; gx += 0.68) {
-    for (let gz = -3.55; gz <= 3.55; gz += 0.68) {
-      const x = gx + Math.sin(gx * 13.7 + gz * 4.1) * 0.10;
-      const z = gz + Math.cos(gz * 11.3 - gx * 3.7) * 0.10;
-      if (Math.hypot(x, z) > 3.82) continue;
-
-      const c = evaluateCandidate(x, z);
-      if (!c || c.y < 0.055 || c.y > 0.88) continue;
-      const selector = Math.abs(Math.sin(x * 7.1 + z * 9.7));
-      if (selector < 0.12) continue;
-
+  if (palette === 'alpine') {
+    // Stratum 1: Primary Canopy Trees (Birch, Oak, Spruce, Scots Pine)
+    const canopySamples = samplePoissonDisc(4.35, 0.72, rng);
+    for (const pt of canopySamples) {
+      const c = evaluateCandidate(pt.x, pt.z);
+      if (!c || c.slope < 0.48 || c.y < 0.04 || c.y > 0.92 || rng() > 0.38) continue;
+  
       let species: FloraSpeciesId;
       let tint: [number, number, number];
       let scale = 0.66 + rng() * 0.24;
-
+  
       if (c.y < 0.36) {
-        if (selector < 0.55) {
+        // Lower fjord valleys: deciduous oaks & birches + occasional riverside spruce
+        const roll = rng();
+        if (roll < 0.44) {
           species = 'birch';
           tint = [0.92 + rng() * 0.16, 0.95 + rng() * 0.12, 0.85 + rng() * 0.14];
-        } else {
+        } else if (roll < 0.80) {
           species = 'oak';
           tint = [0.88 + rng() * 0.18, 0.92 + rng() * 0.14, 0.84 + rng() * 0.12];
           scale *= 1.05;
+        } else {
+          species = 'spruce';
+          tint = [0.88 + rng() * 0.14, 0.94 + rng() * 0.12, 0.90 + rng() * 0.12];
         }
       } else if (c.y < 0.68) {
-        if (selector < 0.55) {
+        // Mid-montane transition belt: spruce, Scots pine, and hardy birch
+        const roll = rng();
+        if (roll < 0.52) {
           species = 'spruce';
           tint = [0.86 + rng() * 0.16, 0.92 + rng() * 0.14, 0.88 + rng() * 0.14];
-        } else {
+        } else if (roll < 0.84) {
           species = 'pine';
           tint = [0.90 + rng() * 0.16, 0.94 + rng() * 0.12, 0.86 + rng() * 0.12];
+        } else {
+          species = 'birch';
+          tint = [0.98 + rng() * 0.12, 0.92 + rng() * 0.12, 0.78 + rng() * 0.12];
+          scale *= 0.82;
         }
       } else {
-        species = selector < 0.55 ? 'spruce' : 'pine';
-        tint = [0.84 + rng() * 0.14, 0.90 + rng() * 0.14, 0.90 + rng() * 0.12];
+        // Upper subalpine forest: resilient spruce & pine
+        species = rng() < 0.62 ? 'spruce' : 'pine';
+        tint = [0.84 + rng() * 0.14, 0.90 + rng() * 0.14, 0.90 + rng() * 0.14];
         scale *= 0.92;
       }
-
+  
       placements[species].push({
         species,
         x: c.x,
@@ -274,189 +225,294 @@ export function buildSnowglobeFloraSystem(
         moisture: c.moisture,
       });
     }
-  }
-
-  // Stratum 2: High Timberline Krummholz & Alpine Flowering Shrubs
-  const shrubSamples = samplePoissonDisc(4.4, 0.34, rng);
-  for (const pt of shrubSamples) {
-    const c = evaluateCandidate(pt.x, pt.z);
-    if (!c || c.slope < 0.54 || c.y < 0.05 || c.y > 1.06) continue;
-
-    if (c.y >= 0.72) {
-      // Exposed timberline: wind-sculpted Krummholz dwarf pines
-      if (rng() > 0.65) continue;
-      placements.krummholz.push({
-        species: 'krummholz',
-        x: c.x,
-        y: c.y,
-        z: c.z,
-        scale: 0.75 + rng() * 0.45,
-        rotY: rng() * Math.PI * 2,
-        tiltX: (rng() - 0.5) * 0.15,
-        tiltZ: (rng() - 0.5) * 0.15,
-        tint: [0.86 + rng() * 0.16, 0.94 + rng() * 0.12, 0.90 + rng() * 0.14],
-        phase: rng() * Math.PI * 2,
-        moisture: c.moisture,
-      });
-    } else if (c.y >= 0.08 && c.y < 0.70) {
-      if (rng() > 0.58) continue;
-      placements.shrub.push({
-        species: 'shrub',
-        x: c.x,
-        y: c.y,
-        z: c.z,
-        scale: 0.85 + rng() * 0.48,
-        rotY: rng() * Math.PI * 2,
-        tiltX: (rng() - 0.5) * 0.12,
-        tiltZ: (rng() - 0.5) * 0.12,
-        tint: [0.92 + rng() * 0.16, 0.90 + rng() * 0.16, 0.92 + rng() * 0.16],
-        phase: rng() * Math.PI * 2,
-        moisture: c.moisture,
-      });
-    }
-  }
-
-  // Stratum 3: Spiral-Phyllotaxis Alpine Ferns & Fjord Shoreline Reeds
-  const understorySamples = samplePoissonDisc(4.45, 0.25, rng);
-  for (const pt of understorySamples) {
-    const c = evaluateCandidate(pt.x, pt.z);
-    if (!c || c.slope < 0.56) continue;
-
-    if (c.y >= 0.005 && c.y <= 0.115 && c.slope > 0.68) {
-      // Coastal fjord reed beds along waterline
-      placements.reed.push({
-        species: 'reed',
-        x: c.x,
-        y: c.y,
-        z: c.z,
-        scale: 0.82 + rng() * 0.52,
-        rotY: rng() * Math.PI * 2,
-        tiltX: (rng() - 0.5) * 0.1,
-        tiltZ: (rng() - 0.5) * 0.1,
-        tint: [0.90 + rng() * 0.16, 0.94 + rng() * 0.12, 0.84 + rng() * 0.14],
-        phase: rng() * Math.PI * 2,
-        moisture: c.moisture,
-      });
-    } else if (c.y > 0.05 && c.y <= 0.48 && (c.moisture > 0.36 || rng() < 0.55)) {
-      // Lush valley & forest-floor giant ferns
-      placements.fern.push({
-        species: 'fern',
-        x: c.x,
-        y: c.y,
-        z: c.z,
-        scale: 0.80 + rng() * 0.55,
-        rotY: rng() * Math.PI * 2,
-        tiltX: (rng() - 0.5) * 0.14,
-        tiltZ: (rng() - 0.5) * 0.14,
-        tint: [0.88 + rng() * 0.18, 0.94 + rng() * 0.14, 0.82 + rng() * 0.14],
-        phase: rng() * Math.PI * 2,
-        moisture: c.moisture,
-      });
-    }
-  }
-
-  // Stratum 4: Wind-swept Bezier Meadow Grass & Alpine Tussocks
-  const grassSamples = samplePoissonDisc(4.45, 0.18, rng);
-  for (const pt of grassSamples) {
-    const c = evaluateCandidate(pt.x, pt.z);
-    if (!c || c.slope < 0.60 || c.y < 0.015 || c.y > 0.72) continue;
-    if (rng() > 0.78) continue;
-    placements.grass.push({
-      species: 'grass',
-      x: c.x,
-      y: c.y,
-      z: c.z,
-      scale: 0.85 + rng() * 0.65,
-      rotY: rng() * Math.PI * 2,
-      tiltX: (rng() - 0.5) * 0.18,
-      tiltZ: (rng() - 0.5) * 0.18,
-      tint: [0.88 + rng() * 0.2, 0.92 + rng() * 0.16, 0.80 + rng() * 0.16],
-      phase: rng() * Math.PI * 2,
-      moisture: c.moisture,
-    });
-  }
-
-  // Stratum 5: substrate-bound bryophytes and cryptogamic micro-flora.
-  // Dense moss favours humid lower slopes and shaded forest-floor elevations.
-  const mossSamples = samplePoissonDisc(4.45, 0.125, rng);
-  for (const pt of mossSamples) {
-    const c = evaluateCandidate(pt.x, pt.z);
-    if (!c || c.y < 0.012 || c.y > 0.88 || c.slope < 0.43 || c.moisture < 0.34) continue;
-    if (rng() > 0.66) continue;
-    const normal = globeTerrainNormal(c.x, c.z);
-    placements.moss.push({
-      species: 'moss', x: c.x, y: c.y, z: c.z,
-      scale: 0.72 + rng() * 0.72,
-      rotY: rng() * Math.PI * 2,
-      tiltX: Math.atan2(normal[2], normal[1]),
-      tiltZ: Math.atan2(-normal[0], normal[1]),
-      tint: [0.86 + rng() * 0.22, 0.91 + rng() * 0.18, 0.72 + rng() * 0.20],
-      phase: rng() * Math.PI * 2, moisture: c.moisture,
-    });
-  }
-
-  // Crustose lichens occupy more exposed, rocky ground, including colder
-  // upper slopes where vascular plants thin out.
-  const lichenSamples = samplePoissonDisc(4.45, 0.205, rng);
-  for (const pt of lichenSamples) {
-    const c = evaluateCandidate(pt.x, pt.z);
-    if (!c || c.y < 0.10 || c.y > 1.12 || c.slope < 0.50) continue;
-    if (rng() > (c.moisture < 0.55 ? 0.62 : 0.24)) continue;
-    const normal = globeTerrainNormal(c.x, c.z);
-    placements.lichen.push({
-      species: 'lichen', x: c.x, y: c.y, z: c.z,
-      scale: 0.62 + rng() * 0.82,
-      rotY: rng() * Math.PI * 2,
-      tiltX: Math.atan2(normal[2], normal[1]),
-      tiltZ: Math.atan2(-normal[0], normal[1]),
-      tint: [0.90 + rng() * 0.22, 0.88 + rng() * 0.20, 0.76 + rng() * 0.22],
-      phase: rng() * Math.PI * 2, moisture: c.moisture,
-    });
-  }
-
-  // Tiny alpine rosettes are sparse, sunlit micro-vascular plants rather
-  // than miniature copies of the tall flowering shrubs.
-  const rosetteSamples = samplePoissonDisc(4.35, 0.29, rng);
-  for (const pt of rosetteSamples) {
-    const c = evaluateCandidate(pt.x, pt.z);
-    if (!c || c.y < 0.34 || c.y > 1.02 || c.slope < 0.56 || c.slope > 0.94) continue;
-    if (rng() > 0.22) continue;
-    const normal = globeTerrainNormal(c.x, c.z);
-    placements.alpine_rosette.push({
-      species: 'alpine_rosette', x: c.x, y: c.y, z: c.z,
-      scale: 0.72 + rng() * 0.55,
-      rotY: rng() * Math.PI * 2,
-      tiltX: Math.atan2(normal[2], normal[1]),
-      tiltZ: Math.atan2(-normal[0], normal[1]),
-      tint: [0.90 + rng() * 0.18, 0.94 + rng() * 0.16, 0.82 + rng() * 0.18],
-      phase: rng() * Math.PI * 2, moisture: c.moisture,
-    });
-  }
-
-  // In the tropical study, lowland deciduous canopy positions are reassigned
-  // to a genuinely different broadleaf architecture. Alpine conifers remain
-  // on upper slopes, preserving an elevational transition rather than merely
-  // repainting the entire alpine assemblage.
-  if (tropicalStudy) {
-    placements.tropical_broadleaf.push(...placements.birch, ...placements.oak);
-    placements.birch.length = 0;
-    placements.oak.length = 0;
-    // Moist forest-floor fern sites become smaller aroid/broadleaf understory
-    // specimens; their original alpine fern geometry is retained in baseline.
-    const remainingFern: PlacementSpec[] = [];
-    for (const fern of placements.fern) {
-      if (fern.moisture > 0.42 && rng() < 0.58) {
-        placements.tropical_broadleaf.push({
-          ...fern,
-          species: 'tropical_broadleaf',
-          scale: fern.scale * 0.58,
-          tint: [0.96, 0.98, 0.92],
+  
+  
+    // Guaranteed primary forest belt. This uses the same deterministic spatial
+    // pattern as the previously validated visible canopy, but instantiates the
+    // actual botanical species geometries above each sampled terrain point.
+    // The Poisson-disc pass remains the ecological enrichment layer.
+    for (let gx = -3.55; gx <= 3.55; gx += 0.68) {
+      for (let gz = -3.55; gz <= 3.55; gz += 0.68) {
+        const x = gx + Math.sin(gx * 13.7 + gz * 4.1) * 0.10;
+        const z = gz + Math.cos(gz * 11.3 - gx * 3.7) * 0.10;
+        if (Math.hypot(x, z) > 3.82) continue;
+  
+        const c = evaluateCandidate(x, z);
+        if (!c || c.y < 0.055 || c.y > 0.88) continue;
+        const selector = Math.abs(Math.sin(x * 7.1 + z * 9.7));
+        if (selector < 0.12) continue;
+  
+        let species: FloraSpeciesId;
+        let tint: [number, number, number];
+        let scale = 0.66 + rng() * 0.24;
+  
+        if (c.y < 0.36) {
+          if (selector < 0.55) {
+            species = 'birch';
+            tint = [0.92 + rng() * 0.16, 0.95 + rng() * 0.12, 0.85 + rng() * 0.14];
+          } else {
+            species = 'oak';
+            tint = [0.88 + rng() * 0.18, 0.92 + rng() * 0.14, 0.84 + rng() * 0.12];
+            scale *= 1.05;
+          }
+        } else if (c.y < 0.68) {
+          if (selector < 0.55) {
+            species = 'spruce';
+            tint = [0.86 + rng() * 0.16, 0.92 + rng() * 0.14, 0.88 + rng() * 0.14];
+          } else {
+            species = 'pine';
+            tint = [0.90 + rng() * 0.16, 0.94 + rng() * 0.12, 0.86 + rng() * 0.12];
+          }
+        } else {
+          species = selector < 0.55 ? 'spruce' : 'pine';
+          tint = [0.84 + rng() * 0.14, 0.90 + rng() * 0.14, 0.90 + rng() * 0.12];
+          scale *= 0.92;
+        }
+  
+        placements[species].push({
+          species,
+          x: c.x,
+          y: c.y,
+          z: c.z,
+          scale,
+          rotY: rng() * Math.PI * 2,
+          tiltX: (rng() - 0.5) * 0.08,
+          tiltZ: (rng() - 0.5) * 0.08,
+          tint,
+          phase: rng() * Math.PI * 2,
+          moisture: c.moisture,
         });
-      } else {
-        remainingFern.push(fern);
       }
     }
-    placements.fern = remainingFern;
+  
+    // Stratum 2: High Timberline Krummholz & Alpine Flowering Shrubs
+    const shrubSamples = samplePoissonDisc(4.4, 0.34, rng);
+    for (const pt of shrubSamples) {
+      const c = evaluateCandidate(pt.x, pt.z);
+      if (!c || c.slope < 0.54 || c.y < 0.05 || c.y > 1.06) continue;
+  
+      if (c.y >= 0.72) {
+        // Exposed timberline: wind-sculpted Krummholz dwarf pines
+        if (rng() > 0.65) continue;
+        placements.krummholz.push({
+          species: 'krummholz',
+          x: c.x,
+          y: c.y,
+          z: c.z,
+          scale: 0.75 + rng() * 0.45,
+          rotY: rng() * Math.PI * 2,
+          tiltX: (rng() - 0.5) * 0.15,
+          tiltZ: (rng() - 0.5) * 0.15,
+          tint: [0.86 + rng() * 0.16, 0.94 + rng() * 0.12, 0.90 + rng() * 0.14],
+          phase: rng() * Math.PI * 2,
+          moisture: c.moisture,
+        });
+      } else if (c.y >= 0.08 && c.y < 0.70) {
+        if (rng() > 0.58) continue;
+        placements.shrub.push({
+          species: 'shrub',
+          x: c.x,
+          y: c.y,
+          z: c.z,
+          scale: 0.85 + rng() * 0.48,
+          rotY: rng() * Math.PI * 2,
+          tiltX: (rng() - 0.5) * 0.12,
+          tiltZ: (rng() - 0.5) * 0.12,
+          tint: [0.92 + rng() * 0.16, 0.90 + rng() * 0.16, 0.92 + rng() * 0.16],
+          phase: rng() * Math.PI * 2,
+          moisture: c.moisture,
+        });
+      }
+    }
+  
+    // Stratum 3: Spiral-Phyllotaxis Alpine Ferns & Fjord Shoreline Reeds
+    const understorySamples = samplePoissonDisc(4.45, 0.25, rng);
+    for (const pt of understorySamples) {
+      const c = evaluateCandidate(pt.x, pt.z);
+      if (!c || c.slope < 0.56) continue;
+  
+      if (c.y >= 0.005 && c.y <= 0.115 && c.slope > 0.68) {
+        // Coastal fjord reed beds along waterline
+        placements.reed.push({
+          species: 'reed',
+          x: c.x,
+          y: c.y,
+          z: c.z,
+          scale: 0.82 + rng() * 0.52,
+          rotY: rng() * Math.PI * 2,
+          tiltX: (rng() - 0.5) * 0.1,
+          tiltZ: (rng() - 0.5) * 0.1,
+          tint: [0.90 + rng() * 0.16, 0.94 + rng() * 0.12, 0.84 + rng() * 0.14],
+          phase: rng() * Math.PI * 2,
+          moisture: c.moisture,
+        });
+      } else if (c.y > 0.05 && c.y <= 0.48 && (c.moisture > 0.36 || rng() < 0.55)) {
+        // Lush valley & forest-floor giant ferns
+        placements.fern.push({
+          species: 'fern',
+          x: c.x,
+          y: c.y,
+          z: c.z,
+          scale: 0.80 + rng() * 0.55,
+          rotY: rng() * Math.PI * 2,
+          tiltX: (rng() - 0.5) * 0.14,
+          tiltZ: (rng() - 0.5) * 0.14,
+          tint: [0.88 + rng() * 0.18, 0.94 + rng() * 0.14, 0.82 + rng() * 0.14],
+          phase: rng() * Math.PI * 2,
+          moisture: c.moisture,
+        });
+      }
+    }
+  
+    // Stratum 4: Wind-swept Bezier Meadow Grass & Alpine Tussocks
+    const grassSamples = samplePoissonDisc(4.45, 0.18, rng);
+    for (const pt of grassSamples) {
+      const c = evaluateCandidate(pt.x, pt.z);
+      if (!c || c.slope < 0.60 || c.y < 0.015 || c.y > 0.72) continue;
+      if (rng() > 0.78) continue;
+      placements.grass.push({
+        species: 'grass',
+        x: c.x,
+        y: c.y,
+        z: c.z,
+        scale: 0.85 + rng() * 0.65,
+        rotY: rng() * Math.PI * 2,
+        tiltX: (rng() - 0.5) * 0.18,
+        tiltZ: (rng() - 0.5) * 0.18,
+        tint: [0.88 + rng() * 0.2, 0.92 + rng() * 0.16, 0.80 + rng() * 0.16],
+        phase: rng() * Math.PI * 2,
+        moisture: c.moisture,
+      });
+    }
+  
+    // Stratum 5: substrate-bound bryophytes and cryptogamic micro-flora.
+    // Dense moss favours humid lower slopes and shaded forest-floor elevations.
+    const mossSamples = samplePoissonDisc(4.45, 0.125, rng);
+    for (const pt of mossSamples) {
+      const c = evaluateCandidate(pt.x, pt.z);
+      if (!c || c.y < 0.012 || c.y > 0.88 || c.slope < 0.43 || c.moisture < 0.34) continue;
+      if (rng() > 0.66) continue;
+      const normal = globeTerrainNormal(c.x, c.z);
+      placements.moss.push({
+        species: 'moss', x: c.x, y: c.y, z: c.z,
+        scale: 0.72 + rng() * 0.72,
+        rotY: rng() * Math.PI * 2,
+        tiltX: Math.atan2(normal[2], normal[1]),
+        tiltZ: Math.atan2(-normal[0], normal[1]),
+        tint: [0.86 + rng() * 0.22, 0.91 + rng() * 0.18, 0.72 + rng() * 0.20],
+        phase: rng() * Math.PI * 2, moisture: c.moisture,
+      });
+    }
+  
+    // Crustose lichens occupy more exposed, rocky ground, including colder
+    // upper slopes where vascular plants thin out.
+    const lichenSamples = samplePoissonDisc(4.45, 0.205, rng);
+    for (const pt of lichenSamples) {
+      const c = evaluateCandidate(pt.x, pt.z);
+      if (!c || c.y < 0.10 || c.y > 1.12 || c.slope < 0.50) continue;
+      if (rng() > (c.moisture < 0.55 ? 0.62 : 0.24)) continue;
+      const normal = globeTerrainNormal(c.x, c.z);
+      placements.lichen.push({
+        species: 'lichen', x: c.x, y: c.y, z: c.z,
+        scale: 0.62 + rng() * 0.82,
+        rotY: rng() * Math.PI * 2,
+        tiltX: Math.atan2(normal[2], normal[1]),
+        tiltZ: Math.atan2(-normal[0], normal[1]),
+        tint: [0.90 + rng() * 0.22, 0.88 + rng() * 0.20, 0.76 + rng() * 0.22],
+        phase: rng() * Math.PI * 2, moisture: c.moisture,
+      });
+    }
+  
+    // Tiny alpine rosettes are sparse, sunlit micro-vascular plants rather
+    // than miniature copies of the tall flowering shrubs.
+    const rosetteSamples = samplePoissonDisc(4.35, 0.29, rng);
+    for (const pt of rosetteSamples) {
+      const c = evaluateCandidate(pt.x, pt.z);
+      if (!c || c.y < 0.34 || c.y > 1.02 || c.slope < 0.56 || c.slope > 0.94) continue;
+      if (rng() > 0.22) continue;
+      const normal = globeTerrainNormal(c.x, c.z);
+      placements.alpine_rosette.push({
+        species: 'alpine_rosette', x: c.x, y: c.y, z: c.z,
+        scale: 0.72 + rng() * 0.55,
+        rotY: rng() * Math.PI * 2,
+        tiltX: Math.atan2(normal[2], normal[1]),
+        tiltZ: Math.atan2(-normal[0], normal[1]),
+        tint: [0.90 + rng() * 0.18, 0.94 + rng() * 0.16, 0.82 + rng() * 0.18],
+        phase: rng() * Math.PI * 2, moisture: c.moisture,
+      });
+    }
+  
+    // In the tropical study, lowland deciduous canopy positions are reassigned
+    // to a genuinely different broadleaf architecture. Alpine conifers remain
+    // on upper slopes, preserving an elevational transition rather than merely
+    // repainting the entire alpine assemblage.
+    if (tropicalStudy) {
+      placements.tropical_broadleaf.push(...placements.birch, ...placements.oak);
+      placements.birch.length = 0;
+      placements.oak.length = 0;
+      // Moist forest-floor fern sites become smaller aroid/broadleaf understory
+      // specimens; their original alpine fern geometry is retained in baseline.
+      const remainingFern: PlacementSpec[] = [];
+      for (const fern of placements.fern) {
+        if (fern.moisture > 0.42 && rng() < 0.58) {
+          placements.tropical_broadleaf.push({
+            ...fern,
+            species: 'tropical_broadleaf',
+            scale: fern.scale * 0.58,
+            tint: [0.96, 0.98, 0.92],
+          });
+        } else {
+          remainingFern.push(fern);
+        }
+      }
+      placements.fern = remainingFern;
+    }
+  
+  
+  } else {
+    // Tropical/subtropical structure: emergent evergreen canopy, palm crowns,
+    // broad-leaved climbers and shade-stratum understory. Moisture and slope
+    // gate establishment; species are not scattered uniformly.
+    const canopySamples = samplePoissonDisc(4.25, 0.92, rng);
+    for (const pt of canopySamples) {
+      const c = evaluateCandidate(pt.x, pt.z);
+      if (!c || c.slope < 0.46 || c.y < 0.035 || c.y > 0.88 || c.moisture < 0.38) continue;
+      const roll = rng();
+      const species: FloraSpeciesId = roll < 0.58 ? 'ficus' : 'palm';
+      placements[species].push({
+        species, x: c.x, y: c.y, z: c.z,
+        scale: species === 'ficus' ? 0.92 + rng() * 0.20 : 0.82 + rng() * 0.18,
+        rotY: rng() * Math.PI * 2, tiltX: 0, tiltZ: 0,
+        tint: [0.97 + rng() * 0.06, 0.97 + rng() * 0.06, 0.96 + rng() * 0.07],
+        phase: rng() * Math.PI * 2, moisture: c.moisture,
+      });
+    }
+
+    const understorySamples = samplePoissonDisc(4.35, 0.245, rng);
+    for (const pt of understorySamples) {
+      const c = evaluateCandidate(pt.x, pt.z);
+      if (!c || c.slope < 0.42 || c.y < 0.018 || c.y > 0.78 || c.moisture < 0.40) continue;
+      const roll = rng();
+      let species: FloraSpeciesId;
+      if (roll < 0.24) species = 'monstera';
+      else if (roll < 0.43) species = 'alocasia';
+      else if (roll < 0.73) species = 'croton';
+      else species = 'tropical_fern';
+      const probability = species === 'monstera' ? 0.28
+        : species === 'alocasia' ? 0.25
+        : species === 'croton' ? 0.30 : 0.34;
+      if (rng() > probability) continue;
+      const normal = globeTerrainNormal(c.x, c.z);
+      placements[species].push({
+        species, x: c.x, y: c.y, z: c.z,
+        scale: species === 'tropical_fern' ? 0.78 + rng() * 0.28 : 0.84 + rng() * 0.28,
+        rotY: rng() * Math.PI * 2,
+        tiltX: Math.atan2(normal[2], normal[1]),
+        tiltZ: Math.atan2(-normal[0], normal[1]),
+        tint: [0.96 + rng() * 0.08, 0.96 + rng() * 0.08, 0.95 + rng() * 0.08],
+        phase: rng() * Math.PI * 2, moisture: c.moisture,
+      });
+    }
   }
 
   // Several independently seeded procedural exemplars per species prevent
@@ -474,6 +530,12 @@ export function buildSnowglobeFloraSystem(
     moss: [0, 1, 2, 3].map((i) => generateMossCushion(seed + 263 + i * 7919)),
     lichen: [0, 1, 2, 3].map((i) => generateLichenPatch(seed + 281 + i * 7919)),
     alpine_rosette: [0, 1, 2, 3].map((i) => generateAlpineRosette(seed + 307 + i * 7919)),
+    ficus: [0, 1, 2, 3].map((i) => generateFicusTree(seed + 331 + i * 7919)),
+    monstera: [0, 1, 2, 3].map((i) => generateMonstera(seed + 353 + i * 7919)),
+    alocasia: [0, 1, 2, 3].map((i) => generateAlocasia(seed + 379 + i * 7919)),
+    croton: [0, 1, 2, 3].map((i) => generateCroton(seed + 401 + i * 7919)),
+    palm: [0, 1, 2, 3].map((i) => generatePalm(seed + 431 + i * 7919)),
+    tropical_fern: [0, 1, 2, 3].map((i) => generateTropicalFern(seed + 457 + i * 7919)),
     tropical_broadleaf: [0, 1, 2, 3].map((i) => generateTropicalBroadleaf(seed + 331 + i * 7919)),
   };
 
@@ -503,7 +565,7 @@ export function buildSnowglobeFloraSystem(
       for (let i = 0; i < count; i++) {
         const p = variantPlacements[i];
         dummy.position.set(p.x, p.y, p.z);
-        if (species === 'moss' || species === 'lichen' || species === 'alpine_rosette') {
+        if (species === 'moss' || species === 'lichen' || species === 'alpine_rosette' || species === 'monstera' || species === 'alocasia' || species === 'tropical_fern') {
           const surface = globeTerrainNormal(p.x, p.z);
           dummy.quaternion.setFromUnitVectors(
             new THREE.Vector3(0, 1, 0),
