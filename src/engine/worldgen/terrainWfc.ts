@@ -201,6 +201,55 @@ function chooseWeighted(domain: number[], patterns: Pattern[], random: () => num
   return domain[domain.length - 1];
 }
 
+interface EntropyEntry {
+  cell: number;
+  entropy: number;
+  version: number;
+  tie: number;
+}
+
+class EntropyHeap {
+  private values: EntropyEntry[] = [];
+  get length(): number { return this.values.length; }
+
+  private before(a: EntropyEntry, b: EntropyEntry): boolean {
+    if (Math.abs(a.entropy - b.entropy) > 1e-12) return a.entropy < b.entropy;
+    return a.tie === b.tie ? a.cell < b.cell : a.tie < b.tie;
+  }
+
+  push(entry: EntropyEntry): void {
+    let index = this.values.push(entry) - 1;
+    while (index > 0) {
+      const parent = (index - 1) >> 1;
+      if (!this.before(entry, this.values[parent])) break;
+      this.values[index] = this.values[parent];
+      index = parent;
+    }
+    this.values[index] = entry;
+  }
+
+  pop(): EntropyEntry | undefined {
+    if (!this.values.length) return undefined;
+    const root = this.values[0];
+    const tail = this.values.pop()!;
+    if (this.values.length) {
+      let index = 0;
+      while (true) {
+        const left = index * 2 + 1;
+        const right = left + 1;
+        if (left >= this.values.length) break;
+        const child = right < this.values.length && this.before(this.values[right], this.values[left])
+          ? right : left;
+        if (!this.before(this.values[child], tail)) break;
+        this.values[index] = this.values[child];
+        index = child;
+      }
+      this.values[index] = tail;
+    }
+    return root;
+  }
+}
+
 function collapsePatterns(seed: number, width: number, height: number, patterns: Pattern[]): number[] {
   const count = width * height;
   const patternCount = patterns.length;
@@ -216,6 +265,11 @@ function collapsePatterns(seed: number, width: number, height: number, patterns:
   for (let attempt = 0; attempt < 24; attempt++) {
     const random = makeRandom(seed ^ Math.imul(attempt + 1, 0x9e3779b9));
     const domains = Array.from({ length: count }, () => Array.from({ length: patternCount }, (_, i) => i));
+    const versions = new Uint32Array(count);
+    const entropyHeap = new EntropyHeap();
+    for (let cell = 0; cell < count; cell++) {
+      entropyHeap.push({ cell, entropy: weightedEntropy(domains[cell], patterns), version: 0, tie: random() });
+    }
     const propagate = (start: number): boolean => {
       const queue = [start];
       const queued = new Uint8Array(count);
@@ -249,6 +303,15 @@ function collapsePatterns(seed: number, width: number, height: number, patterns:
           if (!kept.length) return false;
           if (kept.length !== target.length) {
             domains[next] = kept;
+            versions[next]++;
+            if (kept.length > 1) {
+              entropyHeap.push({
+                cell: next,
+                entropy: weightedEntropy(kept, patterns),
+                version: versions[next],
+                tie: random(),
+              });
+            }
             if (!queued[next]) { queue.push(next); queued[next] = 1; }
           }
         }
@@ -258,19 +321,18 @@ function collapsePatterns(seed: number, width: number, height: number, patterns:
 
     let failed = false;
     while (true) {
-      let minimum = Infinity;
-      let candidates: number[] = [];
-      for (let i = 0; i < count; i++) {
-        const domain = domains[i];
-        if (domain.length <= 1) continue;
-        const entropy = weightedEntropy(domain, patterns);
-        if (entropy < minimum - 1e-9) { minimum = entropy; candidates = [i]; }
-        else if (Math.abs(entropy - minimum) <= 1e-9) candidates.push(i);
+      let cell = -1;
+      while (entropyHeap.length) {
+        const entry = entropyHeap.pop()!;
+        if (entry.version === versions[entry.cell] && domains[entry.cell].length > 1) {
+          cell = entry.cell;
+          break;
+        }
       }
-      if (!candidates.length) break;
-      const cell = candidates[Math.floor(random() * candidates.length)];
+      if (cell < 0) break;
       const selected = chooseWeighted(domains[cell], patterns, random);
       domains[cell] = [selected];
+      versions[cell]++;
       if (!propagate(cell)) { failed = true; break; }
     }
     if (!failed) return domains.map((domain) => domain[0]);
