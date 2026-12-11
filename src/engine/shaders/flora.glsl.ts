@@ -188,7 +188,7 @@ vec3 floraBumpNormal(vec3 p, vec3 geometricNormal, float matKind) {
 // A small world-space organ phase prevents every leaf on a specimen repeating
 // the same chromatogram while preserving continuity within each organ.
 vec3 floraChromatography(vec2 uv, vec3 worldPos, float seed, float matKind) {
-  float organPhase = floraNoise3(floor(worldPos * 3.7) + vec3(seed * 0.37));
+  float organPhase = floraNoise3(worldPos * 3.7 + vec3(seed * 0.37));
   vec2 warp = vec2(
     floraNoise3(vec3(uv * vec2(3.1, 5.4), seed + organPhase * 7.0)),
     floraNoise3(vec3(uv * vec2(4.7, 2.8), seed * 1.7 + organPhase * 11.0))
