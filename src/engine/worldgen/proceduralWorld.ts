@@ -265,6 +265,32 @@ export function collapseHabitatPatch(
 }
 
 
+/**
+ * Nearest-cell habitat lookup for world-space flora and ecology queries.
+ * The WFC grid is centred at the origin; coordinates outside its covered
+ * footprint return null rather than extending edge habitats indefinitely.
+ */
+export function sampleHabitatAt(
+  cells: readonly HabitatCell[],
+  width: number,
+  height: number,
+  cellSize: number,
+  x: number,
+  z: number,
+): HabitatCell | null {
+  if (!Number.isInteger(width) || !Number.isInteger(height) ||
+      width < 1 || height < 1 || cells.length !== width * height ||
+      !(cellSize > 0) || !Number.isFinite(cellSize) ||
+      !Number.isFinite(x) || !Number.isFinite(z)) {
+    throw new RangeError('Habitat lookup requires a valid rectangular grid and finite world coordinates');
+  }
+  const gx = Math.round(x / cellSize + (width - 1) / 2);
+  const gz = Math.round(z / cellSize + (height - 1) / 2);
+  if (gx < 0 || gx >= width || gz < 0 || gz >= height) return null;
+  return cells[gz * width + gx] ?? null;
+}
+
+
 export interface HydrologyGrid {
   width: number;
   height: number;
