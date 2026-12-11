@@ -73,14 +73,14 @@ void main() {
 
   if (hasSurface) {
     float d0 = linearDepth(depth);
-    vec3 n = materialId > 0.5 ? floraSurfaceNormal(vUv) : surfaceNormal(vUv, depth);
-    vec3 lightDir = normalize(uSunDirView);
-    float ndl = max(dot(n, lightDir), 0.0);
 
     // The MRT stores exact flora classes. ID zero denotes non-flora geometry
     // (the analytic terrain depth prepass); the cleared far plane is excluded.
     // This removes the previous fragile RGB/chromaticity guesses.
     float materialId = floor(texture(uMaterialTex, vUv).r * 255.0 + 0.5);
+    vec3 n = materialId > 0.5 ? floraSurfaceNormal(vUv) : surfaceNormal(vUv, depth);
+    vec3 lightDir = normalize(uSunDirView);
+    float ndl = max(dot(n, lightDir), 0.0);
     float snowMask = materialId < 0.5 ? 1.0 : 0.0;
     float barkMask = materialId > 0.5 && materialId < 1.5 ? 1.0 : 0.0;
     float deciduousMask = materialId > 1.5 && materialId < 2.5 ? 1.0 : 0.0;
