@@ -254,10 +254,24 @@ float sampleCloudDensity(vec3 p, float baseY, float thickY, float hFrac, bool sa
     worleyFbm = lowFreq.g * 0.7 + lowFreq.b * 0.3;
   }
 
-  // Sculpt discrete cloud domes with crisp clear-sky breaks governed by coverage
+  // Sculpt discrete cloud domes with crisp clear-sky breaks governed by coverage.
+  // Convective cells influence the coverage field itself, so towers can build
+  // out of clear gaps instead of merely thickening cloud that already exists.
+  float convectiveCellField = 0.0;
+  if (uWorldFraming == 0 && (uMorphology == 0 || uMorphology == 1)) {
+    convectiveCellField = evolvingWeatherCells(wp.xz, weather);
+  }
   float baseShape = remap(lowFreq.r, (1.0 - worleyFbm) * 0.20, 1.0, 0.0, 1.0);
-  float covSignal = clamp(mix(0.48, weather.r, 0.72) * waveMod, 0.0, 1.0);
-  float covAmount = clamp(uCoverage * (0.48 + 0.62 * covSignal) + anvilSpread * 0.28, 0.05, 0.96);
+  float covSignal = clamp(
+    mix(0.48, weather.r, 0.72) * waveMod + convectiveCellField * 0.16,
+    0.0, 1.0
+  );
+  float cellCoverageBoost = convectiveCellField * uCoverage
+    * (uMorphology == 1 ? 0.42 : 0.28);
+  float covAmount = clamp(
+    uCoverage * (0.48 + 0.62 * covSignal) + cellCoverageBoost + anvilSpread * 0.28,
+    0.05, 0.96
+  );
   float covThreshold = mix(0.68, 0.12, covAmount);
   float shaped = remap(baseShape, covThreshold, 1.0, 0.0, 1.0) * heightProfile;
 
@@ -280,15 +294,11 @@ float sampleCloudDensity(vec3 p, float baseY, float thickY, float hFrac, bool sa
     shaped = remap(shaped, erosionStrength * detailModifier * 0.65, 1.0, 0.0, 1.0);
   }
 
-  // Convective towers breathe independently: two drifting cells alternately
-  // build and soften through the lower/middle cloud body.
-  if (uWorldFraming == 0 && (uMorphology == 0 || uMorphology == 1)) {
-    float cellField = evolvingWeatherCells(wp.xz, weather);
-    float cellHeight = smoothstep(0.10, 0.30, hFrac)
-      * (1.0 - smoothstep(0.70, 0.92, hFrac));
-    float cellGrowth = (uMorphology == 1 ? 0.34 : 0.20) * cellHeight;
-    shaped *= 1.0 + cellField * cellGrowth;
-  }
+  // Convective towers breathe independently through the lower/middle body.
+  float cellHeight = smoothstep(0.10, 0.30, hFrac)
+    * (1.0 - smoothstep(0.70, 0.92, hFrac));
+  float cellGrowth = (uMorphology == 1 ? 0.34 : 0.20) * cellHeight;
+  shaped *= 1.0 + convectiveCellField * cellGrowth;
 
   // Snowglobe orographic response: broad analytic mountain lobes approximate
   // the island's two dominant peaks. The directional gradient creates a moist

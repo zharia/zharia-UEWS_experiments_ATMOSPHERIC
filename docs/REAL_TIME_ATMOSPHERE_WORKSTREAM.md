@@ -146,7 +146,7 @@ Milestones are sequential where dependencies require it, but implementation may 
 ### Sprint 2.5 — Overlapping weather systems
 
 - [x] Add two independently drifting, wind-aligned convective cells with distinct growth/decay rhythms.
-- [x] Let the same moving cell field gently reshape cumulus/cumulonimbus interiors and concentrate precipitation into passing shower cores.
+- [x] Let the same moving cell field reshape cumulus/cumulonimbus coverage and interiors, building towers in local clear gaps as well as concentrating precipitation into passing shower cores.
 - [x] Keep shower, sleet, snow and virga intensity under existing user controls; zero precipitation remains visually dry.
 - [x] Confine the added weather-cell field to Snowglobe framing; retain existing Open Sky behaviour.
 - [ ] Tune cell size, overlap and pulse periods against the rendered Snowglobe; avoid visibly repetitive orbital paths.
