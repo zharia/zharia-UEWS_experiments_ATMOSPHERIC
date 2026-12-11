@@ -159,3 +159,10 @@ The render loop continues while paused, but simulation time is now advanced thro
 A source-level restore audit found that applying a saved camera pose alone was insufficient for orbit and free modes: the next render tick recomputed the camera from stale controller parameters and could move it away from the imported pose. Snapshot restore now also reconstructs orbit centre/radius/yaw/pitch or free-camera position/yaw/pitch from the validated pose. The reconstruction is isolated in pure helpers with numerical tests for orbit-position equivalence, free-camera direction equivalence, vertical viewing directions and degenerate vectors. The snapshot's camera mode is passed explicitly, and the renderer receives the snapshot configuration synchronously before controller state is restored, avoiding a one-frame race with React's post-render configuration effect.
 
 This is a source-level correction. The browser-level round-trip and visual continuity still require runtime verification; no such runtime result is claimed here.
+
+### Autonomous camera-mode restore semantics
+
+The camera-controller reconstruction applies to the interactive `orbit` and `free` modes. The `cinematic`, `diorama` and `follow` modes are intentionally autonomous: their next camera update derives a new target pose from simulation time, world framing and/or derived atmospheric state, then damps toward it. Importing a snapshot in one of these modes restores the serialized pose immediately, but the next render tick resumes the mode's prescribed motion and may move away from that pose. The snapshot therefore does not pin an autonomous camera to an arbitrary imported framing. This is expected mode behaviour, not an orbit/free controller-state defect.
+
+The browser acceptance test should cover both classes separately: interactive modes must retain the restored controller pose after subsequent frames; autonomous modes must resume their deterministic/config-driven motion without being misrepresented as persistent pose overrides. Exact visual equivalence still needs browser execution.
+
