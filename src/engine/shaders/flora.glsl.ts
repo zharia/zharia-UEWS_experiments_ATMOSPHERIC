@@ -6,6 +6,7 @@ precision highp float;
 in float aWindWeight;
 in float aMatKind;
 in vec4 aInstanceParam;
+in float aLightExposure;
 
 uniform float uTime;
 uniform vec3 uWindVector;
@@ -19,6 +20,7 @@ out vec2 vUv;
 out float vMatKind;
 out float vWindWeight;
 out vec4 vInstParam;
+out float vLightExposure;
 
 void main() {
   // Base world position of this instance root
@@ -54,6 +56,7 @@ void main() {
   vMatKind = aMatKind;
   vWindWeight = aWindWeight;
   vInstParam = aInstanceParam;
+  vLightExposure = aLightExposure;
 
   gl_Position = projectionMatrix * viewMatrix * localWorld;
 }
@@ -70,6 +73,7 @@ in vec2 vUv;
 in float vMatKind;
 in float vWindWeight;
 in vec4 vInstParam;
+in float vLightExposure;
 
 layout(location = 0) out vec4 fragColor;
 layout(location = 1) out vec4 materialData;
@@ -203,7 +207,7 @@ vec3 floraBumpNormal(vec3 p, vec3 geometricNormal, float matKind) {
 // leaf base-to-tip or bark segment length; UV.x follows the lamina/circumference.
 // A small world-space organ phase prevents every leaf on a specimen repeating
 // the same chromatogram while preserving continuity within each organ.
-vec3 floraChromatography(vec2 uv, vec3 worldPos, float seed, float matKind) {
+vec3 floraChromatography(vec2 uv, vec3 worldPos, float seed, float matKind, float lightExposure) {
   float organPhase = floraNoise3(worldPos * 3.7 + vec3(seed * 0.37));
   vec2 warp = vec2(
     floraNoise3(vec3(uv * vec2(3.1, 5.4), seed + organPhase * 7.0)),
@@ -234,8 +238,12 @@ vec3 floraChromatography(vec2 uv, vec3 worldPos, float seed, float matKind) {
   if (matKind < 1.5) {
     // Deciduous lamina: chlorophyll pools, carotenoid migration to tips/edges,
     // and anthocyanin accumulation in stressed or senescent patches.
-    float chlorophyll = smoothstep(0.30, 0.72, fieldA) * (0.78 + veins * 0.22);
-    float carotenoid = smoothstep(0.39, 0.73, fieldB) * (0.55 + tipAccumulation * 0.45);
+    float sunAcclimation = smoothstep(0.25, 0.82, lightExposure);
+    float shadeAcclimation = 1.0 - sunAcclimation;
+    float chlorophyll = smoothstep(0.30, 0.72, fieldA)
+      * (0.78 + veins * 0.22 + shadeAcclimation * 0.14);
+    float carotenoid = smoothstep(0.39, 0.73, fieldB)
+      * (0.55 + tipAccumulation * 0.45 + sunAcclimation * 0.18);
     float anthocyanin = smoothstep(0.57, 0.82, fieldC)
       * (0.38 + edgeAccumulation * 0.62);
     return vec3(0.91 + chlorophyll * 0.10 + carotenoid * 0.10 + anthocyanin * 0.09,
@@ -427,10 +435,10 @@ void main() {
   float materialGrain = vMatKind < 0.5
     ? (barkGrain - 0.5) * 0.22
     : pigment * (vMatKind > 2.5 ? 0.62 : 1.0);
-  vec3 chromatogram = floraChromatography(vUv, vWorldPos, plantSeed, vMatKind);
+  vec3 chromatogram = floraChromatography(vUv, vWorldPos, plantSeed, vMatKind, vLightExposure);
 
   // Tropical/subtropical pigment study. Pigment and surface response only:
-  // current scene geometry remains the existing alpine species assemblage.
+  // geometry and placement are supplied by the selected biome profile.
   if (uFloraPalette > 0.5 && vMatKind > 0.5 && vMatKind < 1.5) {
     float juvenileSignal = floraNoise3(vec3(plantSeed * 0.73, plantSeed * 1.91, 4.7));
     float juvenile = smoothstep(0.34, 0.78, juvenileSignal);
@@ -442,9 +450,12 @@ void main() {
 
     // Mature chlorophyll greens transition through carotenoid amber into
     // anthocyanin-rich copper/crimson on expanding leaves.
-    vec3 matureChlorophyll = vec3(0.54, 0.82, 0.43);
+    float sunAcclimation = smoothstep(0.25, 0.82, vLightExposure);
+    vec3 shadeChlorophyll = vec3(0.42, 0.70, 0.34);
+    vec3 sunChlorophyll = vec3(0.58, 0.82, 0.43);
+    vec3 matureChlorophyll = mix(shadeChlorophyll, sunChlorophyll, sunAcclimation);
     vec3 juvenileAnthocyanin = vec3(0.78, 0.19, 0.105);
-    vec3 carotenoidTransition = vec3(0.91, 0.48, 0.16);
+    vec3 carotenoidTransition = mix(vec3(0.86, 0.45, 0.19), vec3(0.98, 0.55, 0.18), sunAcclimation);
     vec3 tropicalLeaf = mix(matureChlorophyll, juvenileAnthocyanin, anthocyaninField);
     float transitionBand = smoothstep(0.20, 0.58, anthocyaninField)
       * (1.0 - smoothstep(0.62, 0.92, anthocyaninField));
@@ -474,7 +485,8 @@ void main() {
   vec3 keyDir = normalize(vec3(-0.35, 0.82, 0.44));
   float key = 0.32 + 0.68 * max(dot(n, keyDir), 0.0);
   float hemi = 0.76 + 0.24 * clamp(n.y * 0.5 + 0.5, 0.0, 1.0);
-  float tropicalLeafSheen = uFloraPalette > 0.5 && vMatKind > 0.5 && vMatKind < 1.5 ? 0.17 : 0.0;
+  float tropicalLeafSheen = uFloraPalette > 0.5 && vMatKind > 0.5 && vMatKind < 1.5
+    ? mix(0.09, 0.22, smoothstep(0.25, 0.82, vLightExposure)) : 0.0;
   float sheen = pow(max(dot(reflect(-keyDir, n), normalize(uCameraPos - vWorldPos)), 0.0), 18.0)
     * (vMatKind > 0.5 ? 0.10 + uRainIntensity * 0.10 + tropicalLeafSheen : 0.025);
   vec3 col = albedo * key * hemi * 1.14 + sheen * vec3(0.42, 0.48, 0.34);
