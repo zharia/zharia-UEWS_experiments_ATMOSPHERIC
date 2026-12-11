@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { AtmosphericModel } from '../simulation/AtmosphericModel';
+import { advanceSimulationClock } from '../simulation/clock';
 import { clamp } from '../simulation/prng';
 import type {
   CameraMode,
