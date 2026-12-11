@@ -1,0 +1,297 @@
+# Real-Time Atmospheric Systems Workstream
+
+**Status:** planned  
+**Priority:** high  
+**Scope:** incremental improvements to the live ATMOSPHERIC experience  
+**Product constraint:** remain a procedural, interactive real-time visual system; do not evolve into a numerical weather prediction (NWP), climate, or cloud-microphysics simulator.  
+**Research index:** [Algorithm and Research Reference Catalogue](./ALGORITHM_AND_RESEARCH_CATALOGUE.md)
+
+## 1. Objective
+
+Implement the research-informed systems identified in the algorithm catalogue: more coherent atmospheric controls, continuous wind-driven cloud evolution, recognisable cloud morphology, coherent precipitation, and more stable temporal rendering. Make selective use of low-cost scientific relationships where they improve visible behaviour.
+
+The objective is **perceptual gain per unit of runtime and engineering cost**. The workstream should improve the behaviour of existing state, fields and render passes before introducing new subsystems.
+
+### Explicit non-goals
+
+- No Navier–Stokes or other general-purpose fluid solver.
+- No prognostic cloud microphysics, hydrometeor size distributions, or water-mass conservation system.
+- No high-resolution 3-D weather grid or CPU/GPU simulation volume.
+- No requirement that Artistic Mode obey physical constraints.
+- No increase in ray-march sample counts as the default remedy for visual shortcomings.
+- No geospatial Earth, climate, or operational weather-data integration in this workstream.
+
+## 2. Engineering principles
+
+1. **Preserve real-time performance.** Measure baseline GPU frame time, CPU frame time, memory and dynamic-resolution behaviour before changing rendering cost.
+2. **Prefer existing architecture.** Reuse `AtmosphericModel`, existing uniforms, procedural noise/weather maps, current cloud ray marcher and temporal pass wherever practicable.
+3. **Separate controls from derived quantities.** User-facing artistic controls remain authoritative in Artistic Mode. Research-derived values inform Meteorological Mode and may be blended or overridden intentionally.
+4. **Use explicit units.** Document temperature (°C or K), pressure (hPa or Pa), relative humidity (0–1 or %), altitude/distance (km or scene units), wind speed and vector coordinate spaces at module boundaries.
+5. **Keep time-step behaviour stable.** Evolve state using elapsed time, not frame count; clamp pathological deltas and ensure pause/resume and deterministic snapshots remain coherent.
+6. **Bound every heuristic.** Define valid input ranges, output ranges, smoothing constants and fallback behaviour. Avoid NaN/Infinity propagation.
+7. **Validate visual value and cost.** Each sprint records before/after observations and frame-time impact at fixed camera, seed, preset, resolution and quality settings.
+8. **Maintain provenance.** Update the research catalogue whenever a method is introduced or materially adapted. Distinguish reference algorithm, adaptation and heuristic.
+
+## 3. Milestone overview
+
+| Milestone | Focus | Expected result | Priority |
+|---|---|---|---|
+| M0 | Baseline, contracts and instrumentation | Reproducible quality/performance baseline and explicit state/unit contracts | Gate |
+| M1 | Thermodynamic helper functions and solar position | More coherent cloud base and sun movement at negligible runtime cost | High |
+| M2 | Wind-driven procedural advection | Clouds evolve and travel coherently rather than merely changing opacity | Highest |
+| M3 | Morphology and precipitation coupling | Cloud types, rain shafts, virga and mist respond coherently to atmospheric state | High |
+| M4 | Temporal reconstruction and adaptive quality | More stable clouds with fewer artefacts and no indiscriminate sample increase | High |
+| M5 | Ecosystem response and final integration | Existing flora responds more coherently to weather; system-wide tuning and acceptance | Medium |
+
+Milestones are sequential where dependencies require it, but implementation may overlap after the relevant contracts are established. Do not begin expensive work merely to keep all milestones active.
+
+---
+
+## 4. Milestones and sprints
+
+### M0 — Baseline, state contracts and measurement
+
+**Purpose:** establish a trustworthy comparison point before algorithmic changes.
+
+#### Sprint 0.1 — Runtime baseline
+- [ ] Capture baseline CPU frame time, GPU frame time where measurable, FPS, dynamic render scale, memory and render-target formats.
+- [ ] Record representative scenes: clear sky, cumulus, cumulonimbus, stratus/mist, precipitation, snowglobe and open-sky framing.
+- [ ] Fix camera, seed, preset, viewport size and quality profile for repeatable comparisons.
+- [ ] Identify the target hardware/browser profile and define a performance budget; use current performance as the baseline rather than inventing a universal target.
+- [ ] Record known visual defects and artefacts before modifications.
+
+**Acceptance:** repeatable baseline procedure and results are documented; performance instrumentation does not materially perturb the frame loop.
+
+#### Sprint 0.2 — State and units audit
+- [ ] Trace atmospheric inputs from UI/types through `AtmosphericModel` into renderer uniforms.
+- [ ] Document units, coordinate spaces, ranges, defaults and ownership for temperature, humidity, pressure, wind, shear, cloud base/height, precipitation and solar time.
+- [ ] Identify duplicated, ambiguous or implicitly converted values.
+- [ ] Define the distinction between user controls, derived meteorological helper values and visual output parameters.
+- [ ] Confirm pause/resume, snapshot import/export and deterministic seed behaviour.
+
+**Acceptance:** a concise state contract exists; no new physical helper is added until its inputs and outputs have explicit units and bounds.
+
+### M1 — Low-cost thermodynamic and solar calculations
+
+**Purpose:** improve global coherence using inexpensive scalar calculations, not a weather solver.
+
+#### Sprint 1.1 — Temperature-aware dewpoint and LCL-inspired cloud base
+- [ ] Review the existing humidity-only cloud-base heuristic and all call sites.
+- [ ] Implement a documented dewpoint approximation using air temperature and relative humidity, with guarded domains and explicit Celsius/Kelvin conversion.
+- [ ] Derive an LCL-inspired estimate using a recognised low-cost approximation; document assumptions and validity range.
+- [ ] Keep artistic cloud-base offset, clamp and override controls separate from the derived estimate.
+- [ ] Define behaviour for near-zero humidity, supersaturation, invalid inputs and extreme temperatures.
+- [ ] Add numerical tests against published/example reference values and invariant tests for finite, bounded, monotonic behaviour.
+- [ ] Compare output against current presets; tune only the visual mapping, not the underlying thermodynamic equation.
+
+**Acceptance:** cloud-base response depends coherently on temperature and humidity; outputs are finite and bounded; the visual controls remain responsive; no measurable frame-time regression. Label it an LCL estimate/parameterization, not a full parcel model.
+
+#### Sprint 1.2 — Compact solar-position calculation
+- [ ] Identify the current time-of-day curve and all dependencies.
+- [ ] Implement a compact solar-position calculation using date, time, latitude and longitude when supplied.
+- [ ] Keep local time/time-zone conversion at the input boundary; calculations should use a defined time standard.
+- [ ] Preserve an artistic sun path as a deliberate override and provide a sensible default location/date when geographic inputs are absent.
+- [ ] Validate sunrise/sunset, solar-noon and seasonal trends against a trusted reference calculator or published test cases.
+- [ ] Ensure sun direction updates existing lighting uniforms without adding a render pass.
+
+**Acceptance:** solar direction changes smoothly and plausibly across time/date/location; legacy artistic control remains available; negligible CPU/GPU cost.
+
+### M2 — Wind-driven procedural cloud evolution
+
+**Purpose:** make the atmosphere feel alive through coherent motion of existing procedural fields.
+
+#### Sprint 2.1 — Wind-field contract and coordinate advection
+- [ ] Trace current wind and shear controls through atmospheric state, weather map and cloud shader.
+- [ ] Define wind-vector coordinate space, units, altitude dependence and sign conventions.
+- [ ] Implement time-based advection of existing cloud/noise coordinates using wind vectors.
+- [ ] Add height-dependent drift/shear using a compact analytic profile; avoid a 3-D velocity grid.
+- [ ] Ensure advection is frame-rate independent and stable across pause/resume and variable frame deltas.
+- [ ] Separate global translation from local turbulent deformation so each can be tuned independently.
+- [ ] Add deterministic tests for zero wind, constant wind, direction reversal and elapsed-time equivalence.
+
+**Acceptance:** constant wind produces predictable cloud displacement; changing wind direction changes drift smoothly; results are independent of frame rate within tolerance; no persistent CPU-side volumetric state is introduced.
+
+#### Sprint 2.2 — Turbulent deformation and weather-map flow
+- [ ] Audit the existing curl-noise construction before describing it as divergence-free.
+- [ ] Confirm whether the weather-map flow channel is used and whether its semantics are documented.
+- [ ] Use bounded domain warping or a mathematically valid curl field for local deformation where it improves cloud edges.
+- [ ] Reuse existing noise textures and sampling where possible; do not add a new 3-D texture unless profiling demonstrates a compelling benefit.
+- [ ] Prevent texture-coordinate drift from losing periodicity or sampling outside intended domains.
+- [ ] Expose a small number of meaningful controls for turbulence scale/intensity rather than many low-level knobs.
+
+**Acceptance:** cloud detail deforms continuously without obvious swimming, discontinuities or unbounded distortion; the implementation's mathematical claims match its actual construction.
+
+#### Sprint 2.3 — Cloud evolution and lifecycle coherence
+- [ ] Replace purely independent opacity oscillation with coordinated evolution of coverage, density, vertical extent and erosion.
+- [ ] Use smooth transitions between forming, growing, mature, decaying and dissipating phases.
+- [ ] Couple lifecycle progression to existing humidity, instability/updraft, shear and wind inputs through bounded rules.
+- [ ] Keep event timing seeded and reproducible where deterministic snapshots require it.
+- [ ] Ensure cloud fields evolve continuously when presets or controls change; avoid hard state discontinuities.
+
+**Acceptance:** cloud evolution is perceptibly multidimensional, not just opacity pulsing; lifecycle transitions are continuous and reproducible; no fluid solver or high-resolution state grid is required.
+
+### M3 — Cloud morphology and precipitation coherence
+
+**Purpose:** strengthen the visual identity of cloud forms and make precipitation appear to originate from plausible atmospheric conditions.
+
+#### Sprint 3.1 — Morphology profiles
+- [ ] Audit the six existing morphology profiles and identify where their parameters currently affect density, vertical shape, shear and erosion.
+- [ ] Use research-backed cloud morphology observations to refine vertical profiles and characteristic features.
+- [ ] Improve cumulonimbus anvil development, cumulus vertical growth, cirrus filament structure, and stratus/stratocumulus layering using existing shader controls.
+- [ ] Define transition behaviour when morphology changes during runtime.
+- [ ] Keep profile parameters data-driven in presets rather than scattering type-specific conditionals through shader code.
+- [ ] Record visual comparisons at fixed camera/seed and assess additional shader operations.
+
+**Acceptance:** each morphology is distinguishable by shape and evolution, not merely colour; transitions are smooth; no additional render pass is required.
+
+#### Sprint 3.2 — Rain shafts, virga and fog coupling
+- [ ] Trace existing precipitation, cloud-base, humidity, temperature and wind parameters.
+- [ ] Derive bounded precipitation visibility/intensity from cloud depth, moisture and existing storm state.
+- [ ] Couple virga fade/evaporation appearance to sub-cloud humidity and temperature using an explicitly heuristic relationship.
+- [ ] Apply wind drift to precipitation streaks and shafts consistently with the wind-field convention.
+- [ ] Improve valley/terrain mist placement using existing depth and terrain data; avoid a new volumetric simulation grid.
+- [ ] Preserve artistic overrides and avoid implying that droplet microphysics is solved.
+- [ ] Add tests for monotonic/bounded relationships and deterministic event behaviour.
+
+**Acceptance:** rain visibly originates from cloud regions; virga dissipates coherently below cloud base; fog/mist respects scene depth; effects remain bounded and inexpensive.
+
+#### Sprint 3.3 — Weather-state transition integrity
+- [ ] Audit preset switching and live slider changes for discontinuities across cloud, wind, rain, fog and lightning state.
+- [ ] Introduce time-based smoothing only where abrupt transitions are visually disruptive.
+- [ ] Ensure smoothing does not add excessive latency to direct user controls.
+- [ ] Verify storm/lightning events remain synchronized with storm potential and cloud morphology without simulating electrical discharge physics.
+
+**Acceptance:** weather changes feel continuous while controls remain immediate; seeded snapshots reproduce the same initial state and deterministic event sequence within the documented contract.
+
+### M4 — Temporal reconstruction and adaptive quality
+
+**Purpose:** improve quality per ray-march sample by reducing history artefacts and allocating work intelligently.
+
+#### Sprint 4.1 — Reprojection correctness audit
+- [ ] Trace current history UV calculation and camera-motion assumptions in the temporal pass.
+- [ ] Determine where far-field reprojection is valid and where it fails for nearby cloud structures.
+- [ ] Audit history reset/invalidation on camera cuts, projection changes, viewport resize, quality changes and scene-mode transitions.
+- [ ] Identify disocclusion and invalid-history cases.
+- [ ] Add a reproducible camera-motion test matrix and capture representative artefacts.
+
+**Acceptance:** documented reprojection assumptions and a reproducible list of failure cases; no speculative shader rewrite before the audit is complete.
+
+#### Sprint 4.2 — History validation and disocclusion rejection
+- [ ] Add validity checks using available depth, motion assumptions, current-frame neighbourhood and history bounds.
+- [ ] Refine neighbourhood clamping to reduce ghosting without erasing legitimate thin cloud detail.
+- [ ] Reject history on invalid UVs, disocclusions and incompatible frame state.
+- [ ] Tune history weight based on confidence rather than applying one fixed accumulation strength everywhere.
+- [ ] Test fast camera motion, static camera, cloud motion, scene transitions and low render scales.
+
+**Acceptance:** materially reduced ghosting and trails in the test matrix; thin cloud structures remain legible; no increase in ray-march samples is required to obtain the improvement.
+
+#### Sprint 4.3 — Adaptive sampling and performance tuning
+- [ ] Profile the cloud pass to identify dominant GPU costs before changing sampling.
+- [ ] Review existing adaptive step sizing and dynamic resolution scaling for stability and interaction.
+- [ ] Where beneficial, allocate samples using density/lighting/temporal confidence rather than globally increasing the count.
+- [ ] Preserve hysteresis to prevent quality oscillation.
+- [ ] Compare fixed-quality and adaptive modes on the baseline scene set.
+- [ ] Document quality/performance trade-offs and safe fallback settings.
+
+**Acceptance:** equal or better perceived quality at the same or lower GPU cost on representative scenes; no unstable resolution/quality oscillation.
+
+### M5 — Ecosystem response and integration
+
+**Purpose:** make the existing procedural environment respond coherently to the improved atmosphere, without expanding into an ecosystem simulator.
+
+#### Sprint 5.1 — Flora response coherence
+- [ ] Audit existing wind sway, wetness, frost/snow and lightning illumination inputs.
+- [ ] Ensure flora wind response uses the same wind direction and time basis as cloud/precipitation advection.
+- [ ] Smooth transitions for wetness, frost and snow accumulation appearance using bounded visual state.
+- [ ] Avoid per-frame CPU updates across individual plant instances where shader uniforms or shared attributes suffice.
+- [ ] Validate that weather changes do not cause visible popping or excessive instance updates.
+
+**Acceptance:** flora responds consistently to atmospheric conditions and wind; GPU instancing remains effective; no ecological growth simulation is introduced.
+
+#### Sprint 5.2 — Cross-system integration and tuning
+- [ ] Tune representative combinations: warm humid cumulus, dry high cloud, strong-shear cumulonimbus, stratus/fog, rain/virga and clear-sky solar transitions.
+- [ ] Verify Artistic Mode overrides remain expressive and Meteorological Mode uses the improved derived relationships.
+- [ ] Verify Snowglobe and Open Sky modes, camera movement, resize, pause/resume and snapshot import/export.
+- [ ] Update presets only after the underlying behaviour is stable.
+- [ ] Update README claims to reflect actual implementation fidelity.
+
+**Acceptance:** integrated weather states remain visually coherent across both scene framings and all supported controls; no new feature regresses deterministic snapshots or core interaction.
+
+#### Sprint 5.3 — Final performance and research documentation
+- [ ] Repeat M0 baseline captures under identical conditions.
+- [ ] Compare CPU/GPU frame time, memory, dynamic resolution, visual artefacts and quality.
+- [ ] Remove experiments that do not justify their cost or retain them behind an explicit quality option if appropriate.
+- [ ] Update the algorithm catalogue with implementation locations, equations/approximations, references, units, cost and known limitations.
+- [ ] Record deferred ideas and why they were rejected or postponed.
+
+**Acceptance:** final performance report demonstrates the cost of the workstream; catalogue and README accurately describe what is implemented; all accepted work has tests or documented visual acceptance evidence.
+
+---
+
+## 5. Cross-cutting verification
+
+### Numerical and deterministic checks
+- Finite outputs for all valid and invalid boundary inputs.
+- Explicit unit conversion and range enforcement.
+- Monotonicity where a relationship is expected to be monotonic.
+- Time-step/frame-rate independence within defined tolerance.
+- Deterministic seeded initial conditions and repeatable event scheduling.
+- Stable pause/resume and snapshot import/export.
+- Periodicity and boundedness for advected procedural coordinates where periodic textures are used.
+
+### Visual acceptance matrix
+Use fixed seeds, camera paths, viewport sizes and quality settings for:
+- sunrise → solar noon → sunset → night;
+- calm wind → strong wind → reversed wind;
+- low humidity → high humidity at more than one temperature;
+- cumulus growth and dissipation;
+- cumulonimbus with anvil and precipitation;
+- virga in dry sub-cloud air versus rain in moist sub-cloud air;
+- static camera versus fast camera movement;
+- Snowglobe versus Open Sky;
+- pause/resume and live preset changes.
+
+### Performance acceptance
+- Compare against the M0 baseline on the same hardware/browser and viewport.
+- Report median and high-percentile frame time where available, not FPS alone.
+- Record CPU and GPU costs separately where measurement permits.
+- Record memory and texture/render-target changes.
+- No milestone is accepted solely because it builds or passes type-checking; visual and runtime acceptance are required.
+- If a proposed improvement breaches the agreed performance budget, simplify it, make it optional, or defer it.
+
+## 6. Dependency and implementation order
+
+```text
+M0 Baseline + Contracts
+  ├── M1 Thermodynamic + Solar Helpers
+  ├── M2 Wind Advection
+  │     └── M3 Morphology + Precipitation Coupling
+  └── M4 Temporal Reconstruction
+          └── M5 Integration + Final Tuning
+```
+
+M1 and M2 can proceed independently after M0 contracts. M3 depends on stable wind and cloud-state semantics from M2. M4 can proceed after M0 and should be coordinated with M2/M3 to avoid repeatedly retuning history around changing cloud motion. M5 integrates all accepted work.
+
+## 7. Deferred research directions
+
+The following remain catalogue references, not implementation commitments:
+- Full Navier–Stokes / shallow-water / large-eddy atmospheric flow.
+- Cloud microphysics and explicit water/ice phase budgets.
+- High-resolution 3-D weather grids and volumetric state textures.
+- Full multiple-scattering solutions that require costly additional integration.
+- Multi-layer cloud-volume architecture.
+- Data assimilation or real-world weather feeds.
+
+Reconsider only if a demonstrated visual requirement cannot be met by the existing procedural architecture and the expected perceptual gain justifies the measured cost.
+
+## 8. Workstream completion definition
+
+This workstream is complete when:
+- all accepted M1–M5 deliverables are implemented or explicitly deferred with rationale;
+- the atmosphere exhibits coherent solar motion, cloud-base response, wind-driven cloud evolution, morphology and precipitation behaviour;
+- temporal artefacts are measurably reduced;
+- flora and atmospheric effects share consistent environmental inputs;
+- performance remains within the budget established in M0;
+- tests, visual acceptance evidence, README and research catalogue agree with the implementation.
+
+**Maintenance rule:** update this workstream whenever scope, dependencies, acceptance criteria or implementation decisions change. Keep sprint checkboxes honest; mark an item complete only after its acceptance evidence exists.
