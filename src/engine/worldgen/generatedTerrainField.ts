@@ -17,6 +17,11 @@ export interface GeneratedTerrainField {
 const TERRAIN_BASE = -0.32;
 const TERRAIN_RELIEF = 2.1;
 
+/** Converts world-space terrain height back to the WFC field's unit elevation. */
+export function normalisedTerrainElevation(worldHeight: number): number {
+  return THREE.MathUtils.clamp((worldHeight - TERRAIN_BASE) / TERRAIN_RELIEF, 0.025, 0.98);
+}
+
 /**
  * Materialises the seeded hierarchical geomorphology into one finite-resolution field.
  * The same bilinear sampler is intended for CPU placement and GPU texture
