@@ -1,0 +1,77 @@
+import * as THREE from 'three';
+import { sampleProceduralTerrain, type WorldBiome } from './proceduralWorld';
+
+export interface GeneratedTerrainField {
+  readonly seed: number;
+  readonly biome: WorldBiome;
+  readonly resolution: number;
+  readonly extent: number;
+  /** World-space height samples, row-major from -extent to +extent. */
+  readonly heights: Float32Array;
+  readonly texture: THREE.DataTexture;
+  sampleHeight(x: number, z: number): number;
+  dispose(): void;
+}
+
+const TERRAIN_BASE = -0.32;
+const TERRAIN_RELIEF = 1.75;
+
+/**
+ * Materialises the seeded fractal terrain into one finite-resolution field.
+ * The same bilinear sampler is intended for CPU placement and GPU texture
+ * sampling; no second procedural height equation is introduced.
+ */
+export function createGeneratedTerrainField(
+  seed: number,
+  biome: WorldBiome,
+  resolution = 257,
+  extent = 5.02,
+): GeneratedTerrainField {
+  if (!Number.isInteger(resolution) || resolution < 3 || resolution > 1025 ||
+      !(extent > 0) || !Number.isFinite(extent)) {
+    throw new RangeError('Generated terrain requires resolution 3..1025 and a positive finite extent');
+  }
+
+  const heights = new Float32Array(resolution * resolution);
+  const step = (extent * 2) / (resolution - 1);
+  for (let z = 0; z < resolution; z++) {
+    const wz = -extent + z * step;
+    for (let x = 0; x < resolution; x++) {
+      const wx = -extent + x * step;
+      const sample = sampleProceduralTerrain(wx, wz, seed, biome);
+      // Keep a shallow coastal shelf below the sea plane; expose a bounded
+      // vertical range for the snowglobe rather than raw unitless elevation.
+      const radial = Math.hypot(wx, wz);
+      const edge = THREE.MathUtils.smoothstep(radial, extent * 0.72, extent);
+      const elevation = TERRAIN_BASE + sample.elevation * TERRAIN_RELIEF;
+      heights[z * resolution + x] = THREE.MathUtils.lerp(elevation, -0.32, edge);
+    }
+  }
+
+  const texture = new THREE.DataTexture(
+    heights, resolution, resolution, THREE.RedFormat, THREE.FloatType,
+  );
+  texture.wrapS = THREE.ClampToEdgeWrapping;
+  texture.wrapT = THREE.ClampToEdgeWrapping;
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearFilter;
+  texture.generateMipmaps = false;
+  texture.unpackAlignment = 1;
+  texture.needsUpdate = true;
+
+  const sampleHeight = (x: number, z: number): number => {
+    const u = THREE.MathUtils.clamp((x + extent) / (2 * extent), 0, 1) * (resolution - 1);
+    const v = THREE.MathUtils.clamp((z + extent) / (2 * extent), 0, 1) * (resolution - 1);
+    const x0 = Math.floor(u), z0 = Math.floor(v);
+    const x1 = Math.min(resolution - 1, x0 + 1), z1 = Math.min(resolution - 1, z0 + 1);
+    const tx = u - x0, tz = v - z0;
+    const a = THREE.MathUtils.lerp(heights[z0 * resolution + x0], heights[z0 * resolution + x1], tx);
+    const b = THREE.MathUtils.lerp(heights[z1 * resolution + x0], heights[z1 * resolution + x1], tx);
+    return THREE.MathUtils.lerp(a, b, tz);
+  };
+
+  return {
+    seed, biome, resolution, extent, heights, texture, sampleHeight,
+    dispose: () => texture.dispose(),
+  };
+}
