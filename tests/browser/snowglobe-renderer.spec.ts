@@ -45,3 +45,49 @@ test('snowglobe renderer compiles and draws its composite sky shader', async ({ 
   await mkdir('test-results', { recursive: true });
   await writeFile('test-results/snowglobe-renderer-frame.png', frame);
 });
+
+test('tropical flora profile rebuilds and renders its distinct botanical geometry', async ({ page }, testInfo) => {
+  const consoleErrors: string[] = [];
+  const pageErrors: string[] = [];
+
+  page.on('console', (message) => {
+    if (message.type() === 'error') consoleErrors.push(message.text());
+  });
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+
+  await page.goto('/');
+  const canvas = page.locator('canvas').first();
+  await expect(canvas).toBeVisible();
+  await expect(page.getByText('WebGL 2 Required')).toHaveCount(0);
+
+  const biomeSelector = page.getByRole('combobox', { name: 'Flora pigment study' });
+  await biomeSelector.selectOption('tropical_subtropical');
+  await expect(biomeSelector).toHaveValue('tropical_subtropical');
+
+  // The palette switch rebuilds the active flora batches. Give the new
+  // geometry and shader variants a complete frame to compile and render.
+  await page.waitForTimeout(1400);
+
+  const dimensions = await canvas.evaluate((element) => ({
+    width: (element as HTMLCanvasElement).width,
+    height: (element as HTMLCanvasElement).height,
+    context: Boolean((element as HTMLCanvasElement).getContext('webgl2')),
+  }));
+  expect(dimensions.context).toBe(true);
+  expect(dimensions.width).toBeGreaterThan(0);
+  expect(dimensions.height).toBeGreaterThan(0);
+
+  const shaderErrors = consoleErrors.filter((message) =>
+    /shader error|webglprogram|glsl|link program/i.test(message)
+  );
+  expect(shaderErrors, consoleErrors.join('\\n')).toEqual([]);
+  expect(pageErrors).toEqual([]);
+
+  const frame = await page.screenshot();
+  await testInfo.attach('tropical-flora-renderer-frame', {
+    body: frame,
+    contentType: 'image/png',
+  });
+  await mkdir('test-results', { recursive: true });
+  await writeFile('test-results/tropical-flora-renderer-frame.png', frame);
+});
