@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { sampleProceduralTerrain, type WorldBiome } from './proceduralWorld';
+import type { WorldBiome } from './proceduralWorld';
+import { synthesizeTerrainWfc } from './terrainWfc';
 
 export interface GeneratedTerrainField {
   readonly seed: number;
@@ -14,7 +15,7 @@ export interface GeneratedTerrainField {
 }
 
 const TERRAIN_BASE = -0.32;
-const TERRAIN_RELIEF = 4.4;
+const TERRAIN_RELIEF = 2.1;
 
 /**
  * Materialises the seeded hierarchical geomorphology into one finite-resolution field.
@@ -32,18 +33,32 @@ export function createGeneratedTerrainField(
     throw new RangeError('Generated terrain requires resolution 3..1025 and a positive finite extent');
   }
 
+  // Solve terrain at a coarser geomorphological scale, then resample this
+  // authoritative WFC field for the renderer's higher-resolution texture.
+  const macroResolution = 25;
+  const macroHeights = synthesizeTerrainWfc(seed, biome, macroResolution);
+  const sampleMacro = (u: number, v: number): number => {
+    const gx = THREE.MathUtils.clamp(u, 0, 1) * (macroResolution - 1);
+    const gz = THREE.MathUtils.clamp(v, 0, 1) * (macroResolution - 1);
+    const x0 = Math.floor(gx), z0 = Math.floor(gz);
+    const x1 = Math.min(macroResolution - 1, x0 + 1);
+    const z1 = Math.min(macroResolution - 1, z0 + 1);
+    const tx = gx - x0, tz = gz - z0;
+    const a = THREE.MathUtils.lerp(macroHeights[z0 * macroResolution + x0], macroHeights[z0 * macroResolution + x1], tx);
+    const b = THREE.MathUtils.lerp(macroHeights[z1 * macroResolution + x0], macroHeights[z1 * macroResolution + x1], tx);
+    return THREE.MathUtils.lerp(a, b, tz);
+  };
+
   const heights = new Float32Array(resolution * resolution);
   const step = (extent * 2) / (resolution - 1);
   for (let z = 0; z < resolution; z++) {
     const wz = -extent + z * step;
     for (let x = 0; x < resolution; x++) {
       const wx = -extent + x * step;
-      const sample = sampleProceduralTerrain(wx, wz, seed, biome);
-      // Keep a shallow coastal shelf below the sea plane; expose a bounded
-      // vertical range for the snowglobe rather than raw unitless elevation.
+      const elevation = TERRAIN_BASE + sampleMacro(x / (resolution - 1), z / (resolution - 1)) * TERRAIN_RELIEF;
+      // Retain the circular snowglobe's shallow coastal shelf.
       const radial = Math.hypot(wx, wz);
       const edge = THREE.MathUtils.smoothstep(radial, extent * 0.72, extent);
-      const elevation = TERRAIN_BASE + sample.elevation * TERRAIN_RELIEF;
       heights[z * resolution + x] = THREE.MathUtils.lerp(elevation, -0.32, edge);
     }
   }
