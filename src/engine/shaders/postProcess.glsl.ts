@@ -26,6 +26,8 @@ uniform float uAoEnabled;
 uniform float uBloomEnabled;
 uniform float uCelStrength;
 uniform float uEdgeStrength;
+uniform float uFloraOutlineEnabled;
+uniform float uFloraOutlineStrength;
 uniform float uAoStrength;
 uniform float uBloomStrength;
 
@@ -140,6 +142,39 @@ void main() {
       float edge = max(depthEdge * 0.72, normalEdge * 0.48);
       float materialAllowance = 0.24 + 0.38 * snowMask + 0.14 * mineralMask + 0.08 * flowerMask + 0.06 * softGroundMask;
       color *= 1.0 - edge * uEdgeStrength * materialAllowance * 0.24;
+    }
+  }
+
+  // Ink only botanical silhouettes and organ boundaries. The semantic
+  // material MRT prevents terrain/snow edges from inheriting this treatment.
+  if (uFloraOutlineEnabled > 0.5 && hasSurface) {
+    float centreId = floor(texture(uMaterialTex, vUv).r * 255.0 + 0.5);
+    if (centreId > 0.5) {
+      float outline = 0.0;
+      const vec2 outlineOffsets[8] = vec2[8](
+        vec2(-1.0, -1.0), vec2(0.0, -1.0), vec2(1.0, -1.0),
+        vec2(-1.0, 0.0),                         vec2(1.0, 0.0),
+        vec2(-1.0, 1.0),  vec2(0.0, 1.0),  vec2(1.0, 1.0)
+      );
+      float centreDepth = linearDepth(depth);
+      for (int i = 0; i < 8; i++) {
+        vec2 suv = vUv + outlineOffsets[i] * uDepthTexel * 1.35;
+        float neighbourDepthRaw = texture(uDepthTex, suv).r;
+        float neighbourId = floor(texture(uMaterialTex, suv).r * 255.0 + 0.5);
+        bool neighbourSurface = neighbourDepthRaw < 0.99999;
+        float relativeDepthGap = neighbourSurface
+          ? abs(linearDepth(neighbourDepthRaw) - centreDepth) / max(centreDepth, 0.08)
+          : 1.0;
+        float silhouette = neighbourSurface && neighbourId > 0.5
+          ? 0.0 : smoothstep(0.0025, 0.025, relativeDepthGap);
+        float organBoundary = neighbourSurface && abs(neighbourId - centreId) > 0.5 ? 0.72 : 0.0;
+        outline = max(outline, max(silhouette, organBoundary));
+      }
+      // Slightly softened ink retains the hand-illustrated look without
+      // filling fine leaf gaps or turning dense crowns into black masses.
+      float ink = smoothstep(0.18, 0.82, outline) * uFloraOutlineStrength;
+      vec3 inkColour = vec3(0.018, 0.026, 0.023);
+      color = mix(color, inkColour, clamp(ink * 0.88, 0.0, 0.92));
     }
   }
 
