@@ -111,15 +111,17 @@ Flora surface detail now combines higher-frequency world-space pigment with orga
 
 ## Flora pigment study profiles
 
-The Scene & Time controls expose an **Alpine baseline** and a **Tropical / subtropical lowlands** study selector. Alpine remains the default. Switching the study rebuilds only the deterministic flora batches; it does not regenerate the terrain, cloud field or weather textures.
+The Scene & Time controls expose an **Alpine baseline** and a **Tropical / subtropical lowlands** biome selector. Alpine remains the default. Switching the biome rebuilds only the deterministic flora batches; it does not regenerate terrain, cloud fields or weather textures.
 
-The tropical/subtropical study now changes both botanical architecture and optical response:
+The tropical/subtropical profile uses a separate species assemblage and habitat placement:
 
-- Lowland birch/oak canopy placements are reassigned to a dedicated tropical broadleaf geometry family. Its procedurally varied specimens combine ovate entire leaves, sagittate aroid-like blades and deeply lobed leaves on petioles around a woody central framework. These are distinct meshes, not alpine tree meshes recoloured by the shader.
-- Moist forest-floor fern placements are partly reassigned to smaller tropical broadleaf understory specimens. Drier fern sites remain ferns.
-- Upper-slope spruce, pine and krummholz placements remain in place, giving the small scene an elevational transition rather than a wholesale tropical repaint.
-- The shader retains specimen-coherent juvenile flush, copper/crimson anthocyanin fields, carotenoid transition bands, mature chlorophyll greens, irregular pale variegation and stronger broadleaf cuticular sheen.
+- **Canopy:** Ficus-like broadleaf trees and palms occupy moist, gently sloping lowland sites. The generator builds distinct woody branching/leaf and palm-frond architectures rather than recolouring birch or oak.
+- **Understory:** Monstera, Alocasia, Croton and tropical ferns are distributed as a moisture-gated shade stratum. Their geometry uses distinct leaf silhouettes and growth forms.
+- **Habitat selection:** Bridson Poisson-disc sampling controls spacing; slope, elevation and a deterministic moisture field gate establishment. Canopy and understory use separate sampling scales and probabilities.
+- **Pigmentation:** the shader applies specimen-coherent juvenile flush, copper/crimson anthocyanin fields, carotenoid transition bands, mature chlorophyll greens, irregular pale variegation and stronger broadleaf cuticular sheen.
 
-**Scope boundary:** this is a first tropical/subtropical lowland architecture and pigment pass, not a complete tropical ecosystem. It does not yet model palms, epiphytes, lianas, species-specific venation, sun/shade acclimation or quantified pigment concentrations. The broadleaf archetypes are morphological approximations, not taxonomic claims that a given generated specimen is a particular species.
+The alpine profile retains birch, oak, spruce, pine, krummholz, alpine ferns, shrubs, reeds, grasses, mosses, lichens and alpine rosettes. The tropical profile is a distinct alternative, not an overlay on the alpine species set.
+
+**Scope boundary:** this is a first tropical/subtropical assemblage, not a complete biome simulation. The generated forms are procedural morphological archetypes, not exact taxonomic reconstructions. The current placement model is a compact deterministic habitat approximation; it does not yet simulate competition, succession, soil chemistry, canopy light transport or species-specific demographic processes. The palette treatment is qualitative, not a measurement of pigment concentration.
 
 The pigment treatment remains qualitative. Anthocyanin-rich juvenile flushing occurs in many tropical taxa, but presence, intensity, timing and ecological role are species-dependent; the shader does not impose a universal red flush or infer exact pigment concentrations from RGB values.
