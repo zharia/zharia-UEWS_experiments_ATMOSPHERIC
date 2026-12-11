@@ -525,6 +525,7 @@ export function createInitialConfig(): SimulationConfig {
   return {
     seed: 42819,
     worldFraming: 'snowglobe',
+    floraPalette: 'alpine',
     simulationMode: base.simulationMode,
     weatherPreset: base.id,
     timeOfDay: base.timeOfDay,
