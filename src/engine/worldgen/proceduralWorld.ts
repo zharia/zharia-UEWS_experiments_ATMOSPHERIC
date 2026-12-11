@@ -16,6 +16,8 @@ export interface HabitatCell extends TerrainSample {
   x: number;
   z: number;
   tile: HabitatTile;
+  flowAccumulation: number;
+  river: boolean;
 }
 
 const fract = (v: number) => v - Math.floor(v);
@@ -138,10 +140,11 @@ const TILE_WEIGHTS: Record<HabitatTile, number> = {
   water: 0.6, wetland: 0.8, riparian: 1.0, forest: 1.8, woodland: 1.2, grassland: 1.0, rock: 0.7,
 };
 
-function candidates(sample: TerrainSample, biome: WorldBiome): HabitatTile[] {
+function candidates(sample: TerrainSample, biome: WorldBiome, flowAccumulation: number, river: boolean, riverThreshold: number): HabitatTile[] {
   const out: HabitatTile[] = [];
-  if (sample.elevation < 0.095) out.push('water', 'wetland');
-  if (sample.moisture > 0.57 && sample.slope < 0.34) out.push('wetland', 'riparian');
+  const channelMargin = flowAccumulation >= riverThreshold * 0.48;
+  if (river) out.push('water', 'riparian');
+  if ((channelMargin || sample.moisture > 0.57) && sample.slope < 0.34) out.push('wetland', 'riparian');
   if (sample.moisture > 0.34 && sample.slope < 0.58) out.push('forest');
   if (sample.moisture > 0.22 && sample.slope < 0.72) out.push('woodland');
   if (sample.slope < 0.62) out.push('grassland');
@@ -190,6 +193,11 @@ export function collapseHabitatPatch(
     const env = sampleProceduralTerrain(x, z, seed, biome);
     return { x, z, ...env };
   });
+  const riverThreshold = Math.max(6, width * height * 0.012);
+  const hydrology = deriveHydrology(
+    Float32Array.from(samples, (sample) => sample.elevation),
+    width, height, cellSize, riverThreshold,
+  );
   const neighbours = (i: number) => {
     const x = i % width, z = Math.floor(i / width), out: number[] = [];
     if (x > 0) out.push(i - 1);
@@ -210,7 +218,9 @@ export function collapseHabitatPatch(
         return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
       };
     })();
-    const domains = samples.map((s) => candidates(s, biome));
+    const domains = samples.map((sample, i) => candidates(
+      sample, biome, hydrology.flowAccumulation[i], hydrology.river[i] === 1, riverThreshold,
+    ));
     const propagate = (start: number): boolean => {
       const queue = [start];
       while (queue.length) {
@@ -245,7 +255,11 @@ export function collapseHabitatPatch(
       domains[chosen.i] = [state];
       if (!propagate(chosen.i)) { failed = true; break; }
     }
-    if (!failed) return samples.map((s, i) => ({ ...s, tile: domains[i][0] }));
+    if (!failed) return samples.map((sample, i) => ({
+      ...sample, tile: domains[i][0],
+      flowAccumulation: hydrology.flowAccumulation[i],
+      river: hydrology.river[i] === 1,
+    }));
   }
   throw new Error('WFC failed to find a consistent habitat assignment after 24 deterministic restarts');
 }
