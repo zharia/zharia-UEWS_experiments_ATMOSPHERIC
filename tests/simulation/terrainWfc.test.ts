@@ -77,6 +77,7 @@ test('measured SRTM atlas contains valid exemplars for both terrain biomes', () 
     assert.equal(new Set(group.map((exemplar) => exemplar.normalisationLowMeters)).size, 1);
     assert.equal(new Set(group.map((exemplar) => exemplar.normalisationHighMeters)).size, 1);
   }
+  assert.ok(TERRAIN_EXEMPLARS.find((exemplar) => exemplar.name === 'Tropical Andes')?.source.includes('S13W072'));
   for (const exemplar of TERRAIN_EXEMPLARS) {
     assert.equal(exemplar.width, 65);
     assert.equal(exemplar.height, 65);
