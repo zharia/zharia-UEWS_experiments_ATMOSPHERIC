@@ -198,3 +198,33 @@ test('validated snapshot configuration is detached from the untrusted input obje
   result.scene.config.atmosphere.humidity = 20;
   assert.notEqual(source.config.atmosphere.humidity, 20);
 });
+
+
+test('meteorological cloud mass and erosion respond coherently to the shared lifecycle signal', () => {
+  const config = createInitialConfig();
+  config.simulationMode = 'meteorological';
+  const model = new AtmosphericModel();
+  const samples = Array.from({ length: 120 }, (_, index) =>
+    model.evaluate(config, index * 3.7)
+  );
+
+  const densityPerLifecycle = samples.map(
+    (sample) => sample.effectiveDensity / sample.lifecycleFactor
+  );
+  const waveFromLifecycle = samples.map(
+    (sample) => (sample.lifecycleFactor - 0.86) / 0.28
+  );
+  const erosionPerLifecycle = samples.map(
+    (sample) => sample.effectiveErosion / (1.08 - 0.16 * waveFromLifecycle[samples.indexOf(sample)])
+  );
+
+  assert.ok(Math.max(...densityPerLifecycle) - Math.min(...densityPerLifecycle) < 1e-10);
+  assert.ok(Math.max(...erosionPerLifecycle) - Math.min(...erosionPerLifecycle) < 1e-10);
+
+  const minPhase = samples.reduce((a, b) => a.lifecycleFactor < b.lifecycleFactor ? a : b);
+  const maxPhase = samples.reduce((a, b) => a.lifecycleFactor > b.lifecycleFactor ? a : b);
+  assert.ok(maxPhase.effectiveDensity > minPhase.effectiveDensity);
+  assert.ok(maxPhase.effectiveErosion < minPhase.effectiveErosion);
+  assert.ok(maxPhase.effectiveThicknessKm > minPhase.effectiveThicknessKm);
+  assert.ok(maxPhase.effectiveCoverage > minPhase.effectiveCoverage);
+});
