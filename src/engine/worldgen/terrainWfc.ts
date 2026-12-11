@@ -605,11 +605,33 @@ function integrateSlopes(codes: Int16Array, size: number, spacing: number): Floa
     for (let i = 0; i < current.length; i++) current[i] -= mean;
   }
 
-  let minimum = Infinity, maximum = -Infinity;
-  for (const value of current) { minimum = Math.min(minimum, value); maximum = Math.max(maximum, value); }
-  const range = Math.max(1e-6, maximum - minimum);
-  const output = new Float32Array(current.length);
-  for (let i = 0; i < current.length; i++) output[i] = 0.025 + (current[i] - minimum) / range * 0.954;
+  // Keep the integrated field centred but do not min-max stretch it. Its
+  // amplitude must remain comparable to the measured source elevations.
+  return Float32Array.from(current);
+}
+
+function alignIntegratedHeightfield(integrated: Float32Array, source: Float32Array): Float32Array {
+  let meanIntegrated = 0, meanSource = 0;
+  for (let i = 0; i < integrated.length; i++) {
+    meanIntegrated += integrated[i];
+    meanSource += source[i];
+  }
+  meanIntegrated /= integrated.length;
+  meanSource /= source.length;
+
+  let variance = 0, covariance = 0;
+  for (let i = 0; i < integrated.length; i++) {
+    const a = integrated[i] - meanIntegrated;
+    const b = source[i] - meanSource;
+    variance += a * a;
+    covariance += a * b;
+  }
+  const scale = variance > 1e-9 && covariance > 0 ? covariance / variance : 0;
+  const output = new Float32Array(source.length);
+  for (let i = 0; i < output.length; i++) {
+    const reconstructed = meanSource + (integrated[i] - meanIntegrated) * scale;
+    output[i] = Math.max(0.025, Math.min(0.98, source[i] * 0.70 + reconstructed * 0.30));
+  }
   return output;
 }
 
@@ -665,8 +687,13 @@ export function synthesizeTerrainWfc(
   const solveScale = (scaleSeed: number, scaleSize: number): Float32Array => {
     const collapsed = collapsePatterns(scaleSeed, scaleSize, scaleSize, library, sourceMapIndex);
     const codes = new Int16Array(scaleSize * scaleSize);
-    for (let i = 0; i < collapsed.length; i++) codes[i] = patterns[collapsed[i]].cells[4];
-    return integrateSlopes(codes, scaleSize, 10.04 / (scaleSize - 1));
+    for (let i = 0; i < collapsed.patternIds.length; i++) {
+      codes[i] = patterns[collapsed.patternIds[i]].cells[4];
+    }
+    const integrated = integrateSlopes(codes, scaleSize, 10.04 / (scaleSize - 1));
+    return collapsed.sourceHeights
+      ? alignIntegratedHeightfield(integrated, collapsed.sourceHeights)
+      : normaliseHeightfield(integrated);
   };
 
   // The exemplar vocabulary is sampled from a contiguous 17x17 source lattice.
@@ -689,6 +716,9 @@ export function synthesizeTerrainWfc(
   const combined = new Float32Array(size * size);
   for (let i = 0; i < combined.length; i++) {
     combined[i] = coarse[i] * 0.55 + middle[i] * 0.30 + fineResampled[i] * 0.15;
+  }
+  if (library.sourceMaps.length) {
+    return Float32Array.from(combined, (value) => Math.max(0.025, Math.min(0.98, value)));
   }
   return normaliseHeightfield(combined);
 }
