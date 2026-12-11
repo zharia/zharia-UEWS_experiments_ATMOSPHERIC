@@ -35,7 +35,7 @@ The existing habitat WFC remains a separate ecological classification layer. It 
 
 The renderer constructs a deterministic 19x19 habitat patch at 0.55 world-unit cell spacing. Flora candidates are generated against the authoritative generated heightfield and filtered by species' admissible WFC habitats. Forest trees establish in forest/woodland (with selected riparian tolerance); reeds require wetland/riparian; cryptogams, grasses and understory species have distinct substrate and moisture-zone tolerances.
 
-This remains a first ecological constraint pass, not a species-population model: competition, succession, dispersal, soil chemistry and seasonal phenology remain separate processes. Habitat environmental sampling and the generated heightfield still need a single shared environmental sampler; the current climate/moisture proxy must not be mistaken for a fully coupled ecology model.
+Habitat WFC now receives elevation and slope sampled from the same authoritative generated heightfield used by the renderer and flora placement. Moisture and temperature remain climate suitability proxies, and hydrology is still a separate post-generation calculation. This is not yet a fully coupled ecology model: competition, succession, dispersal, soil chemistry and seasonal phenology remain separate processes.
 
 ## Integration boundary
 
