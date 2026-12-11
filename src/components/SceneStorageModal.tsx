@@ -90,7 +90,7 @@ export const SceneStorageModal: React.FC<SceneStorageModalProps> = ({
           <div className="flex flex-col gap-4 p-5">
             <p className="text-xs text-slate-300 leading-relaxed">
               Export or restore a scene configuration (seed, simulation clock, camera framing, atmospheric controls,
-              and render settings). This is a reproducible setup, not a complete runtime checkpoint; transient events and controller history are not serialized.
+              and render settings). This is a reproducible scene setup, not a complete runtime checkpoint; transient events are not serialized, and camera controller state is reconstructed from the saved pose.
             </p>
 
             <div className="flex flex-col gap-1.5">
