@@ -14,6 +14,8 @@ import type {
 } from '../types/atmosphere';
 import { buildSnowglobeFloraSystem, type FloraSystem } from './flora/ecosystemDistribution';
 import { buildTerrainDepthProxyGeometry } from './flora/terrainHeight';
+import { createGeneratedTerrainField } from './worldgen/generatedTerrainField';
+import type { GeneratedTerrainField } from './worldgen/generatedTerrainField';
 import { deriveFreeControllerState, deriveOrbitControllerState } from './cameraSnapshot';
 import { createProceduralTextureSet, type ProceduralTextureSet } from './noiseGenerator';
 import {
@@ -85,6 +87,7 @@ export class CloudRenderer {
   private readonly floraScene: THREE.Scene;
   private readonly terrainDepthMaterial: THREE.MeshBasicMaterial;
   private readonly terrainDepthMesh: THREE.Mesh;
+  private terrainField: GeneratedTerrainField;
   private floraSystem: FloraSystem;
   private readonly quadMesh: THREE.Mesh;
 
@@ -273,6 +276,10 @@ export class CloudRenderer {
     // in flora.glsl; a coarse proxy mesh can sit above the true surface and
     // incorrectly depth-occlude entire trees on steep slopes.
     this.floraScene = new THREE.Scene();
+    this.terrainField = createGeneratedTerrainField(
+      initialConfig.seed,
+      initialConfig.floraPalette === 'tropical_subtropical' ? 'tropical_subtropical' : 'alpine'
+    );
 
     // Populate the flora target's depth buffer with the same analytic terrain
     // used by the snowglobe surface. Flora behind a ridge must fail the normal
@@ -285,7 +292,7 @@ export class CloudRenderer {
       side: THREE.DoubleSide,
     });
     this.terrainDepthMesh = new THREE.Mesh(
-      buildTerrainDepthProxyGeometry(144, 192, 4.92),
+      buildTerrainDepthProxyGeometry(144, 192, 4.92, this.terrainField),
       this.terrainDepthMaterial
     );
     this.terrainDepthMesh.renderOrder = 0;
@@ -324,7 +331,7 @@ export class CloudRenderer {
       },
     });
 
-    this.floraSystem = buildSnowglobeFloraSystem(initialConfig.seed, this.floraMat, initialConfig.floraPalette);
+    this.floraSystem = buildSnowglobeFloraSystem(initialConfig.seed, this.floraMat, initialConfig.floraPalette, this.terrainField);
     for (const batch of this.floraSystem.batches) {
       batch.mesh.renderOrder = 1;
       this.floraScene.add(batch.mesh);
@@ -346,6 +353,8 @@ export class CloudRenderer {
         uBlueNoise: { value: this.textures.blueNoise },
         uWeatherMap: { value: this.textures.weatherMap },
         uFloraDepthTex: { value: this.floraTarget.depthTexture },
+        uTerrainHeightMap: { value: this.terrainField.texture },
+        uTerrainHeightTexel: { value: new THREE.Vector2(1 / this.terrainField.resolution, 1 / this.terrainField.resolution) },
         uInvProjection: { value: new THREE.Matrix4() },
         uInvView: { value: new THREE.Matrix4() },
         uCameraPos: { value: new THREE.Vector3() },
@@ -577,12 +586,22 @@ export class CloudRenderer {
       this.floraMat.uniforms.uWeatherMap.value = this.textures.weatherMap;
       old.dispose();
 
+      this.terrainField.dispose();
+      this.terrainField = createGeneratedTerrainField(
+        next.seed,
+        next.floraPalette === 'tropical_subtropical' ? 'tropical_subtropical' : 'alpine'
+      );
+      this.terrainDepthMesh.geometry.dispose();
+      this.terrainDepthMesh.geometry = buildTerrainDepthProxyGeometry(144, 192, 4.92, this.terrainField);
+      this.cloudMat.uniforms.uTerrainHeightMap.value = this.terrainField.texture;
+      this.cloudMat.uniforms.uTerrainHeightTexel.value.set(1 / this.terrainField.resolution, 1 / this.terrainField.resolution);
+
       // Rebuild deterministic procedural botanical ecosystem for new seed
       for (const batch of this.floraSystem.batches) {
         this.floraScene.remove(batch.mesh);
       }
       this.floraSystem.dispose();
-      this.floraSystem = buildSnowglobeFloraSystem(next.seed, this.floraMat, next.floraPalette);
+      this.floraSystem = buildSnowglobeFloraSystem(next.seed, this.floraMat, next.floraPalette, this.terrainField);
       for (const batch of this.floraSystem.batches) {
         batch.mesh.renderOrder = 1;
         this.floraScene.add(batch.mesh);
@@ -599,10 +618,20 @@ export class CloudRenderer {
         this.floraScene.remove(batch.mesh);
       }
       this.floraSystem.dispose();
+      this.terrainField.dispose();
+      this.terrainField = createGeneratedTerrainField(
+        next.seed,
+        next.floraPalette === 'tropical_subtropical' ? 'tropical_subtropical' : 'alpine'
+      );
+      this.terrainDepthMesh.geometry.dispose();
+      this.terrainDepthMesh.geometry = buildTerrainDepthProxyGeometry(144, 192, 4.92, this.terrainField);
+      this.cloudMat.uniforms.uTerrainHeightMap.value = this.terrainField.texture;
+      this.cloudMat.uniforms.uTerrainHeightTexel.value.set(1 / this.terrainField.resolution, 1 / this.terrainField.resolution);
       this.floraSystem = buildSnowglobeFloraSystem(
         next.seed,
         this.floraMat,
-        next.floraPalette
+        next.floraPalette,
+        this.terrainField
       );
       for (const batch of this.floraSystem.batches) {
         batch.mesh.renderOrder = 1;
@@ -1302,6 +1331,7 @@ export class CloudRenderer {
     this.unbindEvents();
 
     this.textures.dispose();
+    this.terrainField.dispose();
     this.floraSystem.dispose();
     this.floraMat.dispose();
     this.terrainDepthMesh.geometry.dispose();
