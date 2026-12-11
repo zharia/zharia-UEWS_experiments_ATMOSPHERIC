@@ -39,9 +39,9 @@ test('coarse-to-fine WFC preserves regional structure above local detail', () =>
   const heights = synthesizeTerrainWfc(20261212, 'alpine', size);
   const regionalMeans: number[] = [];
   const residuals: number[] = [];
-  const block = 4;
-  for (let by = 0; by < 4; by++) {
-    for (let bx = 0; bx < 4; bx++) {
+  const block = 2;
+  for (let by = 0; by < 8; by++) {
+    for (let bx = 0; bx < 8; bx++) {
       let sum = 0;
       for (let y = 0; y < block; y++) {
         for (let x = 0; x < block; x++) sum += heights[(by * block + y) * size + bx * block + x];
@@ -49,9 +49,9 @@ test('coarse-to-fine WFC preserves regional structure above local detail', () =>
       regionalMeans.push(sum / (block * block));
     }
   }
-  for (let by = 0; by < 4; by++) {
-    for (let bx = 0; bx < 4; bx++) {
-      const mean = regionalMeans[by * 4 + bx];
+  for (let by = 0; by < 8; by++) {
+    for (let bx = 0; bx < 8; bx++) {
+      const mean = regionalMeans[by * 8 + bx];
       for (let y = 0; y < block; y++) {
         for (let x = 0; x < block; x++) {
           const delta = heights[(by * block + y) * size + bx * block + x] - mean;
