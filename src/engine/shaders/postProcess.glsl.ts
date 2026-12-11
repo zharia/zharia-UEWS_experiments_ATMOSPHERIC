@@ -41,7 +41,16 @@ vec3 surfaceNormal(vec2 uv, float depth) {
   vec3 p = viewPosition(uv, depth);
   vec3 dx = dFdx(p);
   vec3 dy = dFdy(p);
-  return normalize(cross(dx, dy));
+  vec3 normalCandidate = cross(dx, dy);
+  float normalLength = length(normalCandidate);
+  // Derivatives can collapse at depth discontinuities and sub-pixel flora.
+  // Use the view ray as a stable fallback rather than normalising a near-zero
+  // vector, then orient the result consistently toward the camera.
+  vec3 n = normalLength > 0.000001
+    ? normalCandidate / normalLength
+    : normalize(-p);
+  if (dot(n, -p) < 0.0) n = -n;
+  return n;
 }
 
 void main() {
