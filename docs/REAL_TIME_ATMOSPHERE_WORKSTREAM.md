@@ -81,11 +81,11 @@ Milestones are sequential where dependencies require it, but implementation may 
 **Purpose:** improve global coherence using inexpensive scalar calculations, not a weather solver.
 
 #### Sprint 1.1 — Temperature-aware dewpoint and LCL-inspired cloud base
-- [ ] Review the existing humidity-only cloud-base heuristic and all call sites.
-- [ ] Implement a documented dewpoint approximation using air temperature and relative humidity, with guarded domains and explicit Celsius/Kelvin conversion.
-- [ ] Derive an LCL-inspired estimate using a recognised low-cost approximation; document assumptions and validity range.
+- [x] Review the existing humidity-only cloud-base heuristic and all call sites; call-site audit found the derived `lclAltitudeKm` contract already feeds Meteorological Mode and existing renderer uniforms.
+- [x] Implement a documented Magnus dewpoint approximation using air temperature and relative humidity, with guarded input domains and explicit Celsius units.
+- [x] Derive an LCL-inspired estimate using the 125 m/°C dewpoint-depression rule of thumb; document assumptions and validity range.
 - [ ] Keep artistic cloud-base offset, clamp and override controls separate from the derived estimate.
-- [ ] Define behaviour for near-zero humidity, supersaturation, invalid inputs and extreme temperatures.
+- [x] Define behaviour for low humidity, saturation, non-finite inputs and temperatures outside the supported configuration domain through explicit clamping and finite fallbacks.
 - [ ] Add numerical tests against published/example reference values and invariant tests for finite, bounded, monotonic behaviour.
 - [ ] Compare output against current presets; tune only the visual mapping, not the underlying thermodynamic equation.
 
@@ -312,3 +312,10 @@ This workstream is complete when:
 The structural validation work is complete; M0 remains open. Browser-session round-trip and performance evidence cannot be inferred from unit tests or a successful production build.
 
 - [x] Isolate pause-aware, elapsed-time simulation-clock advancement and test freeze/resume behaviour without paused-duration catch-up.
+
+
+### M1.1 implementation note — 2026-12-11
+
+The first implementation slice is committed: `thermodynamics.ts` supplies the Magnus dewpoint and bounded LCL-inspired cloud-base estimate, and `AtmosphericModel` consumes it without changing the existing derived-state or renderer-uniform interfaces. Numerical coverage includes representative reference conditions, saturation, monotonic humidity response, temperature sensitivity and invalid/boundary inputs.
+
+The remaining M1.1 work is visual comparison/tuning across the shipped presets and runtime confirmation that the changed cloud base improves coherence without unacceptable perceptual side effects. No claim of full thermodynamic LCL accuracy is made. M0's live-renderer acceptance and target-hardware baseline remain outstanding.
