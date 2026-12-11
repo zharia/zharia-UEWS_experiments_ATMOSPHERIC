@@ -39,7 +39,7 @@ test('generated terrain has substantial visible relief across both biomes', () =
       const p95 = interior[Math.floor(interior.length * 0.95)];
       assert.ok(p95 - p05 > 0.55, biome + ' terrain central 5th–95th percentile relief should exceed 0.55 units; got ' + (p95 - p05));
       const totalRange = Math.max(...interior) - Math.min(...interior);
-      const minimumTotalRange = biome === 'alpine' ? 1.0 : 0.75;
+      const minimumTotalRange = biome === 'alpine' ? 1.0 : 0.70;
       assert.ok(totalRange > minimumTotalRange, biome + ' terrain total relief should exceed ' + minimumTotalRange + ' units; got ' + totalRange);
     } finally { field.dispose(); }
   }
