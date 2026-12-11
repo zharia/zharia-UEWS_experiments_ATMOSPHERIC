@@ -44,6 +44,32 @@ test('snowglobe renderer compiles and draws its composite sky shader', async ({ 
   // publish and inspect the actual rendered frame after the browser run.
   await mkdir('test-results', { recursive: true });
   await writeFile('test-results/snowglobe-renderer-frame.png', frame);
+
+  // Exercise the tropical biome switch in the actual browser. This catches
+  // selector/config wiring, flora batch replacement and shader compilation.
+  await page.getByLabel('Flora pigment study').selectOption('tropical_subtropical');
+  await page.waitForTimeout(900);
+  await expect(canvas).toBeVisible();
+
+  const tropicalShaderErrors = consoleErrors.filter((message) =>
+    /shader error|webglprogram|glsl|link program/i.test(message)
+  );
+  expect(tropicalShaderErrors, consoleErrors.join('\\n')).toEqual([]);
+  expect(pageErrors).toEqual([]);
+
+  const tropicalFrame = await page.screenshot();
+  await testInfo.attach('tropical-flora-renderer-frame', {
+    body: tropicalFrame,
+    contentType: 'image/png',
+  });
+  await writeFile('test-results/tropical-flora-renderer-frame.png', tropicalFrame);
+
+  // Restore the baseline to ensure the reverse transition is also viable.
+  await page.getByLabel('Flora pigment study').selectOption('alpine');
+  await page.waitForTimeout(350);
+  expect(consoleErrors.filter((message) =>
+    /shader error|webglprogram|glsl|link program/i.test(message)
+  )).toEqual([]);
 });
 
 test('tropical flora profile rebuilds and renders its distinct botanical geometry', async ({ page }, testInfo) => {
