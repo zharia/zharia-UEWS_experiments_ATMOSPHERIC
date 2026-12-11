@@ -17,7 +17,7 @@ export interface GeneratedTerrainField {
 const TERRAIN_BASE = -0.32;
 const TERRAIN_RELIEF: Record<WorldBiome, number> = {
   alpine: 2.1,
-  tropical_subtropical: 2.9,
+  tropical_subtropical: 3.7,
 };
 
 /** Converts world-space terrain height back to the WFC field's unit elevation. */
