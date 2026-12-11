@@ -1012,7 +1012,7 @@ function addTropicalLamina(
         colour[0] * mottling + vein * 0.025,
         colour[1] * mottling + vein * 0.025,
         colour[2] * mottling + vein * 0.018,
-        u, t, wind * (0.45 + t * 0.55), 1
+        u, t, wind * (0.45 + t * 0.55), 2
       );
     }
   }
