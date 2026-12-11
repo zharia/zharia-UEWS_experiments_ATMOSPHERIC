@@ -149,14 +149,14 @@ export function buildSnowglobeFloraSystem(
   };
 
   // Stratum 1: Primary Canopy Trees (Birch, Oak, Spruce, Scots Pine)
-  const canopySamples = samplePoissonDisc(4.35, 0.38, rng);
+  const canopySamples = samplePoissonDisc(4.35, 0.72, rng);
   for (const pt of canopySamples) {
     const c = evaluateCandidate(pt.x, pt.z);
-    if (!c || c.slope < 0.48 || c.y < 0.04 || c.y > 0.92) continue;
+    if (!c || c.slope < 0.48 || c.y < 0.04 || c.y > 0.92 || rng() > 0.38) continue;
 
     let species: FloraSpeciesId;
     let tint: [number, number, number];
-    let scale = 3.0 + rng() * 0.65;
+    let scale = 0.66 + rng() * 0.24;
 
     if (c.y < 0.36) {
       // Lower fjord valleys: deciduous oaks & birches + occasional riverside spruce
@@ -213,8 +213,8 @@ export function buildSnowglobeFloraSystem(
   // pattern as the previously validated visible canopy, but instantiates the
   // actual botanical species geometries above each sampled terrain point.
   // The Poisson-disc pass remains the ecological enrichment layer.
-  for (let gx = -3.55; gx <= 3.55; gx += 0.52) {
-    for (let gz = -3.55; gz <= 3.55; gz += 0.52) {
+  for (let gx = -3.55; gx <= 3.55; gx += 0.68) {
+    for (let gz = -3.55; gz <= 3.55; gz += 0.68) {
       const x = gx + Math.sin(gx * 13.7 + gz * 4.1) * 0.10;
       const z = gz + Math.cos(gz * 11.3 - gx * 3.7) * 0.10;
       if (Math.hypot(x, z) > 3.82) continue;
@@ -226,7 +226,7 @@ export function buildSnowglobeFloraSystem(
 
       let species: FloraSpeciesId;
       let tint: [number, number, number];
-      let scale = 3.0 + rng() * 0.65;
+      let scale = 0.66 + rng() * 0.24;
 
       if (c.y < 0.36) {
         if (selector < 0.55) {
@@ -367,16 +367,18 @@ export function buildSnowglobeFloraSystem(
     });
   }
 
-  const prototypeGeos: Record<FloraSpeciesId, THREE.BufferGeometry> = {
-    birch: generateSpaceColonizationTree('birch', seed + 11),
-    oak: generateSpaceColonizationTree('oak', seed + 29),
-    spruce: generateLSystemConifer('spruce', seed + 47),
-    pine: generateLSystemConifer('pine', seed + 71),
-    krummholz: generateLSystemConifer('krummholz', seed + 97),
-    fern: generatePhyllotaxisFern(seed + 131),
-    shrub: generateFloweringShrub(seed + 163),
-    reed: generateFjordReed(seed + 197),
-    grass: generateMeadowTuft(seed + 229),
+  // Several independently seeded procedural exemplars per species prevent
+  // the forest from reading as hundreds of rotated copies of one model.
+  const prototypeGeos: Record<FloraSpeciesId, THREE.BufferGeometry[]> = {
+    birch: [0, 1, 2, 3].map((i) => generateSpaceColonizationTree('birch', seed + 11 + i * 7919)),
+    oak: [0, 1, 2, 3].map((i) => generateSpaceColonizationTree('oak', seed + 29 + i * 7919)),
+    spruce: [0, 1, 2, 3].map((i) => generateLSystemConifer('spruce', seed + 47 + i * 7919)),
+    pine: [0, 1, 2, 3].map((i) => generateLSystemConifer('pine', seed + 71 + i * 7919)),
+    krummholz: [0, 1, 2, 3].map((i) => generateLSystemConifer('krummholz', seed + 97 + i * 7919)),
+    fern: [0, 1, 2, 3].map((i) => generatePhyllotaxisFern(seed + 131 + i * 7919)),
+    shrub: [0, 1, 2, 3].map((i) => generateFloweringShrub(seed + 163 + i * 7919)),
+    reed: [0, 1, 2, 3].map((i) => generateFjordReed(seed + 197 + i * 7919)),
+    grass: [0, 1, 2, 3].map((i) => generateMeadowTuft(seed + 229 + i * 7919)),
   };
 
   const dummy = new THREE.Object3D();
@@ -386,42 +388,45 @@ export function buildSnowglobeFloraSystem(
 
   (Object.keys(placements) as FloraSpeciesId[]).forEach((species) => {
     const list = placements[species];
-    const geo = prototypeGeos[species];
-    if (list.length === 0) {
-      geo.dispose();
-      return;
+    const prototypes = prototypeGeos[species];
+
+    for (let variant = 0; variant < prototypes.length; variant++) {
+      const geo = prototypes[variant];
+      const variantPlacements = list.filter((_, index) => index % prototypes.length === variant);
+      if (variantPlacements.length === 0) {
+        geo.dispose();
+        continue;
+      }
+
+      const count = variantPlacements.length;
+      totalInstances += count;
+      const instParams = new Float32Array(count * 4);
+      const mesh = new THREE.InstancedMesh(geo, material, count);
+      mesh.frustumCulled = false;
+
+      for (let i = 0; i < count; i++) {
+        const p = variantPlacements[i];
+        dummy.position.set(p.x, p.y, p.z);
+        dummy.rotation.set(p.tiltX, p.rotY, p.tiltZ);
+        dummy.scale.setScalar(p.scale);
+        dummy.updateMatrix();
+        mesh.setMatrixAt(i, dummy.matrix);
+
+        colorObj.setRGB(p.tint[0], p.tint[1], p.tint[2]);
+        mesh.setColorAt(i, colorObj);
+
+        instParams[i * 4 + 0] = p.phase;
+        instParams[i * 4 + 1] = p.moisture;
+        instParams[i * 4 + 2] = p.y;
+        instParams[i * 4 + 3] = species === 'grass' || species === 'reed' ? 1.25 : 0.65;
+      }
+
+      geo.setAttribute('aInstanceParam', new THREE.InstancedBufferAttribute(instParams, 4));
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      batches.push({ species, mesh });
     }
-
-    const count = list.length;
-    totalInstances += count;
-
-    const instParams = new Float32Array(count * 4);
-    const mesh = new THREE.InstancedMesh(geo, material, count);
-    mesh.frustumCulled = false;
-
-    for (let i = 0; i < count; i++) {
-      const p = list[i];
-      dummy.position.set(p.x, p.y, p.z);
-      dummy.rotation.set(p.tiltX, p.rotY, p.tiltZ);
-      dummy.scale.setScalar(p.scale);
-      dummy.updateMatrix();
-      mesh.setMatrixAt(i, dummy.matrix);
-
-      colorObj.setRGB(p.tint[0], p.tint[1], p.tint[2]);
-      mesh.setColorAt(i, colorObj);
-
-      instParams[i * 4 + 0] = p.phase;
-      instParams[i * 4 + 1] = p.moisture;
-      instParams[i * 4 + 2] = p.y;
-      instParams[i * 4 + 3] = species === 'grass' || species === 'reed' ? 1.25 : 0.65;
-    }
-
-    geo.setAttribute('aInstanceParam', new THREE.InstancedBufferAttribute(instParams, 4));
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.computeBoundingSphere();
-
-    batches.push({ species, mesh });
   });
 
   return {
