@@ -14,7 +14,18 @@ Replace only the exterior studio backdrop treatment with a procedural environmen
 
 ## Environmental art direction
 
-The environment is a distant, low-contrast enclosure around the snow globe, not a second diorama and not a conventional photographic skybox.
+The environment is a jewel-box setting: an evocative world beyond the glass that makes the viewer want to look into the snow globe. This is an authored piece of visual art, not a meteorological demonstration. The environment is a distant, low-contrast enclosure around the snow globe, not a second diorama and not a conventional photographic skybox.
+
+The governing hierarchy is deliberate: the globe is the jewel; the surrounding world is its atmosphere and stage. Every environment needs a distinct emotional identity, a considered silhouette rhythm, a restrained palette, spatial depth and negative space. Painterly gradients, softened layered silhouettes, translucent mist and delicate illumination are preferred to literal physical realism or noisy terrain detail. The four profiles are compositional starting points, not scientific geographic models.
+
+### Emotional and compositional identities
+
+- **Alpine Escarpment — immense and contemplative.** Monumental overlapping massifs, a few memorable summits, cool blue-ice dusk and luminous mist pooled in the valleys. The scale should feel quiet and inexhaustible, not like a miniature duplicate of the globe's interior.
+- **Fjord Reach — mysterious and ancient.** Tall dark headlands frame open corridors of distant water and pearl-grey air. The composition should imply depth beyond what is shown; avoid a continuous cliff wall.
+- **Highveld Mesa — expansive and quietly warm.** Broad tablelands, long open intervals and muted late light in ochre, mauve and dusty blue. Warmth should be atmospheric, not saturated desert orange.
+- **Basalt Spires — otherworldly.** Sparse, irregular vertical monuments emerge from mineral-violet haze, with generous dark intervals that give each formation presence.
+
+Transitions should feel like one world dissolving and another being revealed through veils of atmosphere. The silhouettes and palette should evolve coherently; a plain crossfade of finished frames, doubled ridgelines or an obvious geometric morph is not an acceptable final aesthetic.
 
 Use a small curated set of procedural environmental profiles:
 
@@ -75,6 +86,10 @@ Weather and time-of-day remain authoritative for the globe's internal atmosphere
 
 ### Visual
 - Snowglobe remains the unmistakable focal point in every environment and throughout every transition.
+- Each environment has an authored composition and a legible emotional identity; a technically distinct ridge function alone is insufficient.
+- The backdrop reads as an evocative world beyond a jewel-like artefact, not as a scientific visualization or a procedural terrain demo.
+- Transitions reveal the next environment through atmospheric veils and coherent silhouette/palette evolution rather than conspicuous mathematical interpolation.
+- Visual acceptance requires inspection of actual renderer output at representative camera framing and through a complete transition; passing typecheck, tests or build is not artistic acceptance.
 - At least three visually distinct environment profiles are recognisable without relying on labels.
 - Each profile has layered depth and a disrupted horizon; none reads as a flat gradient or a photographic panorama.
 - Transitions are slow, smooth and free of popping, seams, double silhouettes or visible crossfade ghosts.
