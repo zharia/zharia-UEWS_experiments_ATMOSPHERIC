@@ -107,3 +107,18 @@ Validation requirements:
 Flora outlining is a distinct post-process treatment, not a global edge filter. It samples the existing semantic material attachment around each flora pixel and compares neighbouring depth. This identifies the outer silhouette against terrain/background and organ transitions between botanical classes. The effect is restricted to valid flora IDs; snow and terrain never receive the dark ink. The current implementation uses an eight-neighbour screen-space kernel with independently adjustable width (default 1.8 depth texels) and opacity, with a softened contour and bounded ink density to preserve fine gaps in crowns. It introduces no extra flora draw or scene traversal.
 
 Flora surface detail now combines higher-frequency world-space pigment with organ-local UV grain and mottle. Leaf venation and conifer needle ridges remain aligned to the organ UVs; the additional high-frequency field is derivative-filtered to suppress shimmer as details approach sub-pixel size. Chromatographic pigment contrast is increased, and moss/lichen surface grain is strengthened. These are procedural shader details, not larger textures or increased mesh resolution; the renderer has no bitmap texture-resolution dependency for these surfaces. The next validation must inspect foliage at both close and normal snowglobe viewing distances for visible structure without temporal aliasing.
+
+
+## Flora pigment study profiles
+
+The Scene & Time controls expose an **Alpine baseline** and a **Tropical / subtropical pigments** study selector. The selector is a shader uniform and does not rebuild geometry or add per-instance CPU work.
+
+The tropical/subtropical study currently prototypes three optical/pigment effects on the existing deciduous leaf material:
+
+- Specimen-coherent juvenile flush driven by a stable plant seed, with anthocyanin-rich copper/crimson concentrated towards leaf tips and margins.
+- A carotenoid-toned transition band between juvenile and mature pigment states, with mature chlorophyll greens retained.
+- Sparse, irregular pale variegation and a stronger broadleaf specular response to suggest a waxier cuticle.
+
+**Important scope boundary:** this is a pigment/optics preview, not yet a tropical biome. The current geometry and species distribution remain alpine (birch, oak, spruce, pine and alpine understory). It must not be represented as a scientifically complete tropical flora. The next botanical milestone is dedicated tropical/subtropical species geometry and ecology, with distinct sun/shade and developmental-state traits. The alpine profile remains the default and is unchanged.
+
+The preview is intentionally qualitative. The literature supports anthocyanin-rich juvenile flushing in many tropical taxa, but the presence, intensity, timing and ecological role are species-dependent; this shader does not claim a universal red flush or infer exact pigment concentrations from RGB values.
