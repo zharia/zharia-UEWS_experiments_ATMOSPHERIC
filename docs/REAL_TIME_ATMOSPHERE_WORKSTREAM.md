@@ -254,6 +254,15 @@ The island terrain now combines persistent high-alpine snow with transient fresh
 
 ---
 
+### Snowglobe interior — orographic cloud response
+
+- [x] Add a low-cost, wind-directional terrain influence field using analytic approximations of the island's dominant peaks.
+- [x] Enhance moist low clouds on windward slopes and gently reduce density on lee slopes.
+- [x] Fade the effect with altitude and disable it for high cloud morphologies; reuse existing wind and humidity uniforms.
+- [ ] Visually tune the windward cloud bank and lee-side clearing across calm, reversed-wind and humid presets.
+
+**Acceptance:** mountain-facing cloud build-up and a readable lee-side break should emerge as wind direction changes, without altering the exterior skybox or adding texture reads, ray-march steps or render passes. The field is a visual analogue, not a resolved orographic-flow model.
+
 ## 5. Cross-cutting verification
 
 ### Numerical and deterministic checks

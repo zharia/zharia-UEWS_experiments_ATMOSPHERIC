@@ -26,6 +26,16 @@ The cloud-density shader adds a Kelvin–Helmholtz-inspired billow train at the 
 
 This is a deliberately inexpensive visual analogue, not a solution of the Kelvin–Helmholtz instability equations. It adds no texture fetch, simulation state, render pass, or extra ray-march step. At weak shear the effect fades away; under stronger shear it produces repeating rolled crests that break the otherwise smooth cloud-top silhouette.
 
+## 1C. Snowglobe orographic cloud shaping
+
+The Snowglobe cloud-density field uses two inexpensive Gaussian lobes aligned with the island's dominant massif and secondary peak. Their analytic gradient is projected onto the existing travel-direction wind vector: rising terrain modestly enhances moist low-cloud density on the windward face, while descending lee slopes receive a restrained density reduction. The influence fades with height above the approximate terrain and through the upper cloud layer. It is disabled for cirrus and altocumulus.
+
+This is a deliberately broad terrain-response heuristic, not a terrain-resolved airflow or precipitation model. It approximates the visual consequences of orographic ascent and a lee-side rain shadow without evaluating the full FBM terrain function inside every ray-march sample, adding texture reads, or introducing a simulation grid. The existing terrain geometry remains the authority for the visible landform; the two Gaussian lobes are only the low-cost atmospheric influence field.
+
+**Primary reference**
+
+- David R. Roe, “Orographic Precipitation,” *Annual Review of Earth and Planetary Sciences* 33, 2005, pp. 645–671. DOI: https://doi.org/10.1146/annurev.earth.33.092203.122541. The review discusses windward enhancement, mountain-wave effects and lee-side precipitation shadows. ATMOSPHERIC borrows only the broad visual pattern; it does not implement the coupled dynamics or cloud microphysics reviewed in the paper.
+
 ## 1A. Product objective and fidelity policy
 
 **Primary objective: a live, real-time atmospheric visual system.** ATMOSPHERIC is not intended to become a digital twin, numerical weather-prediction model, climate model, or comprehensive physical simulation. Its purpose is to create a coherent, responsive and temporally convincing atmosphere whose state evolves continuously while remaining within a practical interactive rendering budget.

@@ -256,7 +256,34 @@ float sampleCloudDensity(vec3 p, float baseY, float thickY, float hFrac, bool sa
     shaped = remap(shaped, erosionStrength * detailModifier * 0.65, 1.0, 0.0, 1.0);
   }
 
-  return shaped * uDensity * globeMask;
+  // Snowglobe orographic response: broad analytic mountain lobes approximate
+  // the island's two dominant peaks. The directional gradient creates a moist
+  // windward build-up and a restrained lee-side rain-shadow effect. This is
+  // intentionally cheaper than sampling the full FBM terrain function here.
+  float orographicFactor = 1.0;
+  if (uWorldFraming == 0 && uMorphology != 2 && uMorphology != 3) {
+    vec2 massifOffset = wp.xz - vec2(-0.55, -0.35);
+    vec2 secondaryOffset = wp.xz - vec2(1.65, 0.85);
+    float massif = exp(-dot(massifOffset, massifOffset) * 0.24);
+    float secondary = exp(-dot(secondaryOffset, secondaryOffset) * 0.42);
+    float broadTerrain = massif * 1.15 + secondary * 0.82;
+    vec2 terrainGradient = massifOffset * (-0.48 * 1.15 * massif)
+      + secondaryOffset * (-0.84 * 0.82 * secondary);
+    vec2 travelDirection = normalize(uWindVector.xz + vec2(0.0001, 0.0001));
+    float upslopeFlow = dot(terrainGradient, travelDirection);
+    float aboveTerrain = max(0.0, p.y - broadTerrain);
+    float terrainProximity = 1.0 - smoothstep(0.42, 2.25, aboveTerrain);
+    float moistAir = smoothstep(38.0, 78.0, uHumidity);
+    float lowCloudLayer = (1.0 - smoothstep(0.56, 0.88, hFrac))
+      * smoothstep(0.04, 0.28, hFrac);
+    float windwardLift = smoothstep(-0.035, 0.22, upslopeFlow);
+    float leeDrying = 1.0 - smoothstep(-0.20, 0.035, upslopeFlow);
+    float terrainWeatherMask = terrainProximity * moistAir * lowCloudLayer;
+    orographicFactor = 1.0 + terrainWeatherMask
+      * (0.48 * windwardLift - 0.30 * leeDrying);
+  }
+
+  return shaped * uDensity * globeMask * orographicFactor;
 }
 
 float lightMarch(vec3 p, vec3 lightDir, float baseY, float thickY) {
