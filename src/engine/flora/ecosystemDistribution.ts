@@ -473,7 +473,16 @@ export function buildSnowglobeFloraSystem(
       for (let i = 0; i < count; i++) {
         const p = variantPlacements[i];
         dummy.position.set(p.x, p.y, p.z);
-        dummy.rotation.set(p.tiltX, p.rotY, p.tiltZ);
+        if (species === 'moss' || species === 'lichen' || species === 'alpine_rosette') {
+          const surface = globeTerrainNormal(p.x, p.z);
+          dummy.quaternion.setFromUnitVectors(
+            new THREE.Vector3(0, 1, 0),
+            new THREE.Vector3(surface[0], surface[1], surface[2])
+          );
+          dummy.rotateY(p.rotY);
+        } else {
+          dummy.rotation.set(p.tiltX, p.rotY, p.tiltZ);
+        }
         dummy.scale.setScalar(p.scale);
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
