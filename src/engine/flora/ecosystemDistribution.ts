@@ -165,7 +165,7 @@ export function buildSnowglobeFloraSystem(
     seed, habitatWidth, habitatWidth, worldBiome, habitatCellSize,
     (x, z) => {
       const climate = sampleProceduralTerrain(x, z, seed, worldBiome);
-      const elevation = normalisedTerrainElevation(terrainField.sampleHeight(x, z));
+      const elevation = normalisedTerrainElevation(terrainField.sampleHeight(x, z), worldBiome);
       const [nx, ny, nz] = generatedTerrainNormal(terrainField, x, z);
       const gradient = Math.hypot(nx, nz) / Math.max(ny, 1e-6);
       const slope = Math.max(0, Math.min(1, gradient / 1.35));
