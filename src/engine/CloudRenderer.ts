@@ -258,6 +258,7 @@ export class CloudRenderer {
       vertexShader: FLORA_VERTEX_GLSL3,
       fragmentShader: FLORA_FRAGMENT_GLSL3,
       vertexColors: true,
+      side: THREE.DoubleSide,
       depthTest: true,
       depthWrite: true,
       uniforms: {
