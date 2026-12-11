@@ -172,35 +172,35 @@ void environmentPalette(int profile, out vec3 zenith, out vec3 horizon,
                         out vec3 glowColor) {
   if (profile == 0) {
     // Blue-ice dusk, with a faint rose-gold afterglow.
-    zenith = vec3(0.022, 0.038, 0.072);
-    horizon = vec3(0.135, 0.155, 0.205);
-    farColor = vec3(0.105, 0.135, 0.190);
-    midColor = vec3(0.060, 0.085, 0.135);
-    nearColor = vec3(0.034, 0.052, 0.090);
+    zenith = vec3(0.012, 0.022, 0.046);
+    horizon = vec3(0.068, 0.086, 0.125);
+    farColor = vec3(0.060, 0.082, 0.125);
+    midColor = vec3(0.034, 0.052, 0.088);
+    nearColor = vec3(0.018, 0.030, 0.056);
     glowColor = vec3(0.30, 0.19, 0.19);
   } else if (profile == 1) {
     // Deep teal water and slate cliffs under pearl-grey air.
-    zenith = vec3(0.018, 0.045, 0.064);
-    horizon = vec3(0.125, 0.175, 0.185);
-    farColor = vec3(0.085, 0.135, 0.145);
-    midColor = vec3(0.047, 0.087, 0.098);
-    nearColor = vec3(0.025, 0.052, 0.066);
+    zenith = vec3(0.010, 0.026, 0.040);
+    horizon = vec3(0.060, 0.095, 0.105);
+    farColor = vec3(0.048, 0.082, 0.092);
+    midColor = vec3(0.026, 0.052, 0.062);
+    nearColor = vec3(0.014, 0.030, 0.042);
     glowColor = vec3(0.19, 0.29, 0.29);
   } else if (profile == 2) {
     // Muted ochre, dusty mauve and long late-afternoon light.
-    zenith = vec3(0.045, 0.040, 0.055);
-    horizon = vec3(0.205, 0.145, 0.112);
-    farColor = vec3(0.145, 0.112, 0.092);
-    midColor = vec3(0.092, 0.075, 0.065);
-    nearColor = vec3(0.055, 0.052, 0.052);
+    zenith = vec3(0.026, 0.024, 0.036);
+    horizon = vec3(0.105, 0.078, 0.064);
+    farColor = vec3(0.082, 0.066, 0.058);
+    midColor = vec3(0.052, 0.045, 0.042);
+    nearColor = vec3(0.030, 0.030, 0.032);
     glowColor = vec3(0.36, 0.20, 0.11);
   } else {
     // Volcanic plum, charcoal and a subtle mineral-violet atmosphere.
-    zenith = vec3(0.026, 0.026, 0.052);
-    horizon = vec3(0.135, 0.125, 0.165);
-    farColor = vec3(0.095, 0.082, 0.125);
-    midColor = vec3(0.058, 0.052, 0.085);
-    nearColor = vec3(0.033, 0.033, 0.058);
+    zenith = vec3(0.014, 0.015, 0.034);
+    horizon = vec3(0.070, 0.065, 0.095);
+    farColor = vec3(0.052, 0.048, 0.078);
+    midColor = vec3(0.032, 0.030, 0.056);
+    nearColor = vec3(0.018, 0.020, 0.040);
     glowColor = vec3(0.22, 0.15, 0.31);
   }
 }
@@ -216,8 +216,8 @@ vec3 environmentBackdropForProfile(vec3 rd, int profile, float seedPhase) {
   float solarElevation = clamp(uSunDir.y, -0.25, 0.85);
   float daylight = smoothstep(-0.10, 0.32, solarElevation);
   float twilight = exp(-pow((solarElevation - 0.015) / 0.14, 2.0));
-  float solarLift = daylight * clamp(uSolarIntensity, 0.0, 2.0) * 0.10;
-  float ambientScale = mix(0.72, 1.0, daylight) + solarLift;
+  float solarLift = daylight * clamp(uSolarIntensity, 0.0, 2.0) * 0.045;
+  float ambientScale = mix(0.52, 0.78, daylight) + solarLift;
   zenith *= ambientScale;
   horizon *= ambientScale;
   farColor *= ambientScale * 0.98;
@@ -232,7 +232,7 @@ vec3 environmentBackdropForProfile(vec3 rd, int profile, float seedPhase) {
   float sunAzimuth = atan(uSunDir.x, -uSunDir.z);
   float sunArc = exp(-pow(atan(sin(azimuth - sunAzimuth), cos(azimuth - sunAzimuth)) / 0.92, 2.0));
   float horizonGlow = exp(-pow((elevation - 0.105) * 5.2, 2.0));
-  float aureoleStrength = 0.22 * (0.12 + twilight * 0.88 + daylight * 0.16);
+  float aureoleStrength = 0.085 * (0.12 + twilight * 0.88 + daylight * 0.16);
   sky += glowColor * sunArc * horizonGlow * aureoleStrength;
 
   // Landforms retain crisp, readable contours; depth comes from colour and overlap.
@@ -281,7 +281,7 @@ vec3 environmentBackdropForProfile(vec3 rd, int profile, float seedPhase) {
   float valleyMist = exp(-pow((elevation - valleyHeight) / 0.052, 2.0));
   float mistVariation = 0.35 + 0.65 * environmentRingNoise(azimuth + 0.4, 2.4, seedPhase + 53.0);
   vec3 mistTint = mix(horizon, zenith, 0.34);
-  color = mix(color, mistTint, valleyMist * mistVariation * 0.038);
+  color = mix(color, mistTint, valleyMist * mistVariation * 0.009);
 
   float drift = uTime * 0.00045;
   float vapour = environmentRingNoise(azimuth + drift, 3.1, seedPhase + 23.0);
@@ -290,7 +290,7 @@ vec3 environmentBackdropForProfile(vec3 rd, int profile, float seedPhase) {
   float highVeil = smoothstep(0.70, 0.88,
     environmentRingNoise(azimuth - drift * 0.7, 2.0, seedPhase + 37.0))
     * exp(-pow((elevation - 0.43) * 13.0, 2.0));
-  color = mix(color, mix(horizon, zenith, 0.46), vapourBand * 0.045 + highVeil * 0.018);
+  color = mix(color, mix(horizon, zenith, 0.46), vapourBand * 0.010 + highVeil * 0.004);
 
   float edgeVignette = smoothstep(0.20, 0.98, abs(rd.x) * 0.72 + abs(rd.y) * 0.34);
   return color * (1.0 - edgeVignette * 0.07);
@@ -319,7 +319,7 @@ vec3 snowglobeEnvironmentalBackdrop(vec3 rd) {
   float transitionVeil = exp(-pow((revealField - blend) * 13.0, 2.0));
   vec3 veilColor = mix(vec3(0.30, 0.34, 0.40), vec3(0.72, 0.66, 0.57),
                        0.5 + 0.5 * sin(azimuth * 0.7 + seedPhase));
-  color = mix(color, veilColor, transitionVeil * 0.075);
+  color = mix(color, veilColor, transitionVeil * 0.012);
   return color;
 }
 
