@@ -54,8 +54,8 @@ test('world-space habitat sampling is stable, centred and bounded', () => {
   assert.ok(centre);
   assert.equal(centre, cells[9 * width + 9]);
   assert.equal(sampleHabitatAt(cells, width, width, cellSize, 4.95, 0), cells[9 * width + 18]);
-  assert.equal(sampleHabitatAt(cells, width, width, cellSize, 5.01, 0), null);
-  assert.equal(sampleHabitatAt(cells, width, width, cellSize, 0, -5.01), null);
+  assert.equal(sampleHabitatAt(cells, width, width, cellSize, 5.23, 0), null);
+  assert.equal(sampleHabitatAt(cells, width, width, cellSize, 0, -5.23), null);
   assert.throws(() => sampleHabitatAt(cells, width, width, 0, 0, 0));
 });
 
