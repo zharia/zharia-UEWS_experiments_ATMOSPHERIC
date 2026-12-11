@@ -294,24 +294,6 @@ function buildPatternLibrary(biome: TerrainWfcBiome): TerrainPatternLibrary {
   return library;
 }
 
-function overlapsRight(a: Pattern, b: Pattern): boolean {
-  for (let y = 0; y < PATTERN_SIZE; y++) {
-    for (let x = 0; x < PATTERN_SIZE - 1; x++) {
-      if (a.cells[y * PATTERN_SIZE + x + 1] !== b.cells[y * PATTERN_SIZE + x]) return false;
-    }
-  }
-  return true;
-}
-
-function overlapsDown(a: Pattern, b: Pattern): boolean {
-  for (let y = 0; y < PATTERN_SIZE - 1; y++) {
-    for (let x = 0; x < PATTERN_SIZE; x++) {
-      if (a.cells[(y + 1) * PATTERN_SIZE + x] !== b.cells[y * PATTERN_SIZE + x]) return false;
-    }
-  }
-  return true;
-}
-
 function weightedEntropy(domain: number[], patterns: Pattern[]): number {
   let total = 0, weightedLog = 0;
   for (const id of domain) {
