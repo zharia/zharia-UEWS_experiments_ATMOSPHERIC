@@ -269,3 +269,25 @@ The domain-warp offset is multiplied by `0.085 × uDomainWarp × (0.5 + 0.5 × t
 This existing construction is inexpensive relative to adding a new 3-D velocity field or extra texture sampling. It is retained pending visual evidence that a more structured deformation field would materially improve cloud edges. A mathematically valid curl field remains a possible future experiment, not a property of the current implementation.
 
 M2.2's source-semantics audit and terminology correction are complete. Whether the current domain warp produces sufficiently coherent visual deformation, and whether the existing controls are expressive enough, remains a runtime/visual acceptance question.
+
+
+## 17. M2.3 shared cloud lifecycle modulation
+
+The existing deterministic lifecycle signal is derived from simulation time and a seed-dependent phase. Its numeric envelope is continuous:
+
+`lifecycleFactor = lerp(0.86, 1.14, lifeWave)`
+
+The lifecycle frequency is influenced by normalized updraft strength. The human-readable phase label (Forming/Growing/Mature/Decaying/Dissipating) is a threshold-based classification of the continuous wave; it is not a discrete cloud-state machine and does not itself drive discontinuous state changes.
+
+The shared signal now modulates multiple visual dimensions in Meteorological Mode:
+
+- Coverage retains its existing bounded lifecycle modulation.
+- Vertical thickness is multiplied by `lifecycleFactor`.
+- Density now uses the same `lifecycleFactor` after moisture/convective modulation.
+- Erosion now varies inversely with the lifecycle wave: more connected mass during the stronger phase, greater detail exposure during the weaker phase.
+
+The modulation is intentionally modest and bounded; it does not create, advect or destroy conserved water mass. Humidity and instability/updraft continue to determine the broader density/coverage/thickness response. Wind and shear continue to influence translation, deformation and morphology rather than directly controlling lifecycle phase timing.
+
+A new deterministic model test samples the lifecycle over a fixed time range and verifies the density/thickness/coverage relationship, inverse erosion response and exact shared-signal normalization. This is a source/unit-level coherence check, not visual acceptance. The phase labels can change at their classification thresholds even though the underlying numeric cloud parameters remain continuous.
+
+Outstanding M2.3 work includes testing live preset/control changes for discontinuities and reviewing whether the modest coupled changes are perceptually useful in the browser.
