@@ -55,7 +55,7 @@ void main() {
     return;
   }
 
-  // 3x3 neighborhood clamping (AABB variance clipping) to eliminate ghosting
+  // 3x3 current-frame neighbourhood AABB clamp to constrain reprojected history
   vec4 minVal = current;
   vec4 maxVal = current;
   for (int y = -1; y <= 1; y++) {

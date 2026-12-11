@@ -325,7 +325,7 @@ The temporal pass reconstructs a world-space view ray from current-frame UV usin
 
 History is a ping-pong pair of render targets. The current cloud result is written through the temporal pass, then the buffers are swapped and the current view-projection matrix becomes the next frame's previous matrix. Invalid previous clip W and out-of-range previous UV reject history. No previous-frame depth, cloud motion vector, scene motion vector or depth-consistency test is supplied to this pass.
 
-The shader clamps history RGBA to the min/max of the current pixel and its 3×3 current-frame neighbourhood. It then uses a blend weight from 0.84 down to 0.52 as the distance between current and reprojected UV increases. This is a neighbourhood AABB clamp plus camera-UV heuristic; it is not variance clipping or a measured history-confidence model. The declared `uWeatherMap` uniform is not sampled by this shader.
+The shader clamps history RGBA to the min/max of the current pixel and its 3×3 current-frame neighbourhood. It then uses a blend weight from 0.84 down to 0.52 as the distance between current and reprojected UV increases. This is a neighbourhood AABB clamp plus camera-UV heuristic; it is not variance clipping or a measured history-confidence model. The previously declared but unused `uWeatherMap` temporal uniform was removed during M4.2 cleanup.
 
 ### Validity assumptions and failure cases
 
@@ -362,3 +362,19 @@ The temporal pass now measures the difference between the raw history sample and
 The implementation reuses the history sample and neighbourhood values already fetched; it adds no texture reads, render passes or ray-march work. The unused `uWeatherMap` temporal uniform was removed. Pure-function tests cover zero correction, monotonic confidence reduction, local-range normalization, bounded output and non-finite inputs.
 
 This is a colour-space mismatch heuristic. It can reduce accumulation when history has to be pulled substantially into the current neighbourhood, but it cannot identify an in-bounds disocclusion whose old and new colours happen to overlap. It is not a substitute for depth or motion vectors, and it may suppress legitimate thin-cloud history at sharp transitions. Visual evaluation against the M4.1 camera-motion matrix remains mandatory before claiming ghosting reduction or tuning the thresholds.
+
+
+## 22. M4.3 adaptive sampling and quality-control audit
+
+The cloud shader currently uses several bounded adaptive mechanisms:
+
+- The configured ray-step count is floored at 20; the loop has a hard upper bound of 128 iterations. The normal UI range is 24–112, with software rendering capped at 36.
+- The base step is derived from the smaller of ray-march distance and a framing-specific maximum chord (11 scene units in Snowglobe, 52 in Open Sky), divided by the configured step count.
+- After more than three consecutive near-empty density samples, the marcher doubles the step length and skips expensive detail sampling. If a coarse step lands in cloud density, it backs up by 0.75 base steps and re-evaluates with detail enabled.
+- Marching terminates when transmittance falls below 0.015.
+- Dynamic resolution uses the measured wall-frame interval, not GPU timer queries. It evaluates after the rolling frame accumulator reaches roughly 0.35 seconds, with at least 1.2 seconds between scale adjustments. Above 20.5 ms it reduces the dynamic multiplier by 0.08; below 13.0 ms it raises it by 0.05. The multiplier is bounded to 0.65–1.0.
+- Software rendering is capped at 0.42 of requested resolution and bypasses dynamic-resolution adjustment. Render-target size changes reset temporal history.
+
+The wall-frame interval includes CPU scheduling and GPU completion effects and must not be represented as isolated GPU pass time. There are no GPU timestamp queries, per-pass CPU timings or memory-accounting measurements in the current diagnostics. Consequently, the present evidence cannot identify whether ray marching, shadow/light sampling, temporal reconstruction, compositing or CPU submission is the dominant bottleneck.
+
+No ray-step increase or new sample-allocation heuristic is justified before the M0 runtime baseline records reproducible CPU and GPU timings on the representative scenes. The existing empty-space skip and transmittance termination are source-audited but have not yet been profiled against a fixed-quality baseline. Dynamic-resolution hysteresis is documented; its stability and perceptual impact still require runtime measurement.

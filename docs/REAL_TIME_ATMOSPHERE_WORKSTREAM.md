@@ -193,12 +193,12 @@ Milestones are sequential where dependencies require it, but implementation may 
 **Acceptance:** materially reduced ghosting and trails in the test matrix; thin cloud structures remain legible; no increase in ray-march samples is required to obtain the improvement.
 
 #### Sprint 4.3 — Adaptive sampling and performance tuning
-- [ ] Profile the cloud pass to identify dominant GPU costs before changing sampling.
-- [ ] Review existing adaptive step sizing and dynamic resolution scaling for stability and interaction.
-- [ ] Where beneficial, allocate samples using density/lighting/temporal confidence rather than globally increasing the count.
-- [ ] Preserve hysteresis to prevent quality oscillation.
+- [ ] Profile the cloud pass with GPU timestamps and per-phase CPU timings before changing sampling; current wall-frame diagnostics are not GPU timings.
+- [x] Source-audit existing adaptive step sizing and dynamic resolution: empty-space coarse stepping, detailed re-entry, transmittance termination and bounded resolution hysteresis are documented.
+- [ ] Where measurements justify it, allocate samples using density/lighting/temporal confidence rather than globally increasing the count.
+- [x] Confirm the current controller has a 1.2-second update interval, separate 20.5/13.0 ms thresholds and bounded 0.65–1.0 multiplier; runtime oscillation testing remains open.
 - [ ] Compare fixed-quality and adaptive modes on the baseline scene set.
-- [ ] Document quality/performance trade-offs and safe fallback settings.
+- [ ] Document measured quality/performance trade-offs and safe fallback settings.
 
 **Acceptance:** equal or better perceived quality at the same or lower GPU cost on representative scenes; no unstable resolution/quality oscillation.
 
