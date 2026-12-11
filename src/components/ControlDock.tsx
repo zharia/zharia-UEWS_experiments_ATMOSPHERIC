@@ -662,6 +662,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                         { key: 'postProcessing', label: 'Post-FX Master' },
                         { key: 'celShading', label: 'Soft Cel Bands' },
                         { key: 'edgeDefinition', label: 'Depth / Normal Edges' },
+                        { key: 'floraOutlines', label: 'Dark Flora Ink' },
                         { key: 'ambientOcclusion', label: 'Contact Occlusion' },
                         { key: 'bloom', label: 'Subtle Bloom' },
                       ] as { key: keyof RenderConfigParams; label: string }[]
