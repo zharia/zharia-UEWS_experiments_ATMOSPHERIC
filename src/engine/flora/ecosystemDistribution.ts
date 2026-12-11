@@ -149,14 +149,16 @@ export function buildSnowglobeFloraSystem(
   };
 
   // Stratum 1: Primary Canopy Trees (Birch, Oak, Spruce, Scots Pine)
-  const canopySamples = samplePoissonDisc(4.35, 0.52, rng);
+  const canopySamples = samplePoissonDisc(4.35, 0.36, rng);
   for (const pt of canopySamples) {
     const c = evaluateCandidate(pt.x, pt.z);
     if (!c || c.slope < 0.64 || c.y < 0.04 || c.y > 0.92) continue;
 
     let species: FloraSpeciesId;
     let tint: [number, number, number];
-    let scale = 0.85 + rng() * 0.42;
+    // Tree crowns must read as trees at the snowglobe's presentation scale.
+    // The previous sub-unit instances collapsed into the fern/shrub canopy at orbit distance.
+    let scale = 1.48 + rng() * 0.52;
 
     if (c.y < 0.36) {
       // Lower fjord valleys: deciduous oaks & birches + occasional riverside spruce
