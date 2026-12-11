@@ -651,6 +651,26 @@ export const ControlDock: React.FC<ControlDockProps> = ({
                   />
                 </div>
 
+                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-5 gap-y-3">
+                  <PrecisionSlider
+                    label="Flora Ink Width"
+                    value={config.rendering.floraOutlineWidth ?? 1.8}
+                    min={0.75}
+                    max={3.5}
+                    step={0.05}
+                    unit=" px"
+                    onChange={(v) => onUpdateRendering({ floraOutlineWidth: v })}
+                  />
+                  <PrecisionSlider
+                    label="Flora Ink Opacity"
+                    value={config.rendering.floraOutlineStrength ?? 0.90}
+                    min={0.2}
+                    max={1.0}
+                    step={0.05}
+                    onChange={(v) => onUpdateRendering({ floraOutlineStrength: v })}
+                  />
+                </div>
+
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/8">
                   <div className="flex flex-wrap items-center gap-3 text-xs">
                     {(
