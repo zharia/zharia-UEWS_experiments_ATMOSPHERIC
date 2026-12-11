@@ -15,6 +15,11 @@ import {
   generateMonstera,
   generatePalm,
   generateTropicalFern,
+  generateBananaClump,
+  generateBirdOfParadise,
+  generateTreeFern,
+  generateDwarfWillow,
+  generateBilberry,
   generatePhyllotaxisFern,
   generateSpaceColonizationTree,
 } from './floraGenerator';
@@ -180,6 +185,11 @@ export function buildSnowglobeFloraSystem(
     croton: [],
     palm: [],
     tropical_fern: [],
+    banana: [],
+    bird_of_paradise: [],
+    tree_fern: [],
+    dwarf_willow: [],
+    bilberry: [],
   };
 
 
@@ -460,6 +470,24 @@ export function buildSnowglobeFloraSystem(
       });
     }
   
+
+    // Additional subalpine shrub layer: prostrate Salix and Vaccinium forms
+    // occupy open woodland edges and acidic, moderately moist ground.
+    const dwarfSamples = samplePoissonDisc(4.35, 0.30, rng);
+    for (const pt of dwarfSamples) {
+      const c = evaluateCandidate(terrainField, pt.x, pt.z);
+      if (!c || c.y < 0.10 || c.y > 0.82 || c.slope < 0.48) continue;
+      const species: FloraSpeciesId = c.moisture > 0.48 && rng() < 0.52 ? 'dwarf_willow' : 'bilberry';
+      if (rng() > 0.42) continue;
+      placements[species].push({
+        species, x: c.x, y: c.y, z: c.z,
+        scale: 0.72 + rng() * 0.62, rotY: rng() * Math.PI * 2,
+        tiltX: (rng() - 0.5) * 0.10, tiltZ: (rng() - 0.5) * 0.10,
+        tint: [0.96 + rng() * 0.08, 0.96 + rng() * 0.08, 0.94 + rng() * 0.10],
+        phase: rng() * Math.PI * 2, moisture: c.moisture,
+      });
+    }
+
   } else {
     // Tropical/subtropical structure: emergent evergreen canopy, palm crowns,
     // broad-leaved climbers and shade-stratum understory. Moisture and slope
@@ -469,7 +497,7 @@ export function buildSnowglobeFloraSystem(
       const c = evaluateCandidate(terrainField, pt.x, pt.z);
       if (!c || c.slope < 0.46 || c.y < 0.035 || c.y > 0.88 || c.moisture < 0.38) continue;
       const roll = rng();
-      const species: FloraSpeciesId = roll < 0.58 ? 'ficus' : 'palm';
+      const species: FloraSpeciesId = roll < 0.42 ? 'ficus' : roll < 0.68 ? 'palm' : roll < 0.84 ? 'tree_fern' : 'bird_of_paradise';
       placements[species].push({
         species, x: c.x, y: c.y, z: c.z,
         scale: species === 'ficus' ? 0.92 + rng() * 0.20 : 0.82 + rng() * 0.18,
@@ -486,13 +514,15 @@ export function buildSnowglobeFloraSystem(
       if (!c || c.slope < 0.42 || c.y < 0.018 || c.y > 0.78 || c.moisture < 0.40) continue;
       const roll = rng();
       let species: FloraSpeciesId;
-      if (roll < 0.24) species = 'monstera';
-      else if (roll < 0.43) species = 'alocasia';
-      else if (roll < 0.73) species = 'croton';
-      else species = 'tropical_fern';
-      const probability = species === 'monstera' ? 0.28
-        : species === 'alocasia' ? 0.25
-        : species === 'croton' ? 0.30 : 0.34;
+      if (roll < 0.18) species = 'monstera';
+      else if (roll < 0.34) species = 'alocasia';
+      else if (roll < 0.54) species = 'croton';
+      else if (roll < 0.72) species = 'tropical_fern';
+      else species = 'banana';
+      const probability = species === 'monstera' ? 0.30
+        : species === 'alocasia' ? 0.28
+        : species === 'croton' ? 0.32
+        : species === 'banana' ? 0.18 : 0.34;
       if (rng() > probability) continue;
       const normal = generatedTerrainNormal(terrainField, c.x, c.z);
       placements[species].push({
@@ -532,6 +562,11 @@ export function buildSnowglobeFloraSystem(
     croton: ['woodland', 'forest', 'grassland'],
     palm: ['forest', 'woodland', 'grassland'],
     tropical_fern: ['forest', 'woodland', 'riparian', 'wetland'],
+    banana: ['riparian', 'wetland', 'forest'],
+    bird_of_paradise: ['forest', 'woodland', 'grassland'],
+    tree_fern: ['forest', 'riparian', 'wetland'],
+    dwarf_willow: ['woodland', 'grassland', 'riparian', 'wetland'],
+    bilberry: ['woodland', 'grassland', 'forest'],
   };
   for (const species of Object.keys(placements) as FloraSpeciesId[]) {
     const allowed = habitatSuitability[species];
@@ -562,6 +597,11 @@ export function buildSnowglobeFloraSystem(
     croton: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateCroton(seed + 401 + i * 7919)) : [],
     palm: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generatePalm(seed + 431 + i * 7919)) : [],
     tropical_fern: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateTropicalFern(seed + 457 + i * 7919)) : [],
+    banana: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateBananaClump(seed + 479 + i * 7919)) : [],
+    bird_of_paradise: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateBirdOfParadise(seed + 503 + i * 7919)) : [],
+    tree_fern: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateTreeFern(seed + 523 + i * 7919)) : [],
+    dwarf_willow: palette === 'alpine' ? [0, 1, 2, 3].map((i) => generateDwarfWillow(seed + 541 + i * 7919)) : [],
+    bilberry: palette === 'alpine' ? [0, 1, 2, 3].map((i) => generateBilberry(seed + 557 + i * 7919)) : [],
   };
 
   const dummy = new THREE.Object3D();
@@ -591,7 +631,7 @@ export function buildSnowglobeFloraSystem(
       for (let i = 0; i < count; i++) {
         const p = variantPlacements[i];
         dummy.position.set(p.x, p.y, p.z);
-        if (species === 'moss' || species === 'lichen' || species === 'alpine_rosette' || species === 'monstera' || species === 'alocasia' || species === 'tropical_fern') {
+        if (species === 'moss' || species === 'lichen' || species === 'alpine_rosette' || species === 'monstera' || species === 'alocasia' || species === 'tropical_fern' || species === 'banana' || species === 'bird_of_paradise' || species === 'tree_fern') {
           const surface = generatedTerrainNormal(terrainField, p.x, p.z);
           dummy.quaternion.setFromUnitVectors(
             new THREE.Vector3(0, 1, 0),
