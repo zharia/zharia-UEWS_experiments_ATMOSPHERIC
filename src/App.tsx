@@ -4,6 +4,7 @@ import { ControlDock } from './components/ControlDock';
 import { SceneStorageModal } from './components/SceneStorageModal';
 import { TopHudBar } from './components/TopHudBar';
 import { CloudRenderer } from './engine/CloudRenderer';
+import { restoreSceneSnapshot } from './engine/restoreSceneSnapshot';
 import { AtmosphericModel } from './simulation/AtmosphericModel';
 import {
   createInitialConfig,
@@ -183,17 +184,7 @@ export default function App() {
   }, [config]);
 
   const handleLoadScene = useCallback((scene: SerializedScene) => {
-    // Synchronize renderer configuration before restoring controller state;
-    // React's config effect runs after this callback returns.
-    rendererRef.current?.updateConfig(scene.config);
-    setConfig(scene.config);
-    rendererRef.current?.setSimTime(scene.simTime);
-    rendererRef.current?.applyCameraSnapshot(
-      scene.camera.position,
-      scene.camera.target,
-      scene.camera.fov,
-      scene.config.cameraMode
-    );
+    restoreSceneSnapshot(scene, rendererRef.current, setConfig);
   }, []);
 
   const handleToggleFullscreen = useCallback(async () => {
