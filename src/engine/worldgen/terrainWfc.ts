@@ -186,6 +186,7 @@ function addExemplarPatterns(exemplar: TerrainExemplarData, counts: Map<string, 
   }
   if (width !== height) throw new RangeError('Terrain exemplar maps must be square: ' + exemplar.name);
   const source = Float64Array.from(exemplar.elevations);
+  const longitudeScale = 1 / Math.max(0.01, Math.cos(exemplar.latitude * Math.PI / 180));
   const stride = Math.max(1, Math.floor((width - PATTERN_SIZE) / 8));
 
   for (let turn = 0; turn < 4; turn++) {
@@ -199,7 +200,7 @@ function addExemplarPatterns(exemplar: TerrainExemplarData, counts: Map<string, 
         // distribution before quantisation, independent of the source tile's
         // absolute elevation range.
         const dx = (heights[y * width + right] - heights[y * width + left]) /
-          Math.max(1, right - left) * 6;
+          Math.max(1, right - left) * 6 * longitudeScale;
         const dz = (heights[south * width + x] - heights[north * width + x]) /
           Math.max(1, south - north) * 6;
         codes[y * width + x] = quantiseSlope(dx, dz);
