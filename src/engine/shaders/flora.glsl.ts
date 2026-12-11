@@ -139,13 +139,54 @@ float floraFilteredNoise3(vec3 p) {
   return mix(0.5, floraNoise3(p), detailWeight);
 }
 
+// Procedural bump mapping: estimate the height-field gradient in world space
+// and perturb the shading normal. Geometry and silhouettes remain unchanged.
+vec3 floraBumpNormal(vec3 p, vec3 geometricNormal, float matKind) {
+  vec3 n = normalize(geometricNormal);
+  vec3 dpdx = dFdx(p);
+  vec3 dpdy = dFdy(p);
+  float heightScale = matKind < 0.5 ? 0.030
+    : matKind < 1.5 ? 0.010
+    : matKind < 2.5 ? 0.016 : 0.006;
+
+  float h;
+  if (matKind < 0.5) {
+    // Bark: elongated ridges aligned to the trunk/branch axis.
+    float ridge = floraFilteredNoise3(vec3(p.x * 62.0, p.y * 8.0, p.z * 62.0));
+    float fissure = floraFilteredNoise3(vec3(p.x * 19.0, p.y * 3.5, p.z * 19.0));
+    h = ridge * 0.68 + fissure * 0.32;
+  } else if (matKind < 1.5) {
+    // Deciduous foliage: soft, rounded venation and lobed surface relief.
+    float broad = floraFilteredNoise3(p * 17.0);
+    float veins = floraFilteredNoise3(vec3(p.x * 39.0, p.y * 22.0, p.z * 39.0));
+    h = broad * 0.72 + veins * 0.28;
+  } else if (matKind < 2.5) {
+    // Conifer foliage: finer, directional needle-scale ridges.
+    float clusters = floraFilteredNoise3(p * 31.0);
+    float needles = floraFilteredNoise3(vec3(p.x * 74.0, p.y * 34.0, p.z * 74.0));
+    h = clusters * 0.58 + needles * 0.42;
+  } else {
+    h = floraFilteredNoise3(p * 24.0);
+  }
+
+  float hx = dFdx(h);
+  float hy = dFdy(h);
+  vec3 r1 = cross(dpdy, n);
+  vec3 r2 = cross(n, dpdx);
+  float det = dot(dpdx, r1);
+  if (abs(det) < 1e-7) return n;
+  vec3 gradient = sign(det) * (hx * r1 + hy * r2);
+  return normalize(abs(det) * n - heightScale * gradient);
+}
+
 void main() {
   // Stable visible botanical baseline: preserve per-species vertex and
   // instance colours, with restrained hemisphere/sun shaping. The previous
   // physically elaborate shader could drive the low-albedo geometry into
   // near-black under the snowglobe's interior lighting configuration.
   vec3 albedo = max(vVertColor, vec3(0.0));
-  vec3 n = normalize(vWorldNormal);
+  vec3 geometricNormal = normalize(vWorldNormal);
+  vec3 n = floraBumpNormal(vWorldPos, geometricNormal, vMatKind);
 
   // Two-scale pigment variation: broad chromatic drift plus fine surface
   // grain. Sampling in world space keeps the pattern continuous across
