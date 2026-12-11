@@ -48,7 +48,7 @@ Horizon disruption is compositional, not chaotic: use a rhythm of open intervals
 
 The globe is always dominant:
 - Keep the backdrop darker and lower-contrast than the globe's principal illuminated features.
-- Keep distant geometry soft in detail and restrained in chroma; preserve enough silhouette contrast to communicate depth.
+- Keep distant geometry lower in detail and restrained in chroma, but preserve clearly legible silhouettes and distinct depth bands at the intended camera framing. Atmospheric perspective may soften edges and shift colour; it must not blur the skybox into an indistinct wash or erase the identity of the environment.
 - Do not place high-frequency detail, bright highlights, lightning, strong sun disks or saturated accents immediately behind the globe's central silhouette.
 - Preserve the existing studio floor/contact pool as a subtle grounding cue unless visual acceptance demonstrates that it should be reduced.
 - The environment must never obscure or modify the globe, glass rim, plinth, snowfall, clouds, terrain or flora.
