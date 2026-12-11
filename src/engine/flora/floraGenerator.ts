@@ -97,7 +97,8 @@ function addTaperedTubeSegment(
   barkCol0: [number, number, number],
   barkCol1: [number, number, number],
   w0: number,
-  w1: number
+  w1: number,
+  matKind = 0
 ): void {
   const dir = new THREE.Vector3().subVectors(p1, p0);
   const len = dir.length();
@@ -134,7 +135,7 @@ function addTaperedTubeSegment(
         i / sides,
         0,
         w0,
-        0
+        matKind
       )
     );
     ring1.push(
@@ -152,7 +153,7 @@ function addTaperedTubeSegment(
         i / sides,
         1,
         w1,
-        0
+        matKind
       )
     );
   }
@@ -1117,7 +1118,7 @@ export function generatePalm(seed: number): THREE.BufferGeometry {
     const yaw = f * (Math.PI * 2 / fronds) + rng() * 0.16;
     const length = 0.40 + rng() * 0.12;
     const tip = trunkTop.clone().add(new THREE.Vector3(Math.cos(yaw) * length * 0.42, -length * 0.58, Math.sin(yaw) * length * 0.42));
-    addTaperedTubeSegment(b, trunkTop, tip, 0.0045, 0.0018, 4, [0.10, 0.25, 0.10], [0.16, 0.34, 0.13], 0.55, 0.9);
+    addTaperedTubeSegment(b, trunkTop, tip, 0.0045, 0.0018, 4, [0.10, 0.25, 0.10], [0.16, 0.34, 0.13], 0.55, 0.9, 1);
     const leaflets = 11;
     for (let n = 1; n < leaflets; n++) {
       const t = n / leaflets;
@@ -1128,7 +1129,7 @@ export function generatePalm(seed: number): THREE.BufferGeometry {
           .addScaledVector(side, sign * Math.sin(Math.PI * t) * 0.095)
           .add(new THREE.Vector3(0, -0.035 - 0.018 * Math.sin(Math.PI * t), 0));
         addTaperedTubeSegment(b, rachis, leafletTip, 0.0035, 0.0005, 3,
-          [0.09, 0.24, 0.09], [0.18, 0.39, 0.14], 0.75, 0.9);
+          [0.09, 0.24, 0.09], [0.18, 0.39, 0.14], 0.75, 0.9, 1);
       }
     }
   }
@@ -1147,7 +1148,7 @@ export function generateTropicalFern(seed: number): THREE.BufferGeometry {
     const right = new THREE.Vector3(-Math.sin(yaw), 0, Math.cos(yaw));
     const base = new THREE.Vector3(0, 0.018, 0);
     const tip = base.clone().addScaledVector(forward, length).add(new THREE.Vector3(0, 0.16 + rng() * 0.08, 0));
-    addTaperedTubeSegment(b, base, tip, 0.0035, 0.001, 4, [0.12, 0.22, 0.10], [0.20, 0.36, 0.15], 0.35, 1);
+    addTaperedTubeSegment(b, base, tip, 0.0035, 0.001, 4, [0.12, 0.22, 0.10], [0.20, 0.36, 0.15], 0.35, 1, 1);
     for (let n = 1; n < 10; n++) {
       const t = n / 10;
       const p = base.clone().lerp(tip, t);
@@ -1155,7 +1156,7 @@ export function generateTropicalFern(seed: number): THREE.BufferGeometry {
       for (const sign of [-1, 1]) {
         const leaflet = p.clone().addScaledVector(right, sign * envelope).add(new THREE.Vector3(0, -0.025, 0));
         addTaperedTubeSegment(b, p, leaflet, 0.0026, 0.0004, 3,
-          [0.10, 0.25, 0.10], [0.22, 0.42, 0.18], 0.7, 1);
+          [0.10, 0.25, 0.10], [0.22, 0.42, 0.18], 0.7, 1, 1);
       }
     }
   }
