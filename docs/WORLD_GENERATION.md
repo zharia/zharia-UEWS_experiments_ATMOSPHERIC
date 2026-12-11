@@ -21,7 +21,7 @@ The current implementation follows three relevant ideas from terrain-synthesis r
 
 **Important limitation:** the present exemplar atlas is analytical and biome-specific; it is not yet populated from surveyed DEM tiles. This is a real slope-pattern WFC terrain generator, but not yet an example-based reconstruction of measured geological terrain. The next fidelity increment is to curate and license alpine and tropical/subtropical DEM exemplars, derive the pattern vocabulary from those measured surfaces, and compare output distributions against held-out source terrain.
 
-The previous global relief multiplier of 4.4 was reverted to 2.1. Increasing vertical scale alone did not improve landform structure and pushed elevations outside assumptions in flora placement. Terrain quality is now assessed on the WFC field rather than by increasing a global multiplier.
+The previous global relief multiplier of 4.4 was reverted to 2.1. Increasing vertical scale alone did not improve landform structure and pushed elevations outside assumptions in flora placement. Terrain quality is now assessed on measured-exemplar WFC output rather than by increasing a global multiplier.
 
 ## Hydrology
 
@@ -58,6 +58,6 @@ The generated terrain field is authoritative in the snowglobe renderer. GPU ray 
 - Merrell, P. and Manocha, D. (2010). *Model Synthesis: A General Procedural Modeling Algorithm*. IEEE Transactions on Visualization and Computer Graphics.
 - Scholz, D. (2019). *Tile-Based Procedural Terrain Generation*. TU Wien, Bachelor thesis.
 - Dajkhosh, S. (2024). *Utilizing WaveFunctionCollapse Algorithm for Procedural Generation of Terrains using Remotely Sensed Elevation Data*. arXiv:2412.04688. Preliminary research.
-- U.S. Geological Survey, EROS Center (2019). *Shuttle Radar Topography Mission 1 Arc-Second Digital Terrain Elevation Data — Global*. 30 m, public distribution. DOI: 10.5066/F7PR7TFT. This is the proposed measured-elevation source for replacing the analytical prototype atlas.
+- U.S. Geological Survey, EROS Center (2019). *Shuttle Radar Topography Mission 1 Arc-Second Digital Terrain Elevation Data — Global*. 30 m, open distribution, WGS84 / EGM96, 1-degree tiles. DOI: 10.5066/F7PR7TFT. Six tiles are downsampled into the current measured exemplar atlas.
 - Gain, J., Merry, B. and Marais, P. (2015). *Parallel, Realistic and Controllable Terrain Synthesis*. Computer Graphics Forum 34(2), 105–116. DOI: 10.1111/cgf.12545.
 - Fischer, R. et al. (2020). *AutoBiomes: procedural generation of multi-biome landscapes*. The Visual Computer 36, 2263–2272. DOI: 10.1007/s00371-020-01920-7.
