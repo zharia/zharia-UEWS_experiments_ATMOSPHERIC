@@ -112,14 +112,10 @@ void main() {
     discard;
   }
 
-  // Exact per-fragment terrain occlusion. The former low-resolution depth
-  // proxy interpolated across broad triangles and could bury complete trees
-  // where its surface sat above the analytic terrain heightfield.
-  float groundHeight = globeTerrainHeight(vWorldPos.xz);
-  if (vWorldPos.y < groundHeight + 0.002) {
-    discard;
-  }
-
+  // Terrain occlusion is resolved in the composite pass using this fragment's
+  // hardware depth against the analytic terrain ray hit. Do not compare each
+  // canopy vertex to the ground directly: overhanging crowns cross steep
+  // slopes in XZ and that test erases valid foliage.
   vec3 n = normalize(vWorldNormal);
   vec3 viewDir = normalize(uCameraPos - vWorldPos);
 
