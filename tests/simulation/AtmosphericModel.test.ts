@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { AtmosphericModel } from '../../src/simulation/AtmosphericModel';
-import { createInitialConfig, WEATHER_PRESETS } from '../../src/simulation/presets';
+import { createInitialConfig, MORPHOLOGY_PROFILES, WEATHER_PRESETS } from '../../src/simulation/presets';
 import { validateSerializedScene } from '../../src/simulation/sceneValidation';
 import { advanceSimulationClock } from '../../src/simulation/clock';
 
@@ -227,4 +227,16 @@ test('meteorological cloud mass and erosion respond coherently to the shared lif
   assert.ok(maxPhase.effectiveErosion < minPhase.effectiveErosion);
   assert.ok(maxPhase.effectiveThicknessKm > minPhase.effectiveThicknessKm);
   assert.ok(maxPhase.effectiveCoverage > minPhase.effectiveCoverage);
+});
+
+
+test('all six cloud morphologies provide bounded and distinct cellular scales', () => {
+  const profiles = Object.values(MORPHOLOGY_PROFILES);
+  const scales = profiles.map((profile) => profile.cellularScale);
+
+  assert.equal(profiles.length, 6);
+  assert.ok(scales.every((scale) => Number.isFinite(scale) && scale >= 0.5 && scale <= 2.5));
+  assert.equal(new Set(scales).size, profiles.length);
+  assert.ok(MORPHOLOGY_PROFILES.altocumulus.cellularScale > MORPHOLOGY_PROFILES.stratus.cellularScale);
+  assert.ok(MORPHOLOGY_PROFILES.cirrus.cellularScale > MORPHOLOGY_PROFILES.cumulus.cellularScale);
 });
