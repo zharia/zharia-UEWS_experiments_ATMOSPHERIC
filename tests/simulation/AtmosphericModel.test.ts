@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { AtmosphericModel } from '../../src/simulation/AtmosphericModel';
-import { createInitialConfig } from '../../src/simulation/presets';
+import { createInitialConfig, WEATHER_PRESETS } from '../../src/simulation/presets';
 import { validateSerializedScene } from '../../src/simulation/sceneValidation';
 import { advanceSimulationClock } from '../../src/simulation/clock';
 
@@ -163,4 +163,38 @@ test('simulation clock scales elapsed time rather than frame count', () => {
     false
   );
   assert.ok(Math.abs(oneStep - twoSteps) < 1e-12);
+});
+
+
+test('every shipped weather preset satisfies the scene snapshot schema', () => {
+  for (const preset of Object.values(WEATHER_PRESETS)) {
+    const config = createInitialConfig();
+    config.weatherPreset = preset.id;
+    config.simulationMode = preset.simulationMode;
+    config.timeOfDay = preset.timeOfDay;
+    config.solarAzimuth = preset.solarAzimuth;
+    config.solarElevationOffset = preset.solarElevationOffset;
+    config.atmosphere = { ...preset.atmosphere };
+    config.sculpture = { ...preset.sculpture };
+
+    const scene = makeScene();
+    scene.config = config;
+    const result = validateSerializedScene(scene);
+    assert.equal(result.ok, true, `preset ${preset.id} should be importable`);
+  }
+});
+
+test('validated snapshot configuration is detached from the untrusted input object', () => {
+  const source = makeScene();
+  const result = validateSerializedScene(source);
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+
+  assert.notEqual(result.scene.config, source.config);
+  assert.notEqual(result.scene.config.atmosphere, source.config.atmosphere);
+  assert.notEqual(result.scene.config.sculpture, source.config.sculpture);
+  assert.notEqual(result.scene.config.rendering, source.config.rendering);
+
+  result.scene.config.atmosphere.humidity = 20;
+  assert.notEqual(source.config.atmosphere.humidity, 20);
 });
