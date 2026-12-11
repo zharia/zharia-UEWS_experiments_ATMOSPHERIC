@@ -305,8 +305,6 @@ export class CloudRenderer {
         uBlueNoise: { value: this.textures.blueNoise },
         uWeatherMap: { value: this.textures.weatherMap },
         uFloraDepthTex: { value: this.floraTarget.depthTexture },
-        // Temporary render-target inspection: 0=normal, 1=flora colour, 2=flora depth, 3=coverage.
-        uFloraDebug: { value: Number(new URLSearchParams(window.location.search).get('floraDebug') ?? 0) },
         uInvProjection: { value: new THREE.Matrix4() },
         uInvView: { value: new THREE.Matrix4() },
         uCameraPos: { value: new THREE.Vector3() },
