@@ -129,7 +129,8 @@ void main() {
           if (sd < 0.99999) {
             float delta = abs(linearDepth(sd) - d0) / max(d0, 0.1);
             depthEdge = max(depthEdge, smoothstep(0.008, 0.045, delta));
-            float sampleMaterialId = floor(texture(uMaterialTex, suv).r * 255.0 + 0.5);\n            vec3 sn = sampleMaterialId > 0.5 ? floraSurfaceNormal(suv) : surfaceNormal(suv, sd);
+            float sampleMaterialId = floor(texture(uMaterialTex, suv).r * 255.0 + 0.5);
+            vec3 sn = sampleMaterialId > 0.5 ? floraSurfaceNormal(suv) : surfaceNormal(suv, sd);
             normalEdge = max(normalEdge, smoothstep(0.34, 0.78, 1.0 - dot(n, sn)));
           } else {
             depthEdge = max(depthEdge, 0.35);
