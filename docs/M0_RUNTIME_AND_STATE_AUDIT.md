@@ -123,7 +123,7 @@ M0 is **not complete** until the runtime baseline and reproducible visual eviden
 - `.github/workflows/ci.yml` runs on pushes and pull requests targeting `main`, and on manual dispatch.
 - The workflow performs TypeScript checking (`npm run lint`), simulation tests (`npm test`) and a production Vite build (`npm run build`) on Node.js 22.
 - The initial tests are invariant-oriented; they do not assert that the humidity-only cloud-base heuristic is meteorologically correct.
-- Dependency installation currently uses `npm install` because no npm lockfile exists. A committed lockfile should follow a dependency-resolution review; a green CI run without one is not a fully pinned supply chain.
+- Dependency installation currently uses `npm install` because no npm lockfile exists. The first CI attempt exposed a real peer-range conflict: Vite 8.4 requires esbuild `^0.27.0 || ^0.28.0`, while the manifest pinned `^0.25.0`. The manifest has been corrected to `^0.28.0`; the workflow actions were also advanced to v5. The corrected run must still pass before the gate is considered green. A committed lockfile remains outstanding.
 
 ## 9. Immediate implementation implications
 
