@@ -107,12 +107,15 @@ export function globeTerrainNormal(x: number, z: number): [number, number, numbe
  * Builds a circular terrain + fjord sea depth-proxy BufferGeometry so
  * hardware Z-buffering occludes 3D flora behind mountain ridges cleanly.
  */
-export function buildTerrainDepthProxyGeometry(rings = 56, sectors = 72, maxRadius = 5.02): THREE.BufferGeometry {
+export function buildTerrainDepthProxyGeometry(rings = 144, sectors = 192, maxRadius = 5.02): THREE.BufferGeometry {
   const positions: number[] = [];
   const indices: number[] = [];
 
-  // Center vertex
-  positions.push(0, Math.max(0.0, globeTerrainHeight(0, 0)), 0);
+  // Center vertex. This mesh is an occlusion aid, not visible terrain:
+  // keep it slightly beneath the analytic surface so interpolation between
+  // proxy vertices cannot depth-reject flora planted on the exact height field.
+  const depthBias = 0.045;
+  positions.push(0, Math.max(-0.35, globeTerrainHeight(0, 0) - depthBias), 0);
 
   for (let rIdx = 1; rIdx <= rings; rIdx++) {
     const r = (rIdx / rings) * maxRadius;
@@ -120,7 +123,7 @@ export function buildTerrainDepthProxyGeometry(rings = 56, sectors = 72, maxRadi
       const theta = (sIdx / sectors) * Math.PI * 2;
       const x = Math.cos(theta) * r;
       const z = Math.sin(theta) * r;
-      const y = Math.max(0.0, globeTerrainHeight(x, z));
+      const y = Math.max(-0.35, globeTerrainHeight(x, z) - depthBias);
       positions.push(x, y, z);
     }
   }
