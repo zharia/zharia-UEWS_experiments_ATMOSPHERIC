@@ -86,3 +86,15 @@ test('terrain expresses regional elevation and slope diversity in both biomes', 
     assert.ok(samples.every((sample) => Number.isFinite(sample.elevation) && sample.elevation >= 0.025 && sample.elevation <= 0.98));
   }
 });
+
+
+test('habitat WFC accepts terrain samples from the authoritative generated field', () => {
+  const climate = sampleProceduralTerrain(0, 0, 4815, 'alpine');
+  const cells = collapseHabitatPatch(4815, 5, 5, 'alpine', 0.55, () => ({
+    ...climate,
+    elevation: 0.42,
+    slope: 0.11,
+    substrate: 'loam',
+  }));
+  assert.ok(cells.every((cell) => cell.elevation === 0.42 && cell.slope === 0.11));
+});
