@@ -14,7 +14,13 @@ export type FloraSpeciesId =
   | 'moss'
   | 'lichen'
   | 'alpine_rosette'
-  | 'tropical_broadleaf';
+  | 'tropical_broadleaf'
+  | 'ficus'
+  | 'monstera'
+  | 'alocasia'
+  | 'croton'
+  | 'palm'
+  | 'tropical_fern';
 
 export interface FloraMeshBuilder {
   positions: number[];
