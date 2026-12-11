@@ -42,4 +42,5 @@ jobs:
           git add src/engine/worldgen/terrainExemplarAtlas.generated.ts
           git diff --cached --quiet && exit 0
           git commit -m "Add measured SRTM terrain exemplar atlas"
-          git push
+          git pull --rebase origin main
+          git push origin HEAD:main
