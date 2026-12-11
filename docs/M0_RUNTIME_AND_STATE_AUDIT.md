@@ -92,7 +92,7 @@ The cloud and history targets use half-float when the relevant colour-buffer ext
 - The PRNG/noise textures are seeded from the configuration seed.
 - Lifecycle phase is derived from deterministic trigonometric functions of simulation time and seed.
 - Automatic lightning uses deterministic time slots and seeded hashes. Manual lightning is a stateful one-shot request.
-- Snapshot export records version, timestamp, simulation time, camera pose/FOV and the full `SimulationConfig`. Import currently validates only the presence of `version === 1`, `config` and `camera`; it does not validate nested fields, numeric finiteness, tuple lengths or enum values before applying the snapshot.
+- Snapshot export records version, timestamp, simulation time, camera pose/FOV and the full `SimulationConfig`. Import validates nested configuration and camera data, including finite numeric bounds, tuple lengths and enum values, before applying the snapshot.
 - Snapshot restore sets config, simulation time and camera pose. It does not serialize transient manual-lightning request state or other potential runtime-only state. Therefore the UI claim that it restores the “exact deterministic simulation state” is too strong; it is a configuration/time/camera snapshot, not a complete runtime checkpoint.
 - Pause is implemented by stopping simulation-clock advancement while continuing to render. This is coherent for pausing atmospheric evolution while retaining camera/UI responsiveness, but requires runtime confirmation for resume continuity.
 
@@ -112,7 +112,7 @@ The cloud and history targets use half-float when the relevant colour-buffer ext
 | Source-level state/unit audit | Complete | `src/types/atmosphere.ts`, `AtmosphericModel.ts`, `CloudRenderer.ts`, cloud and noise shaders audited. |
 | Existing instrumentation inventory | Complete | FPS/frame interval, scale and target dimensions identified. |
 | Fixed reproducible scene matrix | Pending | Must be captured in the running browser at fixed viewport, seed, camera, preset and quality. |
-| Snapshot import validation | Known gap | Import checks only top-level keys/version; nested configuration and camera values are not validated. |
+| Snapshot import validation | Implemented; browser round-trip pending | Nested configuration, timestamp, simulation time, camera vectors/FOV, enum values, booleans and bounded numeric controls are validated before restore. |
 | Snapshot completeness | Partial by design | Config, simulation clock and camera are captured; transient runtime state such as a pending manual lightning event is not. |
 | Hardware/browser performance baseline | Pending | Requires target browser/device execution; source inspection cannot supply it. |
 | GPU timing and memory baseline | Pending / not currently instrumented | Decide whether to add low-overhead measurement after checking extension support. |
@@ -137,7 +137,7 @@ M0 is **not complete** until the runtime baseline and reproducible visual eviden
 4. Make M2 wind units and scene-space conversion explicit before modifying advection.
 5. Replace the misleading curl-noise representation with either a mathematically valid vector field or accurately named scalar domain warp.
 6. Defer temporal shader changes until camera/cloud-motion artefacts have been captured in a repeatable matrix.
-7. Rename snapshot UI copy to describe a reproducible scene configuration, not an exact runtime checkpoint, and validate imported nested data before applying it.
+7. Retain the scene-configuration wording and complete a browser-level export/import round-trip, including camera-controller continuity.
 
 ---
 **Maintenance:** update this audit as M0 evidence is collected and mark individual pending rows complete only when their stated evidence exists.
@@ -153,3 +153,9 @@ The current scene format remains version 1. Any future incompatible shape change
 ### Simulation-clock pause/resume invariant
 
 The render loop continues while paused, but simulation time is now advanced through the explicit `advanceSimulationClock` function. Paused state and zero time scale preserve the current simulation time; resumption advances only by the current frame's clamped elapsed delta multiplied by time scale. Because wall-clock bookkeeping continues during pause, the paused interval is not added as a catch-up jump. This behaviour is covered by unit tests. It does not yet constitute a browser-level snapshot export/import round-trip test.
+
+## 11. Camera-controller restore correction
+
+A source-level restore audit found that applying a saved camera pose alone was insufficient for orbit and free modes: the next render tick recomputed the camera from stale controller parameters and could move it away from the imported pose. Snapshot restore now also reconstructs orbit centre/radius/yaw/pitch or free-camera position/yaw/pitch from the validated pose. The snapshot's camera mode is passed explicitly, and the renderer receives the snapshot configuration synchronously before controller state is restored, avoiding a one-frame race with React's post-render configuration effect.
+
+This is a source-level correction. The browser-level round-trip and visual continuity still require runtime verification; no such runtime result is claimed here.
