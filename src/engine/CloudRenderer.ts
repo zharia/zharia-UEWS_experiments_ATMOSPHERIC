@@ -244,7 +244,7 @@ export class CloudRenderer {
     });
     // Full-resolution colour target separates scene composition from the
     // configurable stylization stage. The flora pass supplies scene depth.
-    this.postTarget = new THREE.WebGLRenderTarget(width, height, {
+    this.postTarget = new THREE.WebGLRenderTarget(this.renderer.domElement.width, this.renderer.domElement.height, {
       type: this.rtType,
       format: THREE.RGBAFormat,
       minFilter: THREE.LinearFilter,
@@ -455,7 +455,8 @@ export class CloudRenderer {
       uniforms: {
         uColorTex: { value: this.postTarget.texture },
         uDepthTex: { value: this.floraTarget.depthTexture },
-        uResolution: { value: new THREE.Vector2(width, height) },
+        uResolution: { value: new THREE.Vector2(this.postTarget.width, this.postTarget.height) },
+        uDepthTexel: { value: new THREE.Vector2(1 / width, 1 / height) },
         uInvProjection: { value: this.camera.projectionMatrixInverse.clone() },
         uSunDirView: { value: new THREE.Vector3(0, 1, 0) },
         uNear: { value: this.camera.near },
@@ -723,8 +724,9 @@ export class CloudRenderer {
       this.floraWidth = w;
       this.floraHeight = h;
       this.floraTarget.setSize(w, h);
-      this.postTarget.setSize(w, h);
-      this.postMat.uniforms.uResolution.value.set(w, h);
+      this.postTarget.setSize(this.renderer.domElement.width, this.renderer.domElement.height);
+      this.postMat.uniforms.uResolution.value.set(this.postTarget.width, this.postTarget.height);
+      this.postMat.uniforms.uDepthTexel.value.set(1 / w, 1 / h);
     }
   }
 
@@ -1026,7 +1028,8 @@ export class CloudRenderer {
     const pu = this.postMat.uniforms;
     pu.uColorTex.value = this.postTarget.texture;
     pu.uDepthTex.value = this.floraTarget.depthTexture;
-    pu.uResolution.value.set(width, height);
+    pu.uResolution.value.set(this.postTarget.width, this.postTarget.height);
+    pu.uDepthTexel.value.set(1 / this.floraWidth, 1 / this.floraHeight);
     pu.uInvProjection.value.copy(this.camera.projectionMatrixInverse);
     _sunViewVec.set(derived.sunDirection[0], derived.sunDirection[1], derived.sunDirection[2])
       .transformDirection(this.camera.matrixWorldInverse);
