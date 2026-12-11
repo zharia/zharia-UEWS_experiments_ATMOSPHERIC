@@ -12,6 +12,7 @@ out vec4 fragColor;
 uniform sampler2D uColorTex;
 uniform sampler2D uDepthTex;
 uniform sampler2D uMaterialTex;
+uniform sampler2D uNormalTex;
 uniform vec2 uResolution;
 uniform vec2 uDepthTexel;
 uniform mat4 uInvProjection;
@@ -54,6 +55,10 @@ vec3 surfaceNormal(vec2 uv, float depth) {
   return n;
 }
 
+vec3 floraSurfaceNormal(vec2 uv) {
+  return normalize(texture(uNormalTex, uv).xyz * 2.0 - 1.0);
+}
+
 void main() {
   vec3 source = texture(uColorTex, vUv).rgb;
   if (uEnabled < 0.5) {
@@ -68,7 +73,7 @@ void main() {
 
   if (hasSurface) {
     float d0 = linearDepth(depth);
-    vec3 n = surfaceNormal(vUv, depth);
+    vec3 n = materialId > 0.5 ? floraSurfaceNormal(vUv) : surfaceNormal(vUv, depth);
     vec3 lightDir = normalize(uSunDirView);
     float ndl = max(dot(n, lightDir), 0.0);
 
@@ -124,7 +129,7 @@ void main() {
           if (sd < 0.99999) {
             float delta = abs(linearDepth(sd) - d0) / max(d0, 0.1);
             depthEdge = max(depthEdge, smoothstep(0.008, 0.045, delta));
-            vec3 sn = surfaceNormal(suv, sd);
+            float sampleMaterialId = floor(texture(uMaterialTex, suv).r * 255.0 + 0.5);\n            vec3 sn = sampleMaterialId > 0.5 ? floraSurfaceNormal(suv) : surfaceNormal(suv, sd);
             normalEdge = max(normalEdge, smoothstep(0.34, 0.78, 1.0 - dot(n, sn)));
           } else {
             depthEdge = max(depthEdge, 0.35);
