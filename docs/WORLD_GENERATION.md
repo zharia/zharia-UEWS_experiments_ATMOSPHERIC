@@ -15,7 +15,7 @@ This is a first raster hydrology model, not a full geomorphological simulation. 
 
 ## Integration boundary
 
-The new generator is not yet the renderer's authoritative terrain source. The existing terrain shader and CPU mirror remain active until replaced together. GPU terrain intersection, CPU flora placement, depth proxy and surface normals must consume one generated heightfield or mathematically identical seeded field before the new terrain is enabled in the scene.
+The generated terrain field is authoritative in the snowglobe renderer: GPU ray intersection, CPU flora placement, depth proxy and normals share the same materialised heightfield.
 
 ## Invariants
 
@@ -40,3 +40,23 @@ texture, rebuilds the depth proxy, updates the raymarch uniform, and regenerates
 flora against the replacement field. The former analytic alpine terrain
 equation remains only as a legacy fallback for callers that do not supply a
 generated field; it is no longer used by the snowglobe renderer path.
+
+
+## WFC-to-flora ecological coupling
+
+The renderer constructs a deterministic 19x19 habitat patch at 0.55 world-unit
+cell spacing (covering +/-4.95 around the origin) from the same seed and biome
+as the terrain field. Flora candidates are generated against the shared
+heightfield, then filtered by their species' admissible WFC habitats. Forest
+trees establish in forest/woodland (with selected riparian tolerance); reeds
+require wetland/riparian; cryptogams, grasses and understory species have
+distinct substrate and moisture-zone tolerances. Water and rock cells no
+longer receive arbitrary vascular canopy species.
+
+The exported world-space habitat lookup performs a deterministic nearest-cell
+query and returns null outside the WFC footprint. The 0.55-unit WFC cell is
+deliberately coarser than the 257x257 terrain field: it controls ecological
+patch structure, while the heightfield retains fine continuous relief. This
+is a first ecological constraint pass, not a species-population model:
+competition, succession, dispersal, soil chemistry and seasonal phenology
+remain separate future processes.
