@@ -140,9 +140,10 @@ Milestones are sequential where dependencies require it, but implementation may 
 **Purpose:** strengthen the visual identity of cloud forms and make precipitation appear to originate from plausible atmospheric conditions.
 
 #### Sprint 3.1 — Morphology profiles
-- [ ] Audit the six existing morphology profiles and identify where their parameters currently affect density, vertical shape, shear and erosion.
+- [x] Audit the six existing morphology profiles and identify where their parameters currently affect density, vertical shape, shear and erosion.
 - [ ] Use research-backed cloud morphology observations to refine vertical profiles and characteristic features.
 - [ ] Improve cumulonimbus anvil development, cumulus vertical growth, cirrus filament structure, and stratus/stratocumulus layering using existing shader controls.
+- [x] Wire the existing per-morphology `cellularScale` preset parameter into the cloud shader's shared shape/detail sampling scale; verify all six profiles are bounded and distinct.
 - [ ] Define transition behaviour when morphology changes during runtime.
 - [ ] Keep profile parameters data-driven in presets rather than scattering type-specific conditionals through shader code.
 - [ ] Record visual comparisons at fixed camera/seed and assess additional shader operations.
