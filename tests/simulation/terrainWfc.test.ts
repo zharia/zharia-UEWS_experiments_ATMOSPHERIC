@@ -78,6 +78,8 @@ test('measured SRTM atlas contains valid exemplars for both terrain biomes', () 
     assert.equal(exemplar.width, 65);
     assert.equal(exemplar.height, 65);
     assert.ok(Number.isFinite(exemplar.latitude));
+    assert.ok(exemplar.normalisationLowMeters >= 0);
+    assert.ok(exemplar.normalisationHighMeters > exemplar.normalisationLowMeters);
     assert.equal(exemplar.elevations.length, exemplar.width * exemplar.height);
     assert.ok(exemplar.elevations.every((value) => Number.isFinite(value) && value >= 0 && value <= 1));
     assert.ok(exemplar.source.includes('SRTM 1 arc-second HGT'));
