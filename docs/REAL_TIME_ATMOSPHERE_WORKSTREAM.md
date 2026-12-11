@@ -72,6 +72,7 @@ Milestones are sequential where dependencies require it, but implementation may 
 - [x] Identify duplicated, ambiguous or implicitly converted values (see M0 audit).
 - [ ] Define the distinction between user controls, derived meteorological helper values and visual output parameters.
 - [ ] Confirm pause/resume, snapshot import/export and deterministic seed behaviour.
+- [x] Add an automated invariant test harness and CI gate for typecheck, tests and production build (initial test coverage is intentionally limited; see audit).
 
 **Acceptance:** a concise state contract exists; no new physical helper is added until its inputs and outputs have explicit units and bounds.
 
