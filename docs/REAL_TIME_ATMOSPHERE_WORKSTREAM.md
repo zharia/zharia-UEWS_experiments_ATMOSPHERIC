@@ -117,12 +117,12 @@ Milestones are sequential where dependencies require it, but implementation may 
 **Acceptance:** source-level wind and advection contracts are explicit and invariant-tested. Existing Snowglobe/Open Sky framing multipliers are preserved. Visual drift quality and target-hardware cost still require runtime review; the unit tests do not claim either.
 
 #### Sprint 2.2 — Turbulent deformation and weather-map flow
-- [ ] Audit the existing curl-noise construction before describing it as divergence-free.
-- [ ] Confirm whether the weather-map flow channel is used and whether its semantics are documented.
-- [ ] Use bounded domain warping or a mathematically valid curl field for local deformation where it improves cloud edges.
-- [ ] Reuse existing noise textures and sampling where possible; do not add a new 3-D texture unless profiling demonstrates a compelling benefit.
-- [ ] Prevent texture-coordinate drift from losing periodicity or sampling outside intended domains.
-- [ ] Expose a small number of meaningful controls for turbulence scale/intensity rather than many low-level knobs.
+- [x] Audit the existing noise construction; rename misleading curl terminology and explicitly document that the current RGB warp is not a divergence-free vector field.
+- [x] Confirm the weather-map alpha channel is a scalar Perlin flow-noise signal, not a vector field, and is not consumed by the current cloud-density shader path.
+- [x] Retain bounded detail-noise domain warping as the low-cost local deformation method; no curl-field solver or additional texture is justified yet.
+- [x] Reuse the existing periodic 3-D noise textures and repeat-wrapped sampling; no new texture or render pass is introduced.
+- [x] Confirm the shader's warp amplitude is bounded by the existing `uDomainWarp` and turbulence domains.
+- [ ] Review whether existing turbulence/domain-warp controls provide sufficient independent artistic control; add no new low-level controls without a visual need.
 
 **Acceptance:** cloud detail deforms continuously without obvious swimming, discontinuities or unbounded distortion; the implementation's mathematical claims match its actual construction.
 
