@@ -37,7 +37,9 @@ Use a small curated set of procedural environmental profiles:
 4. **Basalt Spires** — occasional monumental, irregular vertical formations emerging through haze, with generous open intervals between formations.
 
 Each profile should have:
-- a continuous sky/atmosphere field;
+- a continuous sky/atmosphere field with its own broad cloud language: high cirrus over the Alpine ranges, broken low maritime banks in the Fjord, scattered elevated shelves over the Highveld, and sparse high wisps above the Basalt formations;
+- cloud forms built from low-frequency angular fields, translucent enough that the underlying sky palette remains visible; they should drift almost imperceptibly and must not resemble a second volumetric weather simulation;
+-
 - at least two distinguishable distant depth bands;
 - an irregular, discontinuous horizon silhouette;
 - atmospheric perspective that reduces contrast and detail with distance;
