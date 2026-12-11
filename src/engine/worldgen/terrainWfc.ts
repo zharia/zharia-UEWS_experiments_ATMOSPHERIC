@@ -185,33 +185,49 @@ function addExemplarPatterns(exemplar: TerrainExemplarData, counts: Map<string, 
     throw new RangeError('Terrain exemplar has invalid dimensions or sample count: ' + exemplar.name);
   }
   if (width !== height) throw new RangeError('Terrain exemplar maps must be square: ' + exemplar.name);
-  const source = Float64Array.from(exemplar.elevations);
-  const longitudeScale = 1 / Math.max(0.01, Math.cos(exemplar.latitude * Math.PI / 180));
-  const stride = Math.max(1, Math.floor((width - PATTERN_SIZE) / 8));
 
+  // Reduce each measured tile to a compact, contiguous source lattice. Every
+  // 3x3 window is extracted at stride one so WFC neighbours have real overlap;
+  // subsampling disjoint windows would create a vocabulary with no adjacency.
+  const sourceSize = 11;
+  const original = Float64Array.from(exemplar.elevations);
+  const source = new Float64Array(sourceSize * sourceSize);
+  for (let y = 0; y < sourceSize; y++) {
+    const gy = (y / (sourceSize - 1)) * (height - 1);
+    const y0 = Math.floor(gy), y1 = Math.min(height - 1, y0 + 1);
+    const ty = gy - y0;
+    for (let x = 0; x < sourceSize; x++) {
+      const gx = (x / (sourceSize - 1)) * (width - 1);
+      const x0 = Math.floor(gx), x1 = Math.min(width - 1, x0 + 1);
+      const tx = gx - x0;
+      const a = original[y0 * width + x0] * (1 - tx) + original[y0 * width + x1] * tx;
+      const b = original[y1 * width + x0] * (1 - tx) + original[y1 * width + x1] * tx;
+      source[y * sourceSize + x] = a * (1 - ty) + b * ty;
+    }
+  }
+
+  const longitudeScale = 1 / Math.max(0.01, Math.cos(exemplar.latitude * Math.PI / 180));
   for (let turn = 0; turn < 4; turn++) {
-    const heights = rotateHeightMap(source, width, turn);
-    const codes = new Int16Array(width * height);
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const left = Math.max(0, x - 1), right = Math.min(width - 1, x + 1);
-        const north = Math.max(0, y - 1), south = Math.min(height - 1, y + 1);
-        // The source elevation is normalised; gain restores a useful slope
-        // distribution before quantisation, independent of the source tile's
-        // absolute elevation range.
-        const dx = (heights[y * width + right] - heights[y * width + left]) /
+    const heights = rotateHeightMap(source, sourceSize, turn);
+    const codes = new Int16Array(sourceSize * sourceSize);
+    for (let y = 0; y < sourceSize; y++) {
+      for (let x = 0; x < sourceSize; x++) {
+        const left = Math.max(0, x - 1), right = Math.min(sourceSize - 1, x + 1);
+        const north = Math.max(0, y - 1), south = Math.min(sourceSize - 1, y + 1);
+        // Restore useful slope magnitudes after per-tile elevation normalisation.
+        const dx = (heights[y * sourceSize + right] - heights[y * sourceSize + left]) /
           Math.max(1, right - left) * 6 * longitudeScale;
-        const dz = (heights[south * width + x] - heights[north * width + x]) /
+        const dz = (heights[south * sourceSize + x] - heights[north * sourceSize + x]) /
           Math.max(1, south - north) * 6;
-        codes[y * width + x] = quantiseSlope(dx, dz);
+        codes[y * sourceSize + x] = quantiseSlope(dx, dz);
       }
     }
 
-    for (let y = 0; y <= height - PATTERN_SIZE; y += stride) {
-      for (let x = 0; x <= width - PATTERN_SIZE; x += stride) {
+    for (let y = 0; y <= sourceSize - PATTERN_SIZE; y++) {
+      for (let x = 0; x <= sourceSize - PATTERN_SIZE; x++) {
         const cells: number[] = [];
         for (let py = 0; py < PATTERN_SIZE; py++) {
-          for (let px = 0; px < PATTERN_SIZE; px++) cells.push(codes[(y + py) * width + x + px]);
+          for (let px = 0; px < PATTERN_SIZE; px++) cells.push(codes[(y + py) * sourceSize + x + px]);
         }
         const key = cells.join(',');
         const existing = counts.get(key);
