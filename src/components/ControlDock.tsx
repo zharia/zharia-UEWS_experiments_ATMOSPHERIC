@@ -73,7 +73,7 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   onResetCamera,
 }) => {
   const [activeTab, setActiveTab] = useState<DockTab>('scene');
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
 
   return (
     <div
