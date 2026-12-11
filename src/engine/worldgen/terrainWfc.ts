@@ -180,6 +180,16 @@ function overlapsDown(a: Pattern, b: Pattern): boolean {
   return true;
 }
 
+function weightedEntropy(domain: number[], patterns: Pattern[]): number {
+  let total = 0, weightedLog = 0;
+  for (const id of domain) {
+    const weight = patterns[id].weight;
+    total += weight;
+    weightedLog += weight * Math.log(weight);
+  }
+  return total > 0 ? Math.log(total) - weightedLog / total : 0;
+}
+
 function chooseWeighted(domain: number[], patterns: Pattern[], random: () => number): number {
   let total = 0;
   for (const id of domain) total += patterns[id].weight;
@@ -251,9 +261,11 @@ function collapsePatterns(seed: number, width: number, height: number, patterns:
       let minimum = Infinity;
       let candidates: number[] = [];
       for (let i = 0; i < count; i++) {
-        const size = domains[i].length;
-        if (size > 1 && size < minimum) { minimum = size; candidates = [i]; }
-        else if (size > 1 && size === minimum) candidates.push(i);
+        const domain = domains[i];
+        if (domain.length <= 1) continue;
+        const entropy = weightedEntropy(domain, patterns);
+        if (entropy < minimum - 1e-9) { minimum = entropy; candidates = [i]; }
+        else if (Math.abs(entropy - minimum) <= 1e-9) candidates.push(i);
       }
       if (!candidates.length) break;
       const cell = candidates[Math.floor(random() * candidates.length)];
@@ -305,7 +317,7 @@ function integrateSlopes(codes: Int16Array, size: number, spacing: number): Floa
   for (const value of current) { minimum = Math.min(minimum, value); maximum = Math.max(maximum, value); }
   const range = Math.max(1e-6, maximum - minimum);
   const output = new Float32Array(current.length);
-  for (let i = 0; i < current.length; i++) output[i] = 0.025 + (current[i] - minimum) / range * 0.955;
+  for (let i = 0; i < current.length; i++) output[i] = 0.025 + (current[i] - minimum) / range * 0.954;
   return output;
 }
 
