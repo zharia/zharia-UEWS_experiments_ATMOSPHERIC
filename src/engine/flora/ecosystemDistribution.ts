@@ -6,6 +6,9 @@ import {
   generateFloweringShrub,
   generateLSystemConifer,
   generateMeadowTuft,
+  generateMossCushion,
+  generateLichenPatch,
+  generateAlpineRosette,
   generatePhyllotaxisFern,
   generateSpaceColonizationTree,
 } from './floraGenerator';
@@ -146,6 +149,9 @@ export function buildSnowglobeFloraSystem(
     shrub: [],
     reed: [],
     grass: [],
+    moss: [],
+    lichen: [],
+    alpine_rosette: [],
   };
 
   // Stratum 1: Primary Canopy Trees (Birch, Oak, Spruce, Scots Pine)
@@ -367,6 +373,63 @@ export function buildSnowglobeFloraSystem(
     });
   }
 
+  // Stratum 5: substrate-bound bryophytes and cryptogamic micro-flora.
+  // Dense moss favours humid lower slopes and shaded forest-floor elevations.
+  const mossSamples = samplePoissonDisc(4.45, 0.125, rng);
+  for (const pt of mossSamples) {
+    const c = evaluateCandidate(pt.x, pt.z);
+    if (!c || c.y < 0.012 || c.y > 0.88 || c.slope < 0.43 || c.moisture < 0.34) continue;
+    if (rng() > 0.66) continue;
+    const normal = globeTerrainNormal(c.x, c.z);
+    placements.moss.push({
+      species: 'moss', x: c.x, y: c.y, z: c.z,
+      scale: 0.72 + rng() * 0.72,
+      rotY: rng() * Math.PI * 2,
+      tiltX: Math.atan2(normal[2], normal[1]),
+      tiltZ: Math.atan2(-normal[0], normal[1]),
+      tint: [0.86 + rng() * 0.22, 0.91 + rng() * 0.18, 0.72 + rng() * 0.20],
+      phase: rng() * Math.PI * 2, moisture: c.moisture,
+    });
+  }
+
+  // Crustose lichens occupy more exposed, rocky ground, including colder
+  // upper slopes where vascular plants thin out.
+  const lichenSamples = samplePoissonDisc(4.45, 0.205, rng);
+  for (const pt of lichenSamples) {
+    const c = evaluateCandidate(pt.x, pt.z);
+    if (!c || c.y < 0.10 || c.y > 1.12 || c.slope < 0.50) continue;
+    if (rng() > (c.moisture < 0.55 ? 0.62 : 0.24)) continue;
+    const normal = globeTerrainNormal(c.x, c.z);
+    placements.lichen.push({
+      species: 'lichen', x: c.x, y: c.y, z: c.z,
+      scale: 0.62 + rng() * 0.82,
+      rotY: rng() * Math.PI * 2,
+      tiltX: Math.atan2(normal[2], normal[1]),
+      tiltZ: Math.atan2(-normal[0], normal[1]),
+      tint: [0.90 + rng() * 0.22, 0.88 + rng() * 0.20, 0.76 + rng() * 0.22],
+      phase: rng() * Math.PI * 2, moisture: c.moisture,
+    });
+  }
+
+  // Tiny alpine rosettes are sparse, sunlit micro-vascular plants rather
+  // than miniature copies of the tall flowering shrubs.
+  const rosetteSamples = samplePoissonDisc(4.35, 0.29, rng);
+  for (const pt of rosetteSamples) {
+    const c = evaluateCandidate(pt.x, pt.z);
+    if (!c || c.y < 0.34 || c.y > 1.02 || c.slope < 0.56 || c.slope > 0.94) continue;
+    if (rng() > 0.22) continue;
+    const normal = globeTerrainNormal(c.x, c.z);
+    placements.alpine_rosette.push({
+      species: 'alpine_rosette', x: c.x, y: c.y, z: c.z,
+      scale: 0.72 + rng() * 0.55,
+      rotY: rng() * Math.PI * 2,
+      tiltX: Math.atan2(normal[2], normal[1]),
+      tiltZ: Math.atan2(-normal[0], normal[1]),
+      tint: [0.90 + rng() * 0.18, 0.94 + rng() * 0.16, 0.82 + rng() * 0.18],
+      phase: rng() * Math.PI * 2, moisture: c.moisture,
+    });
+  }
+
   // Several independently seeded procedural exemplars per species prevent
   // the forest from reading as hundreds of rotated copies of one model.
   const prototypeGeos: Record<FloraSpeciesId, THREE.BufferGeometry[]> = {
@@ -379,6 +442,9 @@ export function buildSnowglobeFloraSystem(
     shrub: [0, 1, 2, 3].map((i) => generateFloweringShrub(seed + 163 + i * 7919)),
     reed: [0, 1, 2, 3].map((i) => generateFjordReed(seed + 197 + i * 7919)),
     grass: [0, 1, 2, 3].map((i) => generateMeadowTuft(seed + 229 + i * 7919)),
+    moss: [0, 1, 2, 3].map((i) => generateMossCushion(seed + 263 + i * 7919)),
+    lichen: [0, 1, 2, 3].map((i) => generateLichenPatch(seed + 281 + i * 7919)),
+    alpine_rosette: [0, 1, 2, 3].map((i) => generateAlpineRosette(seed + 307 + i * 7919)),
   };
 
   const dummy = new THREE.Object3D();
