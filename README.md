@@ -30,7 +30,7 @@ Imagine holding a living, breathing alpine world inside a crystal snowglobe—or
 - **Real, Sculptural Clouds:** Instead of flat painted backdrops or drifting puffs, clouds are carved out of real 3D atmospheric mist. Sunlight pours through their silver-lined edges, deep storm bellies darken overhead, and shifting cloud shadows glide across the mountains and fjord below.
 - **Living Weather & Dynamic Skies:** Dial the clock from crisp sunrise to amber golden hour, twilight crimson, or starlit midnight. Summon coastal mist, wispy high-altitude ice ribbons, or towering thunderheads complete with falling rain shafts, evaporating virga curtains, frost-triggering cold snaps (turning rain into swirling snow), and branching lightning bolts that light up surrounding clouds from the inside out.
 - **A Living Mountain Ecosystem:** Beneath the glass dome sits a rugged, sculpted alpine island where granite crags catch the sun and forests respond to the climate. Birches, oaks, spruces, pines, ferns, flowering shrubs, and shoreline reeds bend in the wind, glisten when wet, dust with frost in freezing air, and flash beneath thunderbolts.
-- **Total Creative Control:** Switch seamlessly between a **Snowglobe Diorama** and an **Open Sky** planetary horizon, orbit or fly freely through the clouds, lock to **Meteorological Mode** (where temperature, humidity, and pressure drive realistic cloud formation) or **Artistic Mode** (for iridescent generative sky sculptures), and save or share exact deterministic moments via JSON snapshots or PNG frames.
+- **Total Creative Control:** Switch seamlessly between a **Snowglobe Diorama** and an **Open Sky** planetary horizon, orbit or fly freely through the clouds, lock to **Meteorological Mode** (where temperature, humidity, pressure and wind drive bounded, research-informed visual heuristics) or **Artistic Mode** (for iridescent generative sky sculptures), and save or share exact deterministic moments via JSON snapshots or PNG frames.
 
 <p align="center">
   <img src="docs/images/Screenshot_2026-12-01_18-36-50.png" alt="ATMOSPHERIC Coastal Stratus morning preset with volumetric valley mist, encapsulated rainfall streaks, and frost-dusted mountain ridges" width="92%" />
@@ -53,7 +53,7 @@ Most browser 3D weather demos rely on pre-baked textures, static skyboxes, or bi
 4. **Triplanar Surface-Gradient Mountain Bump Mapping**
    Steep alpine cliffs receive 3D ridged multifractal granite fractures, warped geological strata veins, cavity occlusion, and wind-carved snow sastrugi via tangent-plane gradient projection—eliminating UV stretching on sheer rock faces.
 5. **Meteorological Coherence Separated from Artistic Sculpture**
-   A dedicated atmospheric physics evaluator computes Lifting Condensation Level (LCL), convective buoyancy, wind shear, lifecycle waves (*Forming → Growing → Mature → Decaying → Dissipating*), virga evaporation, and storm discharge cycles—while letting you break physical rules on demand in Artistic Mode.
+   A dedicated atmospheric evaluator couples normalized weather controls to bounded visual heuristics for cloud base, convection, wind shear, lifecycle waves (*Forming → Growing → Mature → Decaying → Dissipating*), virga appearance and deterministic storm flashes. The current cloud-base mapping is humidity-only; it is not a thermodynamic LCL calculation. Artistic Mode remains intentionally unconstrained.
 
 ---
 
@@ -177,7 +177,7 @@ Explore the collapsible 4-tab bottom dock for **Scene & Time** (8 weather preset
 ```text
 src/
 ├── simulation/
-│   ├── AtmosphericModel.ts          # Solar ephemeris, LCL, convection, lifecycle & lightning state
+│   ├── AtmosphericModel.ts          # Artistic solar curve, cloud-base heuristic, convection, lifecycle & lightning state
 │   ├── presets.ts                   # Weather, morphology, time-of-day & quality profiles
 │   └── prng.ts                      # Deterministic mulberry32 & hash utilities
 ├── engine/
