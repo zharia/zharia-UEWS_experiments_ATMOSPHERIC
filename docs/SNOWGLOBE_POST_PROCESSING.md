@@ -44,9 +44,9 @@ The flora shader already receives a per-vertex/per-instance material-kind value.
 | 7 | Alpine rosette foliage |
 | Terrain | Snow / exposed ground, classified separately |
 
-The flora classification mask is now exported as attachment 1 of the existing flora draw (MRT). It does not add another flora traversal or draw call. Attachment 0 remains the visible flora colour; the depth attachment continues to receive the analytic terrain depth prepass and flora depth-tested geometry.
+The flora classification mask and view-space geometric normals are now exported as attachments 1 and 2 of the existing flora draw (MRT). They do not add another flora traversal or draw call. Attachment 0 remains the visible flora colour; the depth attachment continues to receive the analytic terrain depth prepass and flora depth-tested geometry.
 
-The mask uses byte-precision RGBA storage and nearest filtering. The red channel stores a discrete normalized ID, decoded as round(sample.r * 255):
+The material mask and normal buffer use byte-precision RGBA storage and nearest filtering. The material mask red channel stores a discrete normalized ID, decoded as round(sample.r * 255). The normal buffer stores view-space normals remapped from [-1, 1] to [0, 1]; it is decoded and normalized in the post shader.
 
 | Encoded ID | Material family |
 |---|---|
@@ -59,7 +59,7 @@ The mask uses byte-precision RGBA storage and nearest filtering. The red channel
 | 7 | Lichen |
 | 8 | Alpine rosette foliage |
 
-The post shader only interprets an ID when the depth sample is a valid surface. Thus cleared background (far depth) is not mistaken for terrain. The existing terrain prepass writes depth but no material colour; its zero mask value consequently identifies terrain wherever valid depth exists and no flora fragment has overwritten the mask. Flora writes its class in the same fragment invocation as its visible colour.
+The post shader only interprets an ID when the depth sample is a valid surface. Thus cleared background (far depth) is not mistaken for terrain. The existing terrain prepass writes depth but no material colour; its zero mask value consequently identifies terrain wherever valid depth exists and no flora fragment has overwritten the mask. Flora writes its class and geometric normal in the same fragment invocation as its visible colour. The post shader uses the exported normal for flora shading/edge comparisons and retains depth-derived normals for terrain.
 
 This is a compact semantic mask, not a full semantic G-buffer. The beauty attachment retains its existing precision; the mask uses unsigned-byte storage and nearest sampling to prevent interpolation across class boundaries. Material response now differentiates deciduous leaves, conifer foliage, rosettes, flowers, moss, lichen and bark rather than inferring them from final RGB. Terrain is currently treated as the snow/ground family. A separate explicit snow-versus-exposed-ground terrain classification remains future work.
 
@@ -71,7 +71,7 @@ The current post shader reconstructs view-space positions from the depth texture
 - silhouettes have no valid neighbouring surface normal;
 - the depth target currently represents terrain/flora geometry, not every ray-composed scene element.
 
-The next quality improvement is to export a geometric normal alongside material classification, preferably as another compact MRT attachment from the existing flora draw. The current pass still derives normals from depth. Use a future normal attachment for broad-form lighting and normal edges; retain depth discontinuities for silhouettes and occlusion. Do not use normal edges to outline every individual leaf or needle.
+Flora geometric normals are now available from MRT. The terrain path still derives normals from depth, and silhouettes continue to rely on depth discontinuities. The normal attachment is geometric rather than the procedural bump normal, deliberately avoiding micro-normal noise that would outline individual leaf and needle detail.
 
 ## Atmospheric perspective
 
@@ -80,7 +80,7 @@ The finishing pass does not currently implement a dedicated distance-haze term. 
 ## Deliberate limitations
 
 - The depth source covers the analytic terrain proxy and flora geometry. Volumetric clouds and the ray-composed environmental backdrop do not have geometry depth in this pass; their atmospheric perspective remains authored in the existing composite shader.
-- Flora material response uses the explicit MRT class mask. Terrain is currently identified as valid depth with no flora class; snow and exposed ground are not yet separated semantically.
+- Flora material response uses the explicit MRT class mask and flora edge comparisons use exported geometric normals. Terrain is currently identified as valid depth with no flora class; snow and exposed ground are not yet separated semantically, and terrain normals remain depth-derived.
 - Contact occlusion is a small fixed-neighbourhood approximation. It is not multi-bounce ambient illumination and must not be tuned until vegetation becomes muddy.
 - Bloom is an optional four-tap bright spread, off by default. It is not multi-scale bloom and must not wash out snow crystals or the glass shell.
 - No second tone-mapping curve is applied in the finishing stage; the composite pass already performs exposure/tone mapping.
@@ -89,7 +89,7 @@ The finishing pass does not currently implement a dedicated distance-haze term. 
 
 The current finishing stage uses one full-resolution colour target and one full-screen draw. Depth reconstruction and local samples are bounded; no additional scene traversal, ray marching or per-instance flora work is introduced by the current pass.
 
-Semantic flora material classification now uses MRT and adds no flora traversal or per-instance CPU work. The next normal attachment should follow the same architecture. The pass must not introduce per-instance CPU work or increase flora draw-call count beyond what the renderer's existing batching requires.
+Semantic flora material classification and geometric normals now use MRT and add no flora traversal or per-instance CPU work. The pass must not introduce per-instance CPU work or increase flora draw-call count beyond what the renderer's existing batching requires.
 
 Validation requirements:
 
