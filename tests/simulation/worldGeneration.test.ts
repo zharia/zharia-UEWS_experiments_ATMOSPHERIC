@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { collapseHabitatPatch, deriveHydrology, sampleHabitatAt } from '../../src/engine/worldgen/proceduralWorld';
+import { collapseHabitatPatch, deriveHydrology, sampleHabitatAt, sampleProceduralTerrain } from '../../src/engine/worldgen/proceduralWorld';
 
 test('priority flood fills a closed depression and routes it to an outlet', () => {
   const width = 7, height = 7;
@@ -66,5 +66,23 @@ test('renderer-scale WFC patches collapse deterministically for both biomes', ()
     assert.deepEqual(a.map((cell) => cell.tile), b.map((cell) => cell.tile));
     assert.equal(a.length, 361);
     assert.ok(a.every((cell) => ['water', 'wetland', 'riparian', 'forest', 'woodland', 'grassland', 'rock'].includes(cell.tile)));
+  }
+});
+
+
+test('terrain expresses regional elevation and slope diversity in both biomes', () => {
+  for (const biome of ['alpine', 'tropical_subtropical'] as const) {
+    const samples = Array.from({ length: 31 * 31 }, (_, i) => {
+      const x = ((i % 31) - 15) * (10 / 30);
+      const z = (Math.floor(i / 31) - 15) * (10 / 30);
+      return sampleProceduralTerrain(x, z, 314159, biome);
+    });
+    const elevations = samples.map((sample) => sample.elevation);
+    const slopes = samples.map((sample) => sample.slope);
+    const elevationRange = Math.max(...elevations) - Math.min(...elevations);
+    const slopeRange = Math.max(...slopes) - Math.min(...slopes);
+    assert.ok(elevationRange > 0.10, `${biome} terrain should contain meaningful regional relief; got ${elevationRange}`);
+    assert.ok(slopeRange > 0.08, `${biome} terrain should contain both gentle and steep landforms; got ${slopeRange}`);
+    assert.ok(samples.every((sample) => Number.isFinite(sample.elevation) && sample.elevation >= 0.025 && sample.elevation <= 0.98));
   }
 });
