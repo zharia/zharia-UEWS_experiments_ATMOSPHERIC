@@ -111,14 +111,15 @@ Flora surface detail now combines higher-frequency world-space pigment with orga
 
 ## Flora pigment study profiles
 
-The Scene & Time controls expose an **Alpine baseline** and a **Tropical / subtropical pigments** study selector. The selector is a shader uniform and does not rebuild geometry or add per-instance CPU work.
+The Scene & Time controls expose an **Alpine baseline** and a **Tropical / subtropical lowlands** study selector. Alpine remains the default. Switching the study rebuilds only the deterministic flora batches; it does not regenerate the terrain, cloud field or weather textures.
 
-The tropical/subtropical study currently prototypes three optical/pigment effects on the existing deciduous leaf material:
+The tropical/subtropical study now changes both botanical architecture and optical response:
 
-- Specimen-coherent juvenile flush driven by a stable plant seed, with anthocyanin-rich copper/crimson concentrated towards leaf tips and margins.
-- A carotenoid-toned transition band between juvenile and mature pigment states, with mature chlorophyll greens retained.
-- Sparse, irregular pale variegation and a stronger broadleaf specular response to suggest a waxier cuticle.
+- Lowland birch/oak canopy placements are reassigned to a dedicated tropical broadleaf geometry family. Its procedurally varied specimens combine ovate entire leaves, sagittate aroid-like blades and deeply lobed leaves on petioles around a woody central framework. These are distinct meshes, not alpine tree meshes recoloured by the shader.
+- Moist forest-floor fern placements are partly reassigned to smaller tropical broadleaf understory specimens. Drier fern sites remain ferns.
+- Upper-slope spruce, pine and krummholz placements remain in place, giving the small scene an elevational transition rather than a wholesale tropical repaint.
+- The shader retains specimen-coherent juvenile flush, copper/crimson anthocyanin fields, carotenoid transition bands, mature chlorophyll greens, irregular pale variegation and stronger broadleaf cuticular sheen.
 
-**Important scope boundary:** this is a pigment/optics preview, not yet a tropical biome. The current geometry and species distribution remain alpine (birch, oak, spruce, pine and alpine understory). It must not be represented as a scientifically complete tropical flora. The next botanical milestone is dedicated tropical/subtropical species geometry and ecology, with distinct sun/shade and developmental-state traits. The alpine profile remains the default and is unchanged.
+**Scope boundary:** this is a first tropical/subtropical lowland architecture and pigment pass, not a complete tropical ecosystem. It does not yet model palms, epiphytes, lianas, species-specific venation, sun/shade acclimation or quantified pigment concentrations. The broadleaf archetypes are morphological approximations, not taxonomic claims that a given generated specimen is a particular species.
 
-The preview is intentionally qualitative. The literature supports anthocyanin-rich juvenile flushing in many tropical taxa, but the presence, intensity, timing and ecological role are species-dependent; this shader does not claim a universal red flush or infer exact pigment concentrations from RGB values.
+The pigment treatment remains qualitative. Anthocyanin-rich juvenile flushing occurs in many tropical taxa, but presence, intensity, timing and ecological role are species-dependent; the shader does not impose a universal red flush or infer exact pigment concentrations from RGB values.
