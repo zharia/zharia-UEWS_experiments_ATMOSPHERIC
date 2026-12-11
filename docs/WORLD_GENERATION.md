@@ -17,7 +17,7 @@ The current implementation follows three relevant ideas from terrain-synthesis r
 3. Overlapping 3x3 slope patterns are extracted. A pattern may neighbour another only when their shared 2x2 slope regions agree exactly.
 4. A seeded, weighted WFC collapse selects a consistent pattern field. Contradictions trigger deterministic restarts; unresolved domains are never emitted.
 5. The collapsed slope vectors are reconstructed into a continuous heightfield by least-squares Poisson integration. This addresses the non-integrable cycles introduced by quantisation.
-6. The 25x25 geomorphological solution is bilinearly materialised into the 257x257 authoritative terrain field. GPU intersection, CPU flora placement, depth proxy and normals consume that same field.
+6. A 7x7 coarse WFC solution establishes regional ranges and valleys. A separate fine WFC solution contributes only 16% of the pre-normalised height signal; it cannot overwhelm the regional structure. The combined field is bilinearly materialised into the 257x257 authoritative terrain field. GPU intersection, CPU flora placement, depth proxy and normals consume that same field.
 
 **Important limitation:** the present exemplar atlas is analytical and biome-specific; it is not yet populated from surveyed DEM tiles. This is a real slope-pattern WFC terrain generator, but not yet an example-based reconstruction of measured geological terrain. The next fidelity increment is to curate and license alpine and tropical/subtropical DEM exemplars, derive the pattern vocabulary from those measured surfaces, and compare output distributions against held-out source terrain.
 
@@ -45,7 +45,7 @@ The generated terrain field is authoritative in the snowglobe renderer. GPU ray 
 
 - Same seed, biome, exemplar atlas and generator version produce identical terrain fields and WFC assignments.
 - Every collapsed 3x3 pattern agrees exactly with its neighbours over the overlapping 2x2 region.
-- The reconstructed heightfield is finite and bounded; its relief and slope distributions are measured independently rather than inferred from one global range.
+- The reconstructed heightfield is finite and bounded; regional relief must dominate subordinate local detail, and relief and slope distributions are measured independently rather than inferred from one global range.
 - CPU bilinear sampling and GPU texture sampling use the same heightfield and coordinate convention.
 - Hydrology is deterministic; every interior cell has a downstream parent and all flow reaches an open boundary.
 - Total contributing area at all boundary outlets equals the number of grid cells.
