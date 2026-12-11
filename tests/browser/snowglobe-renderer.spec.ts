@@ -45,6 +45,10 @@ test('snowglobe renderer compiles and draws its composite sky shader', async ({ 
   await mkdir('test-results', { recursive: true });
   await writeFile('test-results/snowglobe-renderer-frame.png', frame);
 
+  // The control dock is intentionally collapsed by default. Expand it here
+  // before exercising the biome selector; do not change the application default.
+  await page.getByRole('button', { name: 'Expand' }).click();
+
   // Exercise the tropical biome switch in the actual browser. This catches
   // selector/config wiring, flora batch replacement and shader compilation.
   await page.getByLabel('Flora pigment study').selectOption('tropical_subtropical');
