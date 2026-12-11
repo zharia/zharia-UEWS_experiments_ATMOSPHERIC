@@ -206,6 +206,7 @@ export function collapseHabitatPatch(
   height: number,
   biome: WorldBiome,
   cellSize = 0.55,
+  terrainSampler?: (x: number, z: number) => TerrainSample,
 ): HabitatCell[] {
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < 3 || height < 3 || width * height > 4096 || !(cellSize > 0) || !Number.isFinite(cellSize)) {
     throw new RangeError('WFC patch dimensions must be at least 3x3 and at most 4096 cells, with a positive finite cell size');
@@ -213,7 +214,7 @@ export function collapseHabitatPatch(
   const samples = Array.from({ length: width * height }, (_, i) => {
     const x = (i % width - (width - 1) / 2) * cellSize;
     const z = (Math.floor(i / width) - (height - 1) / 2) * cellSize;
-    const env = sampleProceduralTerrain(x, z, seed, biome);
+    const env = terrainSampler ? terrainSampler(x, z) : sampleProceduralTerrain(x, z, seed, biome);
     return { x, z, ...env };
   });
   const riverThreshold = Math.max(6, width * height * 0.012);
