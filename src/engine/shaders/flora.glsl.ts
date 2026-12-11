@@ -471,7 +471,7 @@ void main() {
     // Blend the physiological pigment profile into species-specific vertex colour
     // rather than using it only as a multiplier; this keeps broad leaves legible
     // at the normal snowglobe viewing distance.
-    albedo = mix(albedo, tropicalLeaf, 0.68);
+    albedo = mix(albedo, tropicalLeaf, 0.92);
   }
   // Blend pigment separation into the generated species colours; this is
   // organ-local diffusion, while the earlier climate tint remains regional.
@@ -484,12 +484,17 @@ void main() {
   float wetness = clamp(vInstParam.y, 0.0, 1.0);
   float moistureDarkening = 1.0 - wetness
     * (clamp(uRainIntensity, 0.0, 1.0) * 0.16 + humidity01 * 0.055);
-  // Pull foliage away from grey-green and pastel rendering while retaining
-  // each species' luminance structure and organ-scale pigment variation.
-  if (vMatKind > 0.5 && vMatKind < 2.5) {
-    float foliageLuma = dot(albedo, vec3(0.2126, 0.7152, 0.0722));
-    albedo = mix(vec3(foliageLuma), albedo, 1.34);
-    albedo = max((albedo - vec3(0.018)) * 1.055, vec3(0.0));
+  // Botanical pigments must remain chromatic after atmospheric lighting.
+  // Apply this to foliage, flowering organs and rosette leaves, while leaving
+  // bark, moss and lichen in their naturally restrained mineral/structural range.
+  bool chromaticOrgan = (vMatKind > 0.5 && vMatKind < 2.5)
+    || (vMatKind > 2.5 && vMatKind < 5.5)
+    || (vMatKind > 6.5 && vMatKind < 7.5);
+  if (chromaticOrgan) {
+    float organLuma = dot(albedo, vec3(0.2126, 0.7152, 0.0722));
+    float saturation = (vMatKind > 2.5 && vMatKind < 5.5) ? 1.72 : 1.82;
+    albedo = mix(vec3(organLuma), albedo, saturation);
+    albedo = max((albedo - vec3(0.012)) * 0.91, vec3(0.0));
   }
   albedo *= materialChroma * plantChroma
     * plantBrightness * (1.0 + materialGrain) * moistureDarkening;
