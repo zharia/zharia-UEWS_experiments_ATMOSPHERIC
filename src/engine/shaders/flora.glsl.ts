@@ -466,6 +466,10 @@ void main() {
       floraNoise3(vec3(vUv * vec2(5.5, 7.0), plantSeed + 19.0)));
     tropicalLeaf = mix(tropicalLeaf, vec3(0.78, 0.84, 0.57), variegation * 0.20);
     chromatogram = mix(chromatogram, tropicalLeaf, 0.82);
+    // Blend the physiological pigment profile into species-specific vertex colour
+    // rather than using it only as a multiplier; this keeps broad leaves legible
+    // at the normal snowglobe viewing distance.
+    albedo = mix(albedo, tropicalLeaf, 0.30);
   }
   // Blend pigment separation into the generated species colours; this is
   // organ-local diffusion, while the earlier climate tint remains regional.
