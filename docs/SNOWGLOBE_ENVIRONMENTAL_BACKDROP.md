@@ -46,7 +46,7 @@ Each profile should have:
 - restrained palette and luminance;
 - substantial negative space around the globe.
 
-Horizon disruption is compositional, not chaotic: use a rhythm of open intervals, interrupted by ridges, isolated formations and partially obscuring cloud/mist banks. Avoid a continuous wall of mountains, a uniform circular skyline, obvious cubemap seams, or a hard boundary between sky and terrain.
+Horizon disruption is compositional, not chaotic: use a rhythm of open intervals, interrupted by ridges, isolated formations and partially obscuring cloud/mist banks. Avoid a continuous wall of mountains, a uniform circular skyline, obvious cubemap seams, or a hard boundary between sky and terrain. The lower contour itself must also vary: avoid a level baseline beneath otherwise irregular peaks. Broad landform undulation, finer erosion and sparse low atmospheric veils should let portions of the skyline dissolve into distance, while retaining enough dark mass to keep the vista legible.
 
 ## Visual hierarchy
 
