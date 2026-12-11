@@ -18,6 +18,56 @@ The labels below distinguish provenance from resemblance:
 
 A citation establishes intellectual provenance, not scientific validity of the resulting simulation. ATMOSPHERIC is a real-time visual simulation, not a numerical weather prediction system. It does not solve the atmospheric conservation equations or assimilate observations.
 
+
+
+## 1A. Product objective and fidelity policy
+
+**Primary objective: a live, real-time atmospheric visual system.** ATMOSPHERIC is not intended to become a digital twin, numerical weather-prediction model, climate model, or comprehensive physical simulation. Its purpose is to create a coherent, responsive and temporally convincing atmosphere whose state evolves continuously while remaining within a practical interactive rendering budget.
+
+Research is used in three complementary ways:
+
+1. **Algorithm provenance:** identify established algorithms actually used by the code, with enough detail that future developers can maintain or replace them without inventing undocumented substitutes.
+2. **Design inspiration:** record scientific observations and computational models that can inform convincing behaviour, even when the implementation deliberately uses a cheaper artistic approximation.
+3. **Selective scientific improvement:** adopt inexpensive, high-value relationships where they materially improve coherence or plausibility without imposing disproportionate CPU/GPU cost or architectural complexity.
+
+Scientific fidelity is therefore a means, not the product objective. A visually effective approximation is acceptable when it is stable, controllable, deterministic where appropriate, and honestly documented. Do not introduce a costly physical solver merely because a more complete model exists in the literature.
+
+### Fidelity and implementation labels
+
+In addition to the provenance labels in section 1, use these implementation-cost classes when proposing changes:
+
+- **Very low cost:** scalar equations, remapping curves, lookup tables, parameter constraints, deterministic event scheduling, or small CPU-side calculations.
+- **Low cost:** a few additional shader operations, extra scalar/vector samples, or modest changes to existing sampling and temporal logic.
+- **Moderate cost:** additional render passes, meaningful increases in volume samples, persistent 3-D state, or non-trivial CPU-side simulation.
+- **High / presumptively out of scope:** fluid-dynamics solvers, cloud microphysics, high-resolution 3-D grids, large precomputed datasets, or methods that materially increase frame time, memory use, latency, or implementation burden.
+
+Every proposed research-derived improvement should state:
+- the visual or behavioural defect it addresses;
+- the research principle being borrowed;
+- whether it is a faithful method or a deliberately simplified adaptation;
+- expected CPU, GPU, memory and implementation cost;
+- the cheaper fallback;
+- how the improvement will be measured (visual comparison, invariant, frame-time or stability test).
+
+Prefer improvements that reuse existing state, shader passes, noise fields and controls. Avoid adding a new simulation subsystem when a constrained parameterization or better temporal evolution of existing fields achieves the desired result.
+
+### Preferred improvement opportunities
+
+These are candidate directions, not claims that the work has already been implemented:
+
+| Opportunity | Research-informed change | Expected cost | Recommendation |
+|---|---|---:|---|
+| Cloud-base coherence | Use air temperature and relative humidity to estimate dewpoint with a standard approximation, then derive an LCL-inspired cloud-base estimate using a documented low-cost thermodynamic approximation. Retain artistic offsets and clamps. | Very low | High value. More coherent than a humidity-only mapping; no atmospheric grid required. |
+| Solar motion | Replace the fixed time-of-day curve with a compact solar-position calculation if date and location inputs are available. Keep artistic exposure and seasonal controls separate. | Very low | High value where geographic/time coherence matters. |
+| Wind-driven cloud evolution | Advect existing procedural cloud coordinates or density fields using wind vectors and height-dependent drift; use bounded domain warping for turbulence. | Low–moderate | High value. Prefer coordinate advection over a fluid solver. |
+| Cloud morphology | Use published cloud-form observations and established procedural cloud-shape methods to tune vertical profiles, anvil spread, erosion and edge structure. | Low | High value when it improves recognisability without increasing march cost. |
+| Temporal stability | Improve history validation, motion-aware reprojection, disocclusion rejection and adaptive sampling before increasing ray-march counts. | Low–moderate | High value because it improves quality per sample. |
+| Precipitation coherence | Couple rain shafts and virga to cloud-base height, cloud depth, humidity and wind using smooth, bounded rules. | Very low–low | High value as a visual coherence improvement; no droplet microphysics required. |
+| Ecological appearance | Use botanical and ecological literature to improve species silhouettes, height distributions, clustering and elevation bands while retaining procedural placement. | Low–moderate | Useful, but secondary to atmospheric quality and frame time. |
+| Full fluid dynamics / cloud microphysics | Solve prognostic flow, thermodynamics and hydrometeor processes. | High | Out of scope unless a future, explicit requirement justifies the cost. |
+
+A low-cost thermodynamic relationship does not turn the product into a meteorological simulator. It is a better-informed input to a visual system. Similarly, advecting a procedural density field is not computational fluid dynamics; document it as wind-driven procedural advection.
+
 ## 2. Executive audit
 
 The implementation is a hybrid procedural graphics system with a lightweight rule-based atmospheric controller. Its strongest, readily identifiable research lineages are:
@@ -210,7 +260,7 @@ When changing any algorithm covered here:
 - State parameter units, ranges, coordinate spaces, normalization and deterministic-seed behaviour.
 - Add a small numerical or invariant test where the method has testable mathematical properties (periodicity, minimum sample distance, monotonic attenuation, finite outputs, bounded ranges, deterministic replay).
 - For approximate physics, document the approximation and its validity limits; do not describe visual plausibility as physical validation.
-- Keep visual controls distinct from scientific state. Artistic Mode may intentionally violate physical constraints; Meteorological Mode should expose its approximations.
+- Keep visual controls distinct from research-derived helper calculations. Artistic controls may intentionally depart from physical relationships; any research-informed calculation must expose its assumptions, units, bounds and approximation status.
 
 ## 7. Reference bibliography
 
@@ -242,3 +292,20 @@ When changing any algorithm covered here:
 ---
 
 **Maintenance rule:** this file is the algorithm and research provenance index. Update it whenever an algorithm is introduced, replaced, materially modified, or promoted from a heuristic to a scientifically calibrated model.
+
+
+## 9. Real-time implementation decision rule
+
+The governing decision rule for future work is **perceptual gain per unit of runtime and engineering cost**.
+
+Before adopting a more sophisticated algorithm, answer these questions in order:
+
+1. Is there a visible or behavioural shortcoming in the current system? Name it precisely.
+2. Does the cited research address that shortcoming, or is the citation merely adjacent subject matter?
+3. Can the useful principle be implemented by improving an existing equation, field, shader pass or temporal process?
+4. What is the measured or estimated cost at the target quality settings?
+5. Does the result improve temporal coherence and visual plausibility enough to justify that cost?
+
+If the answer to the first question is no, do not add complexity solely for scientific ornamentation. If a cheap approximation delivers nearly the same perceptual result, prefer it and document the difference from the reference method.
+
+**Non-goal:** progressively converting this project into a physically complete atmosphere. The catalogue should grow as an intellectual and technical reference while the runtime system remains deliberately selective, procedural and real-time.
