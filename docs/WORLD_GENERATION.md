@@ -13,7 +13,7 @@ The current implementation follows three relevant ideas from terrain-synthesis r
 ### Current implementation
 
 The checked-in atlas is reproducible with `npm run terrain:exemplars`. The preparation workflow downloads the six public HGT tiles, downsamples them, applies shared per-biome elevation normalisation and commits the generated TypeScript atlas.
-1. A measured SRTM atlas supplies two Alpine tiles (French-Italian and Western Alps) and four tropical/subtropical tiles (Maloti-Drakensberg, Southern African plateau, Congo Basin and Tropical Andes). Each source is downsampled from 3601x3601 to 65x65. Negative ocean elevations are clamped to sea level; elevations are normalised with one shared p02-p98 range per biome, never independently per tile. Crops must have a meaningful p05-p95 elevation spread and at least 80% land coverage, preventing ocean-dominated or nearly flat samples from masquerading as landforms.
+1. A measured SRTM atlas supplies two Alpine tiles (French-Italian and Western Alps) and four tropical/subtropical tiles (Maloti-Drakensberg, Southern African plateau, Congo Basin and Tropical Andes). Each source is downsampled from 3601x3601 to 65x65. Negative ocean elevations are clamped to sea level; elevations are normalised with one shared p02-p98 range per biome, never independently per tile. Crops must have a meaningful p05-p95 elevation spread above 0.20 normalised units and at least 80% land coverage, preventing ocean-dominated or nearly flat samples from masquerading as landforms.
 2. Each exemplar is sampled as a height surface. Its finite-difference gradient is quantised into eight orientations and four non-zero slope-magnitude bands, plus a flat state.
 3. Overlapping 3x3 slope patterns are extracted. A pattern may neighbour another only when their shared 2x2 slope regions agree exactly.
 4. A seeded, weighted WFC collapse selects a consistent pattern field. The selected measured tile and orientation are retained across scales; sparse valid source-pattern anchors preserve a known-consistent completion. Domains are prefiltered against the source patch's neighbouring patterns, and non-flat crops are selected before collapse. Contradictions trigger deterministic restarts; the final fallback is a fully anchored contiguous exemplar patch, never an unresolved field.
@@ -22,7 +22,7 @@ The checked-in atlas is reproducible with `npm run terrain:exemplars`. The prepa
 
 **Important limitation:** the measured corpus currently contains six 1-degree tiles. It is sufficient to drive example-based WFC and distinguish the current biomes, but it does not represent the full geomorphological diversity of either biome. More geographically varied, quality-controlled DEM exemplars and held-out terrain-distribution validation are still required.
 
-The previous global relief multiplier of 4.4 was removed. The renderer now uses biome-specific vertical relief (2.1 alpine; 2.6 tropical/subtropical) to account for the different measured exemplar distributions. Terrain quality is assessed on the WFC field before renderer scaling, so relief multipliers cannot conceal a flat source field.
+The previous global relief multiplier of 4.4 was removed. The renderer now uses biome-specific vertical relief (2.1 alpine; 2.9 tropical/subtropical) to account for the different measured exemplar distributions. Terrain quality is assessed on the WFC field before renderer scaling, so relief multipliers cannot conceal a flat source field.
 
 ## Hydrology
 
