@@ -160,8 +160,10 @@ float sampleCloudDensity(vec3 p, float baseY, float thickY, float hFrac, bool sa
   float noiseScale = (uWorldFraming == 0) ? 0.21 : 0.056;
   vec3 shapeCoord = wp * noiseScale;
   if (uDomainWarp > 0.01) {
-    vec4 curlSample = texture(uDetailNoise, shapeCoord * 1.4 + vec3(0.0, uTime * 0.015, 0.0));
-    vec3 warpVec = (curlSample.rgb - 0.5) * 2.0;
+    // RGB stores three scalar Worley fields, repurposed as bounded decorrelated
+    // offsets. This is domain warping, not a vector curl or divergence-free flow.
+    vec4 detailWarpSample = texture(uDetailNoise, shapeCoord * 1.4 + vec3(0.0, uTime * 0.015, 0.0));
+    vec3 warpVec = (detailWarpSample.rgb - 0.5) * 2.0;
     shapeCoord += warpVec * (0.085 * uDomainWarp * (0.5 + 0.5 * uTurbulence));
   }
 
