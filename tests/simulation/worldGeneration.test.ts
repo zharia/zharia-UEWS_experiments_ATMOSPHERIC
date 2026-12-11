@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { collapseHabitatPatch, deriveHydrology } from '../../src/engine/worldgen/proceduralWorld';
+import { collapseHabitatPatch, deriveHydrology, sampleHabitatAt } from '../../src/engine/worldgen/proceduralWorld';
 
 test('priority flood fills a closed depression and routes it to an outlet', () => {
   const width = 7, height = 7;
@@ -43,4 +43,28 @@ test('habitat collapse consumes the hydrology field and is deterministic', () =>
 test('habitat collapse rejects grids too small for boundary-outlet hydrology', () => {
   assert.throws(() => collapseHabitatPatch(1, 2, 8, 'alpine'));
   assert.throws(() => collapseHabitatPatch(1, 8, 8, 'alpine', 0));
+});
+
+
+test('world-space habitat sampling is stable, centred and bounded', () => {
+  const width = 19;
+  const cellSize = 0.55;
+  const cells = collapseHabitatPatch(90210, width, width, 'alpine', cellSize);
+  const centre = sampleHabitatAt(cells, width, width, cellSize, 0, 0);
+  assert.ok(centre);
+  assert.equal(centre, cells[9 * width + 9]);
+  assert.equal(sampleHabitatAt(cells, width, width, cellSize, 4.95, 0), cells[9 * width + 18]);
+  assert.equal(sampleHabitatAt(cells, width, width, cellSize, 5.01, 0), null);
+  assert.equal(sampleHabitatAt(cells, width, width, cellSize, 0, -5.01), null);
+  assert.throws(() => sampleHabitatAt(cells, width, width, 0, 0, 0, 0));
+});
+
+test('renderer-scale WFC patches collapse deterministically for both biomes', () => {
+  for (const biome of ['alpine', 'tropical_subtropical'] as const) {
+    const a = collapseHabitatPatch(173205, 19, 19, biome, 0.55);
+    const b = collapseHabitatPatch(173205, 19, 19, biome, 0.55);
+    assert.deepEqual(a.map((cell) => cell.tile), b.map((cell) => cell.tile));
+    assert.equal(a.length, 361);
+    assert.ok(a.every((cell) => ['water', 'wetland', 'riparian', 'forest', 'woodland', 'grassland', 'rock'].includes(cell.tile)));
+  }
 });
