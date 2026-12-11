@@ -209,28 +209,46 @@ export function buildSnowglobeFloraSystem(
   }
 
 
-  // Guaranteed primary forest belt. The stochastic Poisson pass above is
-  // ecologically selective; on some seeds/terrain combinations it can leave
-  // broad slopes without any canopy trees. This deterministic, jittered grid
-  // guarantees visible woodland while still respecting the terrain mask.
-  for (let gx = -3.75; gx <= 3.75; gx += 0.30) {
-    for (let gz = -3.75; gz <= 3.75; gz += 0.30) {
-      const x = gx + (rng() - 0.5) * 0.12;
-      const z = gz + (rng() - 0.5) * 0.12;
+  // Guaranteed primary forest belt. This uses the same deterministic spatial
+  // pattern as the previously validated visible canopy, but instantiates the
+  // actual botanical species geometries above each sampled terrain point.
+  // The Poisson-disc pass remains the ecological enrichment layer.
+  for (let gx = -3.55; gx <= 3.55; gx += 0.52) {
+    for (let gz = -3.55; gz <= 3.55; gz += 0.52) {
+      const x = gx + Math.sin(gx * 13.7 + gz * 4.1) * 0.10;
+      const z = gz + Math.cos(gz * 11.3 - gx * 3.7) * 0.10;
+      if (Math.hypot(x, z) > 3.82) continue;
+
       const c = evaluateCandidate(x, z);
-      if (!c || Math.hypot(c.x, c.z) > 3.95 || c.slope < 0.28 || c.y < 0.035 || c.y > 0.82) continue;
-      if (rng() > 0.62) continue;
+      if (!c || c.y < 0.055 || c.y > 0.88) continue;
+      const selector = Math.abs(Math.sin(x * 7.1 + z * 9.7));
+      if (selector < 0.12) continue;
 
       let species: FloraSpeciesId;
       let tint: [number, number, number];
-      if (c.y < 0.34) {
-        species = rng() < 0.58 ? 'birch' : 'oak';
-        tint = species === 'birch'
-          ? [0.96, 0.98, 0.88]
-          : [0.88, 0.94, 0.82];
+      let scale = 3.0 + rng() * 0.65;
+
+      if (c.y < 0.36) {
+        if (selector < 0.55) {
+          species = 'birch';
+          tint = [0.92 + rng() * 0.16, 0.95 + rng() * 0.12, 0.85 + rng() * 0.14];
+        } else {
+          species = 'oak';
+          tint = [0.88 + rng() * 0.18, 0.92 + rng() * 0.14, 0.84 + rng() * 0.12];
+          scale *= 1.05;
+        }
+      } else if (c.y < 0.68) {
+        if (selector < 0.55) {
+          species = 'spruce';
+          tint = [0.86 + rng() * 0.16, 0.92 + rng() * 0.14, 0.88 + rng() * 0.14];
+        } else {
+          species = 'pine';
+          tint = [0.90 + rng() * 0.16, 0.94 + rng() * 0.12, 0.86 + rng() * 0.12];
+        }
       } else {
-        species = rng() < 0.72 ? 'spruce' : 'pine';
-        tint = [0.88, 0.96, 0.90];
+        species = selector < 0.55 ? 'spruce' : 'pine';
+        tint = [0.84 + rng() * 0.14, 0.90 + rng() * 0.14, 0.90 + rng() * 0.12];
+        scale *= 0.92;
       }
 
       placements[species].push({
@@ -238,10 +256,10 @@ export function buildSnowglobeFloraSystem(
         x: c.x,
         y: c.y,
         z: c.z,
-        scale: 3.45 + rng() * 0.65,
+        scale,
         rotY: rng() * Math.PI * 2,
-        tiltX: (rng() - 0.5) * 0.045,
-        tiltZ: (rng() - 0.5) * 0.045,
+        tiltX: (rng() - 0.5) * 0.08,
+        tiltZ: (rng() - 0.5) * 0.08,
         tint,
         phase: rng() * Math.PI * 2,
         moisture: c.moisture,
