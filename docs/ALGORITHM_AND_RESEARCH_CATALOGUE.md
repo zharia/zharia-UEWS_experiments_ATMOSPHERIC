@@ -309,3 +309,8 @@ Before adopting a more sophisticated algorithm, answer these questions in order:
 If the answer to the first question is no, do not add complexity solely for scientific ornamentation. If a cheap approximation delivers nearly the same perceptual result, prefer it and document the difference from the reference method.
 
 **Non-goal:** progressively converting this project into a physically complete atmosphere. The catalogue should grow as an intellectual and technical reference while the runtime system remains deliberately selective, procedural and real-time.
+
+
+## 10. Implementation workstream
+
+The implementation plan for the selected low-cost, research-informed improvements is maintained separately in [Real-Time Atmospheric Systems Workstream](./REAL_TIME_ATMOSPHERE_WORKSTREAM.md). It defines milestone sequencing, sprint tasks, dependencies, numerical and visual acceptance criteria, and performance gates. This catalogue remains the provenance and algorithm-reference source; the workstream is the execution plan.
