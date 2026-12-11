@@ -249,3 +249,125 @@ export function collapseHabitatPatch(
   }
   throw new Error('WFC failed to find a consistent habitat assignment after 24 deterministic restarts');
 }
+
+
+export interface HydrologyGrid {
+  width: number;
+  height: number;
+  cellSize: number;
+  /** Depression-filled elevations in the same units as the input terrain. */
+  filledElevation: Float32Array;
+  /** Downstream cell index, or -1 for an open boundary outlet. */
+  downstream: Int32Array;
+  /** Upslope contributing area, measured in cells. */
+  flowAccumulation: Float32Array;
+  /** True where accumulated flow exceeds the supplied channel threshold. */
+  river: Uint8Array;
+}
+
+/** Small binary min-heap used by priority-flood depression filling. */
+class MinHeap {
+  private values: Array<{ index: number; elevation: number }> = [];
+  get length(): number { return this.values.length; }
+  push(value: { index: number; elevation: number }): void {
+    let i = this.values.push(value) - 1;
+    while (i > 0) {
+      const p = (i - 1) >> 1;
+      if (this.values[p].elevation <= value.elevation) break;
+      this.values[i] = this.values[p];
+      i = p;
+    }
+    this.values[i] = value;
+  }
+  pop(): { index: number; elevation: number } | undefined {
+    if (!this.values.length) return undefined;
+    const root = this.values[0];
+    const tail = this.values.pop()!;
+    if (this.values.length) {
+      let i = 0;
+      while (true) {
+        const left = i * 2 + 1, right = left + 1;
+        if (left >= this.values.length) break;
+        const child = right < this.values.length && this.values[right].elevation < this.values[left].elevation ? right : left;
+        if (this.values[child].elevation >= tail.elevation) break;
+        this.values[i] = this.values[child];
+        i = child;
+      }
+      this.values[i] = tail;
+    }
+    return root;
+  }
+}
+
+/**
+ * Priority-Flood depression filling followed by deterministic D8 routing and
+ * contributing-area accumulation. Boundary cells are open outlets. The flood
+ * parent forms an acyclic drainage tree, including across filled flats.
+ */
+export function deriveHydrology(
+  elevations: ArrayLike<number>,
+  width: number,
+  height: number,
+  cellSize = 1,
+  riverThreshold = 18,
+): HydrologyGrid {
+  const count = width * height;
+  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 3 || height < 3 ||
+      count > 262144 || elevations.length !== count || !(cellSize > 0) || !(riverThreshold > 0)) {
+    throw new RangeError('Hydrology requires a 3x3+ grid, matching elevations, positive cell size and threshold, and at most 262144 cells');
+  }
+  for (let i = 0; i < count; i++) {
+    if (!Number.isFinite(elevations[i])) throw new RangeError('Hydrology elevations must all be finite');
+  }
+
+  const filledElevation = new Float32Array(count);
+  const downstream = new Int32Array(count).fill(-1);
+  const visited = new Uint8Array(count);
+  const order: number[] = [];
+  const heap = new MinHeap();
+  const pushBoundary = (i: number) => {
+    if (visited[i]) return;
+    visited[i] = 1;
+    filledElevation[i] = elevations[i];
+    heap.push({ index: i, elevation: elevations[i] });
+  };
+  for (let x = 0; x < width; x++) {
+    pushBoundary(x);
+    pushBoundary((height - 1) * width + x);
+  }
+  for (let z = 1; z < height - 1; z++) {
+    pushBoundary(z * width);
+    pushBoundary(z * width + width - 1);
+  }
+
+  const offsets = [-width - 1, -width, -width + 1, -1, 1, width - 1, width, width + 1];
+  while (heap.length) {
+    const current = heap.pop()!;
+    order.push(current.index);
+    const x = current.index % width, z = Math.floor(current.index / width);
+    for (const offset of offsets) {
+      const next = current.index + offset;
+      const nx = next % width, nz = Math.floor(next / width);
+      if (nx < 0 || nx >= width || nz < 0 || nz >= height ||
+          Math.abs(nx - x) > 1 || Math.abs(nz - z) > 1 || visited[next]) continue;
+      visited[next] = 1;
+      downstream[next] = current.index;
+      const filled = Math.max(elevations[next], current.elevation);
+      filledElevation[next] = filled;
+      heap.push({ index: next, elevation: filled });
+    }
+  }
+
+  const flowAccumulation = new Float32Array(count);
+  flowAccumulation.fill(1);
+  for (let i = order.length - 1; i >= 0; i--) {
+    const cell = order[i];
+    const receiver = downstream[cell];
+    if (receiver >= 0) flowAccumulation[receiver] += flowAccumulation[cell];
+  }
+  const river = new Uint8Array(count);
+  for (let i = 0; i < count; i++) {
+    if (flowAccumulation[i] >= riverThreshold && downstream[i] >= 0) river[i] = 1;
+  }
+  return { width, height, cellSize, filledElevation, downstream, flowAccumulation, river };
+}
