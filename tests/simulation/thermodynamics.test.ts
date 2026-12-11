@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { AtmosphericModel } from '../../src/simulation/AtmosphericModel';
-import { createInitialConfig } from '../../src/simulation/presets';
+import { createInitialConfig, WEATHER_PRESETS } from '../../src/simulation/presets';
 import { estimateCloudBase } from '../../src/simulation/thermodynamics';
 
 test('Magnus dewpoint estimate matches a representative reference condition', () => {
@@ -67,4 +67,55 @@ test('meteorological model cloud base now depends on both temperature and humidi
   const warm = new AtmosphericModel().evaluate(config, 0).lclAltitudeKm;
 
   assert.notEqual(cool, warm);
+});
+
+
+test('all shipped weather presets produce stable cloud-base estimates', () => {
+  const expectedLclKm: Record<string, number> = {
+    golden_horizon: 1.334,
+    fair_cumulus: 1.555,
+    supercell_anvil: 0.724,
+    coastal_stratus: 0.628,
+    high_cirrus: 2.306,
+    mackerel_twilight: 1.613,
+    midnight_tempest: 0.595,
+    iridescent_art: 1.256,
+  };
+
+  for (const preset of Object.values(WEATHER_PRESETS)) {
+    const config = {
+      ...createInitialConfig(),
+      simulationMode: preset.simulationMode,
+      weatherPreset: preset.id,
+      timeOfDay: preset.timeOfDay,
+      solarAzimuth: preset.solarAzimuth,
+      solarElevationOffset: preset.solarElevationOffset,
+      atmosphere: { ...preset.atmosphere },
+      sculpture: { ...preset.sculpture },
+    };
+    const derived = new AtmosphericModel().evaluate(config, 0);
+
+    assert.ok(
+      Math.abs(derived.lclAltitudeKm - expectedLclKm[preset.id]) < 0.006,
+      `${preset.id}: unexpected LCL-inspired cloud-base estimate ${derived.lclAltitudeKm}`
+    );
+    assert.ok(Number.isFinite(derived.effectiveBaseKm));
+    assert.ok(derived.effectiveBaseKm >= 0.55 && derived.effectiveBaseKm <= 9);
+  }
+});
+
+test('cirrus preset retains its high-altitude morphology rather than following low-level LCL', () => {
+  const preset = WEATHER_PRESETS.high_cirrus;
+  const config = {
+    ...createInitialConfig(),
+    simulationMode: preset.simulationMode,
+    weatherPreset: preset.id,
+    atmosphere: { ...preset.atmosphere },
+    sculpture: { ...preset.sculpture },
+  };
+
+  const derived = new AtmosphericModel().evaluate(config, 0);
+
+  assert.ok(derived.lclAltitudeKm < 3);
+  assert.equal(derived.effectiveBaseKm, 7.2);
 });
