@@ -402,10 +402,21 @@ vec3 shadeGlobeTerrain(vec3 ro, vec3 rd, float tHit, bool isSea, vec3 skyHorizon
   float strataWave = sin(gp.y * 26.0 + gp.x * 3.8 - gp.z * 2.4 + rockWarp * 7.2);
   float strataStep = strataWave * 0.5 + 0.5;
 
-  // Snow hugs ledges and accumulates more on flatter shelves than sheer cliff cracks
+  // Persistent high-alpine snow is joined by fresh low-elevation cover during
+  // cold precipitation. Wind scours exposed faces and deposits snow in lee
+  // pockets; this is a deterministic visual response, not a snow-state grid.
   float snowBumpOffset = (ridgeCrag - 0.45) * 0.14;
-  float snowMask = smoothstep(snowLine, snowLine + 0.18, gp.y + snowBumpOffset) *
-                   smoothstep(0.42, 0.70, slope + (strataStep - 0.5) * 0.08);
+  float permanentSnow = smoothstep(snowLine, snowLine + 0.18, gp.y + snowBumpOffset) *
+                        smoothstep(0.42, 0.70, slope + (strataStep - 0.5) * 0.08);
+  vec2 windDir = length(uWindVector.xz) > 0.0001
+    ? normalize(uWindVector.xz) : vec2(0.0, 0.0);
+  float windExposure = dot(normalize(macroN.xz + vec2(0.0001)), windDir);
+  float leeDeposition = mix(0.78, 1.22, 1.0 - smoothstep(-0.45, 0.35, windExposure));
+  float coldAvailability = 1.0 - smoothstep(-1.0, 4.0, uTemperature);
+  float freshSnow = coldAvailability * clamp(uRainIntensity, 0.0, 1.0)
+                  * smoothstep(0.34, 0.76, rockWarp) * leeDeposition
+                  * (1.0 - smoothstep(0.72, 0.96, slope)) * 0.62;
+  float snowMask = clamp(max(permanentSnow, freshSnow), 0.0, 1.0);
 
   // 3D surface-gradient bump mapping (zero UV stretching on steep cliffs)
   float eps = 0.014;

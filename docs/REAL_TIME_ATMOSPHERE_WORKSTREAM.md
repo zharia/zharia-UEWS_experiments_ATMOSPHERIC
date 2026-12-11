@@ -199,6 +199,10 @@ Milestones are sequential where dependencies require it, but implementation may 
 
 **Acceptance:** the image remains stable and richly detailed during ordinary camera and weather movement; performance tuning is driven by visible defects, not measurement completeness.
 
+### Snowglobe interior — terrain snow response
+
+The island terrain now combines persistent high-alpine snow with transient fresh cover during cold precipitation. Fresh cover is broken up by the existing geological field, favours gentler terrain, and is redistributed towards lee-facing slopes while wind-exposed faces remain more scoured. This is a deterministic shader response derived from current weather controls; it does not introduce a persistent snow grid or touch the exterior backdrop.
+
 ### M5 — Ecosystem response and integration
 
 **Purpose:** make the existing procedural environment respond coherently to the improved atmosphere, without expanding into an ecosystem simulator.
