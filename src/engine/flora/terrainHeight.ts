@@ -50,8 +50,11 @@ export function fbm2D(px: number, py: number): number {
   let y = py;
   for (let i = 0; i < 4; i++) {
     v += a * valueNoise2D(x, y);
-    const nx = 0.8 * x + 0.6 * y;
-    const ny = -0.6 * x + 0.8 * y;
+    // GLSL mat2(0.8, 0.6, -0.6, 0.8) is column-major:
+    // x' = 0.8*x - 0.6*y; y' = 0.6*x + 0.8*y.
+    // Keep this CPU mirror bit-for-bit aligned with COMMON_ATMOS_GLSL3.
+    const nx = 0.8 * x - 0.6 * y;
+    const ny = 0.6 * x + 0.8 * y;
     x = nx * 2.03 + 17.1;
     y = ny * 2.03 + 31.7;
     a *= 0.5;
