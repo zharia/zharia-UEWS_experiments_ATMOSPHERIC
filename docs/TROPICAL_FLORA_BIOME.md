@@ -4,8 +4,8 @@
 
 The flora selector now chooses between two distinct procedural ecosystems:
 
-- **Alpine baseline** retains the existing birch, oak, spruce, pine, krummholz, fern, shrub, reed, grass, moss, lichen and alpine-rosette system.
-- **Tropical/subtropical lowlands** instantiates a separate canopy and understory assemblage: Ficus-like evergreen broadleaf trees, palms, Monstera-like fenestrated climbers, Alocasia-like sagittate leaves, Croton-like patterned foliage and tropical ferns.
+- **Alpine baseline** retains the existing birch, oak, spruce, pine, krummholz, fern, shrub, reed, grass, moss, lichen and alpine-rosette system, now supplemented by prostrate dwarf-willow and bilberry shrubs.
+- **Tropical/subtropical lowlands** instantiates a separate canopy and understory assemblage: Ficus-like evergreen broadleaf trees, palms, tree ferns, upright bird-of-paradise paddles, banana pseudostem clumps, Monstera-like fenestrated climbers, Alocasia-like sagittate leaves, Croton-like patterned foliage and tropical ferns.
 
 This is a procedural visual study, not a taxonomic reconstruction of a particular reserve. Species labels identify architectural analogues; they should not be interpreted as claims that every generated specimen is a botanically exact species.
 
@@ -45,3 +45,17 @@ These are artistic, literature-informed tendencies, not fixed universal rules. J
 5. Tropical leaf laminae carry the foliage semantic material ID, while woody trunks remain in the bark class.
 6. Changing biome replaces only flora batches; it does not regenerate weather/cloud textures or add per-frame flora CPU work.
 7. Typecheck, simulation tests, browser acceptance tests and production build pass.
+
+
+## Diversity and outline refinement
+
+The specimen catalogue now includes three additional tropical growth forms:
+banana-like pseudostem clumps with broad paddle laminae, upright bird-of-paradise
+paddles, and caudex-bearing tree ferns. The alpine assemblage gains prostrate
+dwarf willow and bilberry forms, including visible berry structures. Each is
+generated as a separate species prototype family with seeded specimen variants.
+
+The illustrated finish has been restrained: default botanical ink strength is
+reduced from 0.90 to 0.36, default sampling width from 1.8 px to 1.0 px, and
+internal organ-boundary ink is weakened. The outline toggle and sliders remain
+available for stronger stylisation when desired.
