@@ -24,3 +24,19 @@ The new generator is not yet the renderer's authoritative terrain source. The ex
 - Total contributing area at all boundary outlets equals the number of grid cells.
 - Environmental suitability is applied before WFC; adjacency compatibility cannot override physical constraints.
 - Contradictions fail explicitly; unresolved cells are never silently emitted.
+
+
+## Renderer integration
+
+The snowglobe now materialises one `GeneratedTerrainField` per seed and biome.
+Its Float32 height array is the source of truth for CPU flora placement and
+orientation, the terrain depth-proxy mesh, and GPU terrain ray intersection.
+The shader maps world coordinates to texel centres before linear sampling so
+its filtering convention matches the CPU bilinear sampler. Terrain normals are
+derived from finite differences over that same sampler.
+
+Changing either the seed or the flora biome disposes the previous height
+texture, rebuilds the depth proxy, updates the raymarch uniform, and regenerates
+flora against the replacement field. The former analytic alpine terrain
+equation remains only as a legacy fallback for callers that do not supply a
+generated field; it is no longer used by the snowglobe renderer path.
