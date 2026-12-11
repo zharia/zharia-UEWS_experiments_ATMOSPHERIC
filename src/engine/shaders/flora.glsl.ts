@@ -82,7 +82,7 @@ layout(location = 2) out vec4 normalData;
 uniform sampler2D uWeatherMap;
 
 uniform vec3 uCameraPos;
-uniform float uFloraPalette; // 0 alpine baseline, 1 tropical/subtropical pigment study
+uniform float uFloraPalette; // 0 alpine ecosystem, 1 tropical/subtropical ecosystem
 uniform float uTime;
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
