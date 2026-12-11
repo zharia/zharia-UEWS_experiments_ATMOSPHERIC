@@ -389,6 +389,7 @@ function collapsePatterns(
   width: number,
   height: number,
   library: TerrainPatternLibrary,
+  preferredSourceMapIndex?: number,
 ): number[] {
   const count = width * height;
   const patterns = library.patterns;
@@ -419,7 +420,9 @@ function collapsePatterns(
     // retain a known-valid solution while the remaining cells collapse freely.
     let preferred: Uint32Array | undefined;
     if (usableSourceMaps.length) {
-      const source = usableSourceMaps[Math.floor(random() * usableSourceMaps.length)];
+      const source = preferredSourceMapIndex === undefined
+        ? usableSourceMaps[Math.floor(random() * usableSourceMaps.length)]
+        : usableSourceMaps[preferredSourceMapIndex % usableSourceMaps.length];
       const ox = Math.floor(random() * (source.width - width + 1));
       const oy = Math.floor(random() * (source.height - height + 1));
       preferred = new Uint32Array(count);
@@ -631,8 +634,11 @@ export function synthesizeTerrainWfc(
   }
   const library = buildPatternLibrary(biome);
   const patterns = library.patterns;
+  const biomeSalt = biome === 'alpine' ? 0x2c1b3c6d : 0x297a2d39;
+  const worldSeed = (seed ^ biomeSalt) >>> 0;
+  const sourceMapIndex = library.sourceMaps.length ? worldSeed % library.sourceMaps.length : undefined;
   const solveScale = (scaleSeed: number, scaleSize: number): Float32Array => {
-    const collapsed = collapsePatterns(scaleSeed, scaleSize, scaleSize, library);
+    const collapsed = collapsePatterns(scaleSeed, scaleSize, scaleSize, library, sourceMapIndex);
     const codes = new Int16Array(scaleSize * scaleSize);
     for (let i = 0; i < collapsed.length; i++) codes[i] = patterns[collapsed[i]].cells[4];
     return integrateSlopes(codes, scaleSize, 10.04 / (scaleSize - 1));
@@ -643,16 +649,16 @@ export function synthesizeTerrainWfc(
   // supported by those overlapping source patterns; the renderer's larger
   // field is resampled from the hierarchical solution.
   const fineSize = Math.min(size, 13);
-  const fine = solveScale(seed, fineSize);
+  const fine = solveScale(worldSeed, fineSize);
   if (fineSize <= 7) return fineSize === size ? fine : resampleHeightfield(fine, fineSize, size);
 
   const coarseSize = 7;
   const middleSize = Math.min(fineSize, 9);
   const coarse = resampleHeightfield(
-    solveScale(seed ^ 0x6d2b79f5, coarseSize), coarseSize, size,
+    solveScale(worldSeed ^ 0x6d2b79f5, coarseSize), coarseSize, size,
   );
   const middle = resampleHeightfield(
-    solveScale(seed ^ 0x51ed270b, middleSize), middleSize, size,
+    solveScale(worldSeed ^ 0x51ed270b, middleSize), middleSize, size,
   );
   const fineResampled = fineSize === size ? fine : resampleHeightfield(fine, fineSize, size);
   const combined = new Float32Array(size * size);
