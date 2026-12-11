@@ -221,16 +221,16 @@ vec3 snowglobeEnvironmentalBackdrop(vec3 rd) {
   float horizonGlow = exp(-pow((elevation - 0.105) * 5.2, 2.0));
   sky += glowColor * sunArc * horizonGlow * 0.22;
 
-  // Three softened planes of distance, each with a distinct atmospheric veil.
-  float farMask = 1.0 - smoothstep(farRidge - 0.025, farRidge + 0.018, elevation);
-  float midMask = 1.0 - smoothstep(midRidge - 0.014, midRidge + 0.012, elevation);
-  float nearMask = 1.0 - smoothstep(nearRidge - 0.009, nearRidge + 0.008, elevation);
-  vec3 color = mix(sky, farColor, farMask * 0.70);
-  color = mix(color, midColor, midMask * 0.78);
-  color = mix(color, nearColor, nearMask * 0.84);
+  // Preserve readable landforms. Distance softens colour and edge treatment,
+  // never the existence of the silhouette: each plane remains visibly distinct.
+  float farMask = 1.0 - smoothstep(farRidge - 0.010, farRidge + 0.008, elevation);
+  float midMask = 1.0 - smoothstep(midRidge - 0.006, midRidge + 0.005, elevation);
+  float nearMask = 1.0 - smoothstep(nearRidge - 0.004, nearRidge + 0.003, elevation);
+  vec3 color = mix(sky, farColor, farMask * 0.82);
+  color = mix(color, midColor, midMask * 0.91);
+  color = mix(color, nearColor, nearMask * 0.96);
 
-  // A handful of broad, slow-moving vapour strokes. They are intentionally
-  // low contrast: atmospheric brushwork, not a competing cloud simulation.
+  // A light atmospheric veil gives the planes distance without washing them out.
   float drift = uTime * 0.00045;
   float vapour = environmentRingNoise(azimuth + drift, 3.1, seedPhase + 23.0);
   float vapourBand = smoothstep(0.57, 0.78, vapour)
@@ -239,11 +239,11 @@ vec3 snowglobeEnvironmentalBackdrop(vec3 rd) {
     environmentRingNoise(azimuth - drift * 0.7, 2.0, seedPhase + 37.0))
     * exp(-pow((elevation - 0.43) * 13.0, 2.0));
   vec3 vapourColor = mix(horizon, zenith, 0.46);
-  color = mix(color, vapourColor, vapourBand * 0.105 + highVeil * 0.045);
+  color = mix(color, vapourColor, vapourBand * 0.045 + highVeil * 0.018);
 
-  // Keep the outer frame gently vignetted so the globe reads as the jewel.
+  // The frame remains gently composed, but the world must stay plainly visible.
   float edgeVignette = smoothstep(0.20, 0.98, abs(rd.x) * 0.72 + abs(rd.y) * 0.34);
-  color *= 1.0 - edgeVignette * 0.13;
+  color *= 1.0 - edgeVignette * 0.07;
   return color;
 }
 
