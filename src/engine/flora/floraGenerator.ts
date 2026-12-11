@@ -804,6 +804,129 @@ export function generateMeadowTuft(seed: number): THREE.BufferGeometry {
 }
 
 /**
+ * Low, irregular moss cushion: a dense carpet of miniature upright
+ * sporophyte-like shoots and overlapping leafy stems. Geometry stays close
+ * to the ground and uses a separate material family from vascular foliage.
+ */
+export function generateMossCushion(seed: number): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+  const shoots = 34;
+  const palette: [number, number, number][] = [
+    [0.12, 0.24, 0.075], [0.19, 0.32, 0.10],
+    [0.27, 0.38, 0.13], [0.34, 0.39, 0.17],
+  ];
+
+  for (let i = 0; i < shoots; i++) {
+    const yaw = rng() * Math.PI * 2;
+    const r = Math.sqrt(rng()) * 0.082;
+    const ox = Math.cos(yaw) * r;
+    const oz = Math.sin(yaw) * r;
+    const h = 0.006 + rng() * 0.018;
+    const spread = 0.004 + rng() * 0.006;
+    const col = palette[Math.floor(rng() * palette.length)];
+    const sideX = -Math.sin(yaw);
+    const sideZ = Math.cos(yaw);
+    const lean = 0.35 + rng() * 0.5;
+    const base = new THREE.Vector3(ox, -0.006, oz);
+    const tip = new THREE.Vector3(
+      ox + Math.cos(yaw) * spread * lean,
+      h,
+      oz + Math.sin(yaw) * spread * lean
+    );
+    const mid = base.clone().lerp(tip, 0.58);
+    const width = spread * (0.34 + rng() * 0.28);
+    const n = new THREE.Vector3(Math.cos(yaw) * 0.2, 0.96, Math.sin(yaw) * 0.2);
+    const a = pushVertex(b, base.x - sideX * width, base.y, base.z - sideZ * width, n.x, n.y, n.z, col[0] * 0.72, col[1] * 0.72, col[2] * 0.72, 0, 0, 0, 5);
+    const c = pushVertex(b, base.x + sideX * width, base.y, base.z + sideZ * width, n.x, n.y, n.z, col[0] * 0.78, col[1] * 0.78, col[2] * 0.78, 1, 0, 0, 5);
+    const d = pushVertex(b, mid.x - sideX * width * 0.62, mid.y, mid.z - sideZ * width * 0.62, n.x, n.y, n.z, col[0], col[1], col[2], 0, 0.58, 0.08, 5);
+    const e = pushVertex(b, mid.x + sideX * width * 0.62, mid.y, mid.z + sideZ * width * 0.62, n.x, n.y, n.z, col[0], col[1], col[2], 1, 0.58, 0.08, 5);
+    const f = pushVertex(b, tip.x, tip.y, tip.z, n.x, n.y, n.z, Math.min(0.48, col[0] * 1.12), Math.min(0.52, col[1] * 1.12), col[2] * 0.9, 0.5, 1, 0.12, 5);
+    b.indices.push(a, c, e, a, e, d, d, e, f, a, e, c, a, d, e, d, f, e);
+  }
+
+  // A few tiny capsules add the characteristic sporophyte texture without
+  // turning the cushion into a field of oversized seed heads.
+  const capsuleCol: [number, number, number] = [0.42, 0.31, 0.13];
+  for (let i = 0; i < 5; i++) {
+    const a = rng() * Math.PI * 2;
+    const r = Math.sqrt(rng()) * 0.055;
+    const p0 = new THREE.Vector3(Math.cos(a) * r, 0.004, Math.sin(a) * r);
+    const p1 = p0.clone().add(new THREE.Vector3(Math.cos(a) * 0.004, 0.018 + rng() * 0.008, Math.sin(a) * 0.004));
+    addTaperedTubeSegment(b, p0, p1, 0.0018, 0.0012, 4, capsuleCol, capsuleCol, 0.0, 0.0);
+  }
+  return finalizeBuilder(b);
+}
+
+/**
+ * Crustose lichen patch: an irregular, low relief thallus with lobed margins
+ * and mottled mineral/photobiont colour. It hugs the substrate rather than
+ * pretending to be a miniature leafy shrub.
+ */
+export function generateLichenPatch(seed: number): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+  const sectors = 18;
+  const rings = 3;
+  const palette: [number, number, number][] = [
+    [0.48, 0.49, 0.31], [0.58, 0.55, 0.35],
+    [0.38, 0.43, 0.30], [0.65, 0.61, 0.43],
+  ];
+  const phase = rng() * Math.PI * 2;
+  const col = palette[Math.floor(rng() * palette.length)];
+  const center = pushVertex(b, 0, 0.004, 0, 0, 1, 0, col[0] * 0.82, col[1] * 0.82, col[2] * 0.82, 0.5, 0.5, 0, 6);
+
+  for (let ring = 1; ring <= rings; ring++) {
+    const rr = ring / rings;
+    for (let s = 0; s < sectors; s++) {
+      const a = (s / sectors) * Math.PI * 2;
+      const lobe = 1 + 0.13 * Math.sin(a * 5 + phase) + 0.075 * Math.sin(a * 9 - phase * 0.7);
+      const radius = 0.075 * rr * lobe * (0.94 + rng() * 0.12);
+      const y = 0.003 + (1 - rr) * 0.004 + Math.max(0, Math.sin(a * 4 + phase)) * 0.0015;
+      const variation = 0.86 + rng() * 0.28;
+      pushVertex(
+        b, Math.cos(a) * radius, y, Math.sin(a) * radius,
+        0, 1, 0,
+        Math.min(0.9, col[0] * variation),
+        Math.min(0.9, col[1] * variation),
+        Math.min(0.9, col[2] * variation),
+        0.5 + Math.cos(a) * rr * 0.5,
+        0.5 + Math.sin(a) * rr * 0.5,
+        0, 6
+      );
+    }
+  }
+
+  for (let s = 0; s < sectors; s++) {
+    const next = (s + 1) % sectors;
+    b.indices.push(center, 1 + s, 1 + next);
+  }
+  for (let ring = 1; ring < rings; ring++) {
+    const inner = 1 + (ring - 1) * sectors;
+    const outer = inner + sectors;
+    for (let s = 0; s < sectors; s++) {
+      const next = (s + 1) % sectors;
+      b.indices.push(inner + s, outer + s, inner + next, inner + next, outer + s, outer + next);
+    }
+  }
+  return finalizeBuilder(b);
+}
+
+/**
+ * Alpine rosette: compact, ground-hugging whorl of fleshy, tapered leaves.
+ * It is deliberately distinct from the taller flowering-shrub architecture.
+ */
+export function generateAlpineRosette(seed: number): THREE.BufferGeometry {
+  const rng = mulberry32(seed);
+  const b = createBuilder();
+  const leafCount = 7 + Math.floor(rng() * 3);
+  const base: [number, number, number] = [0.18, 0.34, 0.13];
+  const tip: [number, number, number] = [0.48, 0.55, 0.25];
+  addFoliageRosette(b, new THREE.Vector3(0, 0.002, 0), 0.045, leafCount, base, tip, 0.16, 7, rng, 0.12);
+  return finalizeBuilder(b);
+}
+
+/**
  * ALGORITHM 5B: Coastal Fjord Reeds & Cattail Spikes
  */
 export function generateFjordReed(seed: number): THREE.BufferGeometry {
