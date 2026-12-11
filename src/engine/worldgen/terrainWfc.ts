@@ -458,8 +458,11 @@ function collapsePatterns(
           for (let ox = 0; ox <= source.width - width; ox++) {
             const values: number[] = [];
             let landCells = 0;
+            const centreX = (width - 1) / 2, centreY = (height - 1) / 2;
+            const centralRadius = Math.min(width, height) * 0.35;
             for (let y = 0; y < height; y++) {
               for (let x = 0; x < width; x++) {
+                if (Math.hypot(x - centreX, y - centreY) > centralRadius) continue;
                 const value = source.heights[(oy + y + 1) * source.heightSize + ox + x + 1];
                 values.push(value);
                 if (value > 0.05) landCells++;
@@ -472,7 +475,7 @@ function collapsePatterns(
             const landFraction = landCells / values.length;
             const candidate = { source, x: ox, y: oy, range };
             if (!bestCrop || candidate.range > bestCrop.range) bestCrop = candidate;
-            if (range > 0.20 && landFraction > 0.80) candidates.push(candidate);
+            if (range > 0.22 && landFraction > 0.80) candidates.push(candidate);
           }
         }
         if (candidates.length) {
