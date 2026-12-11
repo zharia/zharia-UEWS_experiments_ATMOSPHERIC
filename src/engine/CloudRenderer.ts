@@ -302,6 +302,7 @@ export class CloudRenderer {
       depthWrite: true,
       uniforms: {
         uCameraPos: { value: new THREE.Vector3() },
+        uFloraPalette: { value: initialConfig.floraPalette === 'tropical_subtropical' ? 1.0 : 0.0 },
         uTime: { value: 0 },
         uSunDir: { value: new THREE.Vector3(0, 0.3, -1) },
         uSunColor: { value: new THREE.Vector3(1, 0.9, 0.8) },
@@ -873,6 +874,7 @@ export class CloudRenderer {
     // 0. 3D Procedural Botanical Flora Pass (Snowglobe mode)
     const flu = this.floraMat.uniforms;
     flu.uCameraPos.value.copy(this.camera.position);
+    flu.uFloraPalette.value = this.config.floraPalette === 'tropical_subtropical' ? 1.0 : 0.0;
     flu.uTime.value = this.simTime;
     flu.uSunDir.value.set(derived.sunDirection[0], derived.sunDirection[1], derived.sunDirection[2]);
     flu.uSunColor.value.copy(_sunColorVec);
