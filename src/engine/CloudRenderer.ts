@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { AtmosphericModel } from '../simulation/AtmosphericModel';
 import { advanceSimulationClock } from '../simulation/clock';
 import { clamp } from '../simulation/prng';
+import { MORPHOLOGY_PROFILES } from '../simulation/presets';
 import type {
   CameraMode,
   CloudMorphology,
@@ -318,6 +319,7 @@ export class CloudRenderer {
         uSolarIntensity: { value: 1.2 },
         uHumidity: { value: 60 },
         uMorphology: { value: 0 },
+        uCellularScale: { value: 1.0 },
         uCloudBaseKm: { value: 1.5 },
         uCloudThicknessKm: { value: 2.8 },
         uDensity: { value: 1.2 },
