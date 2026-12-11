@@ -25,6 +25,13 @@ interface SourcePatternMap {
   width: number;
   height: number;
   patternIds: Uint32Array;
+  heightSize: number;
+  heights: Float32Array;
+}
+
+interface CollapsedPatternField {
+  patternIds: number[];
+  sourceHeights?: Float32Array;
 }
 
 interface TerrainPatternLibrary {
@@ -192,7 +199,7 @@ function rotateHeightMap(source: Float64Array, size: number, turns: number): Flo
 function addExemplarPatterns(
   exemplar: TerrainExemplarData,
   counts: Map<string, Pattern>,
-  sourceMaps: Array<{ width: number; height: number; keys: string[] }>,
+  sourceMaps: Array<{ width: number; height: number; heightSize: number; heights: Float32Array; keys: string[] }>,
 ): void {
   const width = exemplar.width, height = exemplar.height;
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < PATTERN_SIZE ||
@@ -253,13 +260,13 @@ function addExemplarPatterns(
         keys.push(key);
       }
     }
-    sourceMaps.push({ width: mapWidth, height: mapWidth, keys });
+    sourceMaps.push({ width: mapWidth, height: mapWidth, heightSize: sourceSize, heights: Float32Array.from(heights), keys });
   }
 }
 
 function createDemPatternLibrary(exemplars: readonly TerrainExemplarData[]): TerrainPatternLibrary {
   const counts = new Map<string, Pattern>();
-  const sourceMaps: Array<{ width: number; height: number; keys: string[] }> = [];
+  const sourceMaps: Array<{ width: number; height: number; heightSize: number; heights: Float32Array; keys: string[] }> = [];
   for (const exemplar of exemplars) addExemplarPatterns(exemplar, counts, sourceMaps);
   if (counts.size < 16) throw new Error('Measured terrain exemplar atlas produced too few unique slope patterns');
 
@@ -268,6 +275,8 @@ function createDemPatternLibrary(exemplars: readonly TerrainExemplarData[]): Ter
   const indexedMaps = sourceMaps.map((source) => ({
     width: source.width,
     height: source.height,
+    heightSize: source.heightSize,
+    heights: source.heights,
     patternIds: Uint32Array.from(source.keys, (key) => {
       const id = idsByKey.get(key);
       if (id === undefined) throw new Error('Terrain exemplar pattern index was lost during deduplication');
@@ -372,7 +381,7 @@ function collapsePatterns(
   height: number,
   library: TerrainPatternLibrary,
   preferredSourceMapIndex?: number,
-): number[] {
+ ): CollapsedPatternField {
   const count = width * height;
   const patterns = library.patterns;
   const patternCount = patterns.length;
@@ -419,12 +428,17 @@ function collapsePatterns(
     // Start from a contiguous measured exemplar crop. Sparse fixed anchors
     // retain a known-valid solution while the remaining cells collapse freely.
     let preferred: Uint32Array | undefined;
+    let selectedSource: SourcePatternMap | undefined;
+    let sourceOriginX = 0, sourceOriginY = 0;
     if (usableSourceMaps.length) {
       const source = preferredSourceMapIndex === undefined
         ? usableSourceMaps[Math.floor(random() * usableSourceMaps.length)]
         : usableSourceMaps[preferredSourceMapIndex % usableSourceMaps.length];
+      selectedSource = source;
       const ox = Math.floor(random() * (source.width - width + 1));
       const oy = Math.floor(random() * (source.height - height + 1));
+      sourceOriginX = ox;
+      sourceOriginY = oy;
       preferred = new Uint32Array(count);
       for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
@@ -539,7 +553,18 @@ function collapsePatterns(
           }
         }
       }
-      return solution;
+      let sourceHeights: Float32Array | undefined;
+      if (selectedSource) {
+        sourceHeights = new Float32Array(count);
+        for (let y = 0; y < height; y++) {
+          for (let x = 0; x < width; x++) {
+            sourceHeights[y * width + x] = selectedSource.heights[
+              (sourceOriginY + y + 1) * selectedSource.heightSize + sourceOriginX + x + 1
+            ];
+          }
+        }
+      }
+      return { patternIds: solution, sourceHeights };
     }
   }
   throw new Error('Slope-pattern terrain WFC could not find a consistent field after 48 deterministic seeded collapses');
