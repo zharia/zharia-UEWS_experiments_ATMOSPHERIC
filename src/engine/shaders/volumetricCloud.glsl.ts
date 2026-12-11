@@ -130,19 +130,22 @@ vec3 sampleWeather(vec3 p) {
 // meander independently, while their activity waxes and wanes on slower cycles.
 // Coordinates are in the wind-advected Snowglobe frame so cloud growth and showers
 // share a coherent weather system without introducing simulation state.
-float evolvingWeatherCells(vec2 position, vec3 weather) {
+float evolvingWeatherCells(vec2 position) {
   vec2 windAxis = normalize(uWindVector.xz + vec2(0.0001, 0.0001));
   vec2 crossAxis = vec2(-windAxis.y, windAxis.x);
 
-  float phaseA = uTime * 0.052 + weather.b * 6.28318;
-  float phaseB = uTime * 0.037 + weather.r * 6.28318 + 2.1;
+  // Keep the cell trajectories spatially coherent. Per-sample weather noise
+  // belongs in cloud texture detail, not in the phase of a world-scale cell.
+  float windPhase = dot(uWindVector.xz, vec2(31.7, 17.3)) * 120.0;
+  float phaseA = uTime * 0.052 + 0.73 + windPhase;
+  float phaseB = uTime * 0.037 + 2.1 - windPhase * 0.63;
   vec2 centreA = windAxis * (sin(phaseA) * 1.55)
     + crossAxis * (cos(phaseA * 0.73) * 1.05);
   vec2 centreB = -windAxis * (sin(phaseB) * 1.75)
     + crossAxis * (sin(phaseB * 0.81) * 1.20);
 
-  float activityA = 0.32 + 0.68 * (0.5 + 0.5 * sin(uTime * 0.091 + weather.g * 6.28318));
-  float activityB = 0.28 + 0.72 * (0.5 + 0.5 * sin(uTime * 0.067 + weather.b * 6.28318 + 1.7));
+  float activityA = 0.32 + 0.68 * (0.5 + 0.5 * sin(uTime * 0.091 + 1.3 + windPhase * 0.4));
+  float activityB = 0.28 + 0.72 * (0.5 + 0.5 * sin(uTime * 0.067 + 2.8 - windPhase * 0.3));
   vec2 deltaA = position - centreA;
   vec2 deltaB = position - centreB;
   float cellA = exp(-dot(deltaA, deltaA) * 1.35) * activityA;
@@ -259,7 +262,7 @@ float sampleCloudDensity(vec3 p, float baseY, float thickY, float hFrac, bool sa
   // out of clear gaps instead of merely thickening cloud that already exists.
   float convectiveCellField = 0.0;
   if (uWorldFraming == 0 && (uMorphology == 0 || uMorphology == 1)) {
-    convectiveCellField = evolvingWeatherCells(wp.xz, weather);
+    convectiveCellField = evolvingWeatherCells(wp.xz);
   }
   float baseShape = remap(lowFreq.r, (1.0 - worleyFbm) * 0.20, 1.0, 0.0, 1.0);
   float covSignal = clamp(
@@ -553,7 +556,7 @@ void main() {
         vec3 w = sampleWeather(sp);
         float rainPocket = smoothstep(0.28, 0.74, w.g * 0.55 + w.r * 0.55);
         if (uWorldFraming == 0) {
-          float movingCells = evolvingWeatherCells(sp.xz - rainWindDrift, w);
+          float movingCells = evolvingWeatherCells(sp.xz - rainWindDrift);
           rainPocket = max(rainPocket * 0.52, movingCells * 0.92);
         }
         float hfRain = clamp(sp.y / max(0.25, baseY + 0.2), 0.0, 1.0);
