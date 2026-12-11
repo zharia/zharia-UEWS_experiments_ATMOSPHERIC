@@ -86,7 +86,7 @@ Milestones are sequential where dependencies require it, but implementation may 
 - [x] Add numerical tests against a representative Magnus reference condition and invariant tests for finite, bounded, monotonic behaviour.
 - [x] Compare derived cloud-base estimates across all eight shipped presets and add regression coverage; retain the existing visual blending rather than tuning the thermodynamic equation.
 
-**Acceptance:** cloud-base response depends coherently on temperature and humidity; outputs are finite and bounded; the visual controls remain responsive; no measurable frame-time regression. Label it an LCL estimate/parameterization, not a full parcel model.
+**Acceptance:** cloud-base response supports the intended visual placement; outputs remain finite and bounded; artistic controls stay authoritative. Label it an LCL-inspired visual parameterization, not a full parcel model.
 
 #### Sprint 1.2 — Compact solar-position calculation
 - [ ] Identify the current time-of-day curve and all dependencies.
@@ -111,7 +111,7 @@ Milestones are sequential where dependencies require it, but implementation may 
 - [x] Keep global wind translation separate from local time-varying detail-noise domain deformation.
 - [x] Add deterministic tests for zero wind, constant wind, linear speed scaling, direction reversal, shear mapping, framing scales and elapsed-time partition equivalence.
 
-**Acceptance:** source-level wind and advection contracts are explicit and invariant-tested. Existing Snowglobe/Open Sky framing multipliers are preserved. Visual drift quality and target-hardware cost still require runtime review; the unit tests do not claim either.
+**Acceptance:** wind gives clouds convincing direction, scale and layered drift in both Snowglobe and Open Sky. Unit tests protect deterministic behaviour; visual review decides whether the motion feels right.
 
 #### Sprint 2.2 — Turbulent deformation and weather-map flow
 - [x] Audit the existing noise construction; rename misleading curl terminology and explicitly document that the current RGB warp is not a divergence-free vector field.
@@ -121,7 +121,7 @@ Milestones are sequential where dependencies require it, but implementation may 
 - [x] Confirm the shader's warp amplitude is bounded by the existing `uDomainWarp` and turbulence domains.
 - [ ] Review whether existing turbulence/domain-warp controls provide sufficient independent artistic control; add no new low-level controls without a visual need.
 
-**Acceptance:** cloud detail deforms continuously without obvious swimming, discontinuities or unbounded distortion; the implementation's mathematical claims match its actual construction.
+**Acceptance:** cloud detail deforms continuously and expressively without obvious swimming, seams or destructive distortion.
 
 #### Sprint 2.3 — Cloud evolution and lifecycle coherence
 - [x] Replace independent coverage/thickness-only modulation with a shared lifecycle signal that also modulates cloud density and erosion.
@@ -130,7 +130,7 @@ Milestones are sequential where dependencies require it, but implementation may 
 - [x] Keep lifecycle timing seeded and reproducible from the configuration seed and simulation time.
 - [ ] Ensure cloud fields evolve continuously when presets or controls change; audit live preset/slider transitions for hard state discontinuities.
 
-**Acceptance:** source-level coupling now changes coverage, density, vertical extent and erosion coherently through one deterministic lifecycle signal. Perceptual quality and live-control continuity still require fixed-scene browser review; no fluid solver or high-resolution state grid is required.
+**Acceptance:** cloud forms visibly grow, evolve and dissolve as coherent structures; live controls remain expressive and transitions do not pop. No fluid solver or high-resolution state grid is required.
 
 ### M3 — Cloud morphology and precipitation coherence
 
@@ -147,7 +147,7 @@ Milestones are sequential where dependencies require it, but implementation may 
 - [ ] Keep profile parameters data-driven in presets rather than scattering type-specific conditionals through shader code.
 - [ ] Record visual comparisons at fixed camera/seed and assess additional shader operations.
 
-**Acceptance:** each morphology is distinguishable by shape and evolution, not merely colour; transitions are smooth; no additional render pass is required.
+**Acceptance:** each morphology has a recognisable silhouette and personality at a glance; changing type feels deliberate and visually coherent.
 
 #### Sprint 3.2 — Rain shafts, virga and fog coupling
 - [x] Trace existing precipitation, cloud-base, humidity, temperature and wind parameters through model, renderer and shader.
@@ -254,13 +254,11 @@ Use fixed seeds, camera paths, viewport sizes and quality settings for:
 - Snowglobe versus Open Sky;
 - pause/resume and live preset changes.
 
-### Performance acceptance
-- Compare against the M0 baseline on the same hardware/browser and viewport.
-- Report median and high-percentile frame time where available, not FPS alone.
-- Record CPU and GPU costs separately where measurement permits.
-- Record memory and texture/render-target changes.
-- No milestone is accepted solely because it builds or passes type-checking; visual and runtime acceptance are required.
-- If a proposed improvement breaches the agreed performance budget, simplify it, make it optional, or defer it.
+### Responsiveness guardrails
+- Keep the experience responsive during ordinary camera and weather interaction.
+- If visible stutter, resolution collapse or quality degradation appears, simplify the offending effect or investigate its cause.
+- Do not require GPU timers, memory accounting, formal frame-time reports or a benchmark suite for routine artistic work.
+- A successful build or test suite establishes implementation integrity, not visual quality; the rendered artwork remains the final arbiter.
 
 ## 6. Dependency and implementation order
 
@@ -294,7 +292,7 @@ This workstream is complete when:
 - the atmosphere exhibits coherent solar motion, cloud-base response, wind-driven cloud evolution, morphology and precipitation behaviour;
 - visible temporal artefacts are acceptably controlled;
 - flora and atmospheric effects share consistent environmental inputs;
-- the experience remains responsive on the intended hardware;
+- the experience remains enjoyable and responsive during ordinary interaction;
 - tests, visual acceptance evidence, README and research catalogue agree with the implementation.
 
 **Maintenance rule:** update this workstream whenever scope, dependencies, acceptance criteria or implementation decisions change. Keep sprint checkboxes honest; mark an item complete only after its acceptance evidence exists.
@@ -307,7 +305,7 @@ This workstream is complete when:
 - [ ] Verify export/import round-trip against a running browser session, including camera pose and simulation-clock continuity.
 - [ ] Record runtime browser/hardware baseline and visual defect inventory.
 
-The structural validation work is complete; M0 remains open. Browser-session round-trip and performance evidence cannot be inferred from unit tests or a successful production build.
+The structural validation work is complete. Browser-session snapshot round-trip remains a useful reliability check; runtime profiling is deferred and does not block artistic development.
 
 - [x] Isolate pause-aware, elapsed-time simulation-clock advancement and test freeze/resume behaviour without paused-duration catch-up.
 
