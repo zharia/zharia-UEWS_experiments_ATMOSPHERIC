@@ -253,6 +253,51 @@ test('virga remains zero when precipitation is absent, including cumulonimbus', 
   assert.equal(result.effectiveVirga, 0);
 });
 
+test('fog response increases with humidity while remaining bounded', () => {
+  const config = createInitialConfig();
+  config.simulationMode = 'meteorological';
+  config.atmosphere.fogDensity = 0.7;
+  config.atmosphere.windSpeed = 0;
+
+  config.atmosphere.humidity = 25;
+  const dry = new AtmosphericModel().evaluate(config, 42);
+
+  config.atmosphere.humidity = 95;
+  const humid = new AtmosphericModel().evaluate(config, 42);
+
+  assert.ok(humid.effectiveFog > dry.effectiveFog);
+  assert.ok(dry.effectiveFog >= 0 && dry.effectiveFog <= 1);
+  assert.ok(humid.effectiveFog >= 0 && humid.effectiveFog <= 1);
+});
+
+test('calm wind strengthens humidity-coupled fog relative to strong wind', () => {
+  const config = createInitialConfig();
+  config.simulationMode = 'meteorological';
+  config.atmosphere.fogDensity = 0.7;
+  config.atmosphere.humidity = 95;
+
+  config.atmosphere.windSpeed = 0;
+  const calm = new AtmosphericModel().evaluate(config, 42);
+
+  config.atmosphere.windSpeed = 35;
+  const windy = new AtmosphericModel().evaluate(config, 42);
+
+  assert.ok(calm.effectiveFog > windy.effectiveFog);
+  assert.ok(windy.effectiveFog >= 0 && windy.effectiveFog <= 1);
+  assert.ok(calm.effectiveFog >= 0 && calm.effectiveFog <= 1);
+});
+
+test('zero configured fog remains zero in meteorological mode', () => {
+  const config = createInitialConfig();
+  config.simulationMode = 'meteorological';
+  config.atmosphere.fogDensity = 0;
+  config.atmosphere.humidity = 100;
+  config.atmosphere.windSpeed = 0;
+
+  assert.equal(new AtmosphericModel().evaluate(config, 42).effectiveFog, 0);
+});
+
+
 test('dry sub-cloud air favours virga while humid air permits more surface rain', () => {
   const config = createInitialConfig();
   config.simulationMode = 'meteorological';
