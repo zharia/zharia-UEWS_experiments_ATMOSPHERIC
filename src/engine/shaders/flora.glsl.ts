@@ -148,9 +148,12 @@ vec3 floraBumpNormal(vec3 p, vec3 geometricNormal, float matKind) {
   vec3 n = normalize(geometricNormal);
   vec3 dpdx = dFdx(p);
   vec3 dpdy = dFdy(p);
-  float heightScale = matKind < 0.5 ? 0.030
-    : matKind < 1.5 ? 0.010
-    : matKind < 2.5 ? 0.016 : 0.006;
+  // The generated trees are deliberately small in world units. These
+  // amplitudes are calibrated to that scale so bark relief and leaf/needle
+  // cuticle structure survive at the normal snowglobe viewing distance.
+  float heightScale = matKind < 0.5 ? 0.095
+    : matKind < 1.5 ? 0.032
+    : matKind < 2.5 ? 0.046 : 0.020;
 
   float h;
   if (matKind < 0.5) {
@@ -178,8 +181,12 @@ vec3 floraBumpNormal(vec3 p, vec3 geometricNormal, float matKind) {
   vec3 r2 = cross(n, dpdx);
   float det = dot(dpdx, r1);
   if (abs(det) < 1e-7) return n;
-  vec3 gradient = sign(det) * (hx * r1 + hy * r2);
-  return normalize(abs(det) * n - heightScale * gradient);
+
+  // Cotangent-frame bump perturbation. Divide by the signed determinant:
+  // the previous scaled-gradient form attenuated the normal perturbation by
+  // the projected triangle area, making relief disappear at ordinary scale.
+  vec3 surfaceGradient = (hx * r1 + hy * r2) / det;
+  return normalize(n - heightScale * surfaceGradient);
 }
 
 // Chromatographic pigment fields are evaluated in each botanical organ's
