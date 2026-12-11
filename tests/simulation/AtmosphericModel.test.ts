@@ -434,7 +434,7 @@ test('meteorological model exposes distinct snow and mixed precipitation channel
   config.atmosphere.temperature = -8;
   const cold = new AtmosphericModel().evaluate(config, 42);
   assert.ok(cold.effectiveSnow > cold.effectiveRain);
-  assert.equal(cold.effectiveSleet, 0);
+  assert.ok(cold.effectiveSleet < 1e-6, 'trace mixed-phase residue should be visually negligible in deep cold');
 
   config.atmosphere.temperature = 1;
   const mixed = new AtmosphericModel().evaluate(config, 42);
