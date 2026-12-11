@@ -14,10 +14,10 @@ export interface GeneratedTerrainField {
 }
 
 const TERRAIN_BASE = -0.32;
-const TERRAIN_RELIEF = 1.75;
+const TERRAIN_RELIEF = 2.1;
 
 /**
- * Materialises the seeded fractal terrain into one finite-resolution field.
+ * Materialises the seeded hierarchical geomorphology into one finite-resolution field.
  * The same bilinear sampler is intended for CPU placement and GPU texture
  * sampling; no second procedural height equation is introduced.
  */
