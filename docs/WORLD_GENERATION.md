@@ -3,6 +3,8 @@
 ## Implemented core
 
 - Seeded multi-octave fBm, ridged multifractals and two-channel domain warping.
+- Hierarchical geomorphology: continental-scale elevation fields, linked alpine uplift belts and massifs, tropical/subtropical plateau systems and escarpments, intermontane/depositional basins, valley incision, secondary ridges and fine surface relief.
+- Biome-specific relief amplitudes and terrain response; the renderer's vertical relief scale is increased to make major landforms legible.
 - Biome-specific continuous elevation, slope, moisture, drainage, temperature and substrate estimates.
 - Weighted habitat WFC with environmental candidate filtering, minimum-entropy selection, adjacency propagation and deterministic contradiction restarts.
 - Priority-Flood depression filling, deterministic D8 downstream routing and upslope contributing-area accumulation.
@@ -11,7 +13,7 @@
 
 `deriveHydrology` accepts a rectangular elevation grid. Its boundary is treated as an open hydrological boundary. Priority-Flood fills interior depressions to their lowest spill elevation while retaining a parent pointer toward the outlet. Reverse flood order accumulates contributing area along this acyclic drainage tree, including across flats. A configurable accumulation threshold marks candidate river cells.
 
-This is a first raster hydrology model, not a full geomorphological simulation. D8 routing can create directional bias; D-infinity or multiple-flow-direction routing should be evaluated before high-fidelity river morphology. The current moisture field remains a climate/topographic suitability proxy until it consumes flow accumulation and distance-to-channel fields.
+The terrain generator now provides a coherent landform hierarchy, but hydrology is not yet a true erosion solver: drainage is derived after the heightfield is generated. River incision, sediment transport, hillslope diffusion, glacial carving and long-term uplift are not yet coupled back into terrain elevation. This is a first raster hydrology model, not a full geomorphological simulation. D8 routing can create directional bias; D-infinity or multiple-flow-direction routing should be evaluated before high-fidelity river morphology. The current moisture field remains a climate/topographic suitability proxy until it consumes flow accumulation and distance-to-channel fields.
 
 ## Integration boundary
 
@@ -60,3 +62,12 @@ patch structure, while the heightfield retains fine continuous relief. This
 is a first ecological constraint pass, not a species-population model:
 competition, succession, dispersal, soil chemistry and seasonal phenology
 remain separate future processes.
+
+
+## Terrain diversity and current limits
+
+The heightfield is no longer a low-amplitude fBm surface with a positive ridge overlay. It combines broad continental structure with biome-specific uplift and depositional forms. Alpine terrain emphasises linked massifs, ridge crests, intermontane basins and valley cuts. Tropical/subtropical terrain emphasises broad lowlands, elevated plateaux, dissected margins, isolated uplands and weathered basins. Regional fields are domain-warped and seed-derived rather than placed at fixed coordinates.
+
+The materialised heightfield remains the single CPU/GPU source of truth. Its vertical relief scale has been raised so that the expanded elevation range is visible in the snowglobe. Tests sample a world-space grid in both biomes and require meaningful elevation and slope ranges, in addition to determinism and hydrology invariants.
+
+Important distinction: this is procedural geomorphology, not yet a physically evolved landscape. The next fidelity step is to derive drainage on the same heightfield and feed flow accumulation, stream power, hillslope transport and sediment deposition back into a bounded erosion pass. The present WFC habitat raster remains an ecological classification layer; it must not be mistaken for a geological simulation.
