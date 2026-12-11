@@ -103,13 +103,17 @@ float getHeightProfile(float hFrac) {
     float anvil = smoothstep(0.66, 0.85, hFrac) * smoothstep(1.0, 0.88, hFrac) * uAnvilFactor;
     return max(trunk, anvil * 1.15);
   } else if (uMorphology == 2) {
-    return smoothstep(0.0, 0.35, hFrac) * smoothstep(1.0, 0.55, hFrac);
+    // High, thin ice-cloud veil: a soft underside and a long, tapered upper edge.
+    return smoothstep(0.0, 0.22, hFrac) * smoothstep(1.0, 0.38, hFrac);
   } else if (uMorphology == 3) {
-    return smoothstep(0.0, 0.25, hFrac) * smoothstep(1.0, 0.55, hFrac);
+    // Shallow mid-level cloudlets, concentrated into a distinct cellular band.
+    return smoothstep(0.0, 0.16, hFrac) * smoothstep(1.0, 0.76, hFrac);
   } else if (uMorphology == 4) {
-    return smoothstep(0.0, 0.22, hFrac) * smoothstep(1.0, 0.68, hFrac);
+    // Broad, shallow stratus sheet with softened upper and lower boundaries.
+    return smoothstep(0.0, 0.08, hFrac) * smoothstep(1.0, 0.84, hFrac);
   } else {
-    return smoothstep(0.0, 0.16, hFrac) * smoothstep(1.0, 0.58, hFrac);
+    // Stratocumulus has more vertical body than stratus, but remains low and broad.
+    return smoothstep(0.0, 0.12, hFrac) * smoothstep(1.0, 0.64, hFrac);
   }
 }
 
@@ -148,14 +152,32 @@ float sampleCloudDensity(vec3 p, float baseY, float thickY, float hFrac, bool sa
   float freqMult = (uWorldFraming == 0) ? 2.4 : 1.0;
   float waveMod = 1.0;
   if (uMorphology == 3) {
-    float wave = 0.5 + 0.5 * sin(wp.x * 0.85 * freqMult + wp.z * 0.45 * freqMult + weather.b * 3.0);
-    waveMod = mix(0.35, 1.25, wave);
+    // Interlocking wave scales keep altocumulus from reading as one repeated stripe.
+    float phase = wp.x * 0.85 * freqMult + wp.z * 0.45 * freqMult + weather.b * 3.0;
+    float wave = 0.5 + 0.25 * sin(phase) + 0.25 * sin(phase * 1.73 + weather.g * 2.4);
+    waveMod = mix(0.32, 1.28, wave);
   } else if (uMorphology == 5) {
-    float roll = 0.5 + 0.5 * sin(wp.x * 0.42 * freqMult - wp.z * 0.25 * freqMult + weather.g * 2.4);
-    waveMod = mix(0.42, 1.2, roll);
+    // Long cloud streets with slower cross-street variation.
+    float phase = wp.x * 0.42 * freqMult - wp.z * 0.25 * freqMult + weather.g * 2.4;
+    float street = 0.5 + 0.5 * sin(phase);
+    float crossVariation = 0.5 + 0.5 * sin(phase * 0.31 + weather.b * 2.0);
+    waveMod = mix(0.34, 1.22, street * mix(0.78, 1.0, crossVariation));
+  } else if (uMorphology == 4) {
+    // Subtle stacked lamination in a broad, otherwise-uniform deck.
+    float layerPhase = hFrac * 18.0 + weather.b * 2.2 + wp.x * 0.035;
+    float layers = 0.5 + 0.5 * sin(layerPhase);
+    waveMod = mix(0.91, 1.07, layers);
   } else if (uMorphology == 2) {
-    wp.x *= 0.35;
-    wp.z *= 1.85;
+    // Stretch the noise along the prevailing shear direction, not a fixed world axis.
+    vec2 shearAxis = normalize(uShearVector + vec2(0.0001, 0.0));
+    vec2 shearNormal = vec2(-shearAxis.y, shearAxis.x);
+    vec2 horizontal = wp.xz;
+    wp.xz = shearAxis * dot(horizontal, shearAxis) * 0.34
+      + shearNormal * dot(horizontal, shearNormal) * 1.72;
+  } else if (uMorphology == 0) {
+    // Gentle crown fullness gives individual cumulus cells a more buoyant silhouette.
+    float crown = smoothstep(0.08, 0.42, hFrac) * (1.0 - smoothstep(0.58, 0.96, hFrac));
+    waveMod = mix(0.94, 1.10, crown);
   }
 
   float noiseScale = ((uWorldFraming == 0) ? 0.21 : 0.056) * uCellularScale;

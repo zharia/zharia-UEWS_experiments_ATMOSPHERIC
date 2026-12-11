@@ -378,3 +378,19 @@ The cloud shader currently uses several bounded adaptive mechanisms:
 The wall-frame interval includes CPU scheduling and GPU completion effects and must not be represented as isolated GPU pass time. There are no GPU timestamp queries, per-pass CPU timings or memory-accounting measurements in the current diagnostics. Consequently, the present evidence cannot identify whether ray marching, shadow/light sampling, temporal reconstruction, compositing or CPU submission is the dominant bottleneck.
 
 No ray-step increase or new sample-allocation heuristic is justified before the M0 runtime baseline records reproducible CPU and GPU timings on the representative scenes. The existing empty-space skip and transmittance termination are source-audited but have not yet been profiled against a fixed-quality baseline. Dynamic-resolution hysteresis is documented; its stability and perceptual impact still require runtime measurement.
+
+
+## 23. M3.1 artistic morphology refinement
+
+The cloud shader now gives the six morphology profiles more distinct vertical envelopes and procedural structure while reusing the existing weather map, shape noise, detail noise and uniforms:
+
+- Cumulus retains its buoyant dome profile and receives a restrained crown-fullness modulation.
+- Cumulonimbus retains its broad storm trunk and separate anvil envelope.
+- Cirrus uses a thinner, tapered high-level profile. Its procedural coordinates are stretched along the current shear direction rather than along a fixed world axis, so filament orientation responds to the configured shear.
+- Altocumulus uses a shallower mid-level band and two interacting wave frequencies rather than one repeated sinusoidal stripe.
+- Stratus uses a broad, shallow sheet with subtle vertical lamination.
+- Stratocumulus keeps a low, deeper body and gains longer cloud-street structure with slower cross-street variation.
+
+The changes are deliberately restrained: they alter the shape field before density integration and add no texture reads, render passes or new simulation state. The existing six profile data definitions and per-morphology cellular scale remain authoritative. These are artistic procedural forms, not a physical cloud microstructure model.
+
+Automated CI can validate TypeScript/build integrity but cannot establish that the resulting silhouettes are beautiful or correctly proportioned. Representative fixed-camera visual review remains required, especially for cirrus orientation and the relative strength of stratus/stratocumulus layering.
