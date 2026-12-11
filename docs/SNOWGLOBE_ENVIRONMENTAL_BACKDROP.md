@@ -25,7 +25,7 @@ The governing hierarchy is deliberate: the globe is the jewel; the surrounding w
 - **Highveld Mesa — expansive and quietly warm.** Broad tablelands, long open intervals and muted late light in ochre, mauve and dusty blue. Warmth should be atmospheric, not saturated desert orange.
 - **Basalt Spires — otherworldly.** Sparse, irregular vertical monuments emerge from mineral-violet haze, with generous dark intervals that give each formation presence.
 
-Transitions should feel like one world dissolving and another being revealed through veils of atmosphere. The silhouettes and palette should evolve coherently; a plain crossfade of finished frames, doubled ridgelines or an obvious geometric morph is not an acceptable final aesthetic.
+Transitions should feel like one world dissolving and another being revealed through veils of atmosphere. Use a spatially varying reveal so portions of the incoming vista emerge at slightly different moments through a restrained moving veil. Avoid whole-panorama crossfades, doubled ridgelines and obvious geometric morphing. The veil belongs at the transition boundary and must recede fully once the new environment is established.
 
 Use a small curated set of procedural environmental profiles:
 
