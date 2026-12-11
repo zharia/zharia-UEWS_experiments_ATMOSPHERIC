@@ -286,7 +286,7 @@ When changing any algorithm covered here:
 - Verify the Poisson-disc sampler's active-list/grid mechanics and whether the implementation actually satisfies the stated (O(N)) assumptions.
 - Compare the space-colonization loop and branch-radius aggregation against the cited algorithms; document deviations and parameter values.
 - Add unit tests for periodic noise seams, deterministic seeded output, minimum plant spacing, bounded cloud parameters, and temporal-history invalidation.
-- [ ] Replace the humidity-only cloud-base mapping with an explicitly named heuristic or a separate thermodynamic implementation.
+- [x] Replace the humidity-only cloud-base mapping with an explicitly documented temperature-aware LCL-inspired heuristic; a full parcel-based thermodynamic implementation remains deferred.
 - [ ] Correct any source comments that imply full physical cloud/atmosphere simulation where the code is a visual approximation.
 - [x] Record the source-level state, motion, temporal and instrumentation audit in [M0 Runtime and State Audit](./M0_RUNTIME_AND_STATE_AUDIT.md).
 
