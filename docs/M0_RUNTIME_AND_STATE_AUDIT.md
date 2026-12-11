@@ -149,3 +149,7 @@ The imported-scene path now validates the entire payload before invoking the app
 Validation is implemented in `src/simulation/sceneValidation.ts` and exercised by the CI test suite. The validator returns a fresh camera-vector structure; configuration values are accepted only after all nested fields pass validation. This is structural/range validation, not a cryptographic integrity check or a guarantee that future schema versions can be losslessly migrated.
 
 The current scene format remains version 1. Any future incompatible shape change must introduce an explicit version/migration path rather than silently widening this validator.
+
+### Simulation-clock pause/resume invariant
+
+The render loop continues while paused, but simulation time is now advanced through the explicit `advanceSimulationClock` function. Paused state and zero time scale preserve the current simulation time; resumption advances only by the current frame's clamped elapsed delta multiplied by time scale. Because wall-clock bookkeeping continues during pause, the paused interval is not added as a catch-up jump. This behaviour is covered by unit tests. It does not yet constitute a browser-level snapshot export/import round-trip test.
