@@ -247,10 +247,10 @@ The island terrain now combines persistent high-alpine snow with transient fresh
 
 The visible forest placement pattern is now applied directly to the established procedural species system in `buildSnowglobeFloraSystem`. Its deterministic terrain-sampled grid creates instances of the existing botanical meshes: space-colonization birch/oak, L-system spruce/pine, plus the existing krummholz, fern, flowering shrub, fjord reed and meadow-tuft generators. Bridson Poisson-disc placement remains as the ecological enrichment layer.
 
-The temporary unlit silhouette forest has been removed from `CloudRenderer`. There is one production flora path: generated species geometry, instanced in `floraScene`, shaded by `FLORA_VERTEX_GLSL3` / `FLORA_FRAGMENT_GLSL3`, and depth-occluded by the terrain proxy. The guaranteed canopy placement reuses the proven visible forest's spatial rhythm and terrain bounds, but substitutes the actual species generators for primitive cone/icosahedron crowns.
+The temporary unlit silhouette forest has been removed from `CloudRenderer`. There is one production flora path: generated species geometry, instanced in `floraScene`, shaded by `FLORA_VERTEX_GLSL3` / `FLORA_FRAGMENT_GLSL3`, and composited through the snowglobe interior. Canopy instances use landscape-relative scales (approximately 0.66–0.90 before species-specific adjustments), four independently seeded procedural exemplars per species, and a sparser placement pattern to avoid oversized, repetitive, overlapping crowns. The deterministic grid and Poisson-disc ecological placement remain distinct layers.
 
 **Remaining limitations — deliberately not marked complete:**
-- Visual acceptance must confirm that the detailed species meshes remain legible at the normal camera distance and under camera movement; this source-level integration is not itself proof of the rendered result.
+- Visual acceptance must confirm species-specific branching/crown silhouettes, landscape-relative scale, terrain occlusion and legibility during camera movement; source-level integration is not proof of rendered fidelity.
 - The deterministic canopy grid uses terrain height and radial bounds; the Poisson-disc layer adds slope/moisture filtering. A unified ecological weighting function remains future refinement.
 - Wind sway, wetness, frost/snow and lightning response still require the integration audit in Sprint 5.1.
 - Botanical architecture and species proportions still require comparison against the reference forest.
