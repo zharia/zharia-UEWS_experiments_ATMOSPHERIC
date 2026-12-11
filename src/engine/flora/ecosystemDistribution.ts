@@ -17,7 +17,6 @@ import {
   generateTropicalFern,
   generatePhyllotaxisFern,
   generateSpaceColonizationTree,
-  generateTropicalBroadleaf,
 } from './floraGenerator';
 import { fbm2D, globeTerrainHeight, globeTerrainNormal } from './terrainHeight';
 import type { FloraPalette } from '../../types/atmosphere';
@@ -161,7 +160,6 @@ export function buildSnowglobeFloraSystem(
     moss: [],
     lichen: [],
     alpine_rosette: [],
-    tropical_broadleaf: [],
     ficus: [],
     monstera: [],
     alocasia: [],
@@ -515,7 +513,6 @@ export function buildSnowglobeFloraSystem(
     croton: [0, 1, 2, 3].map((i) => generateCroton(seed + 401 + i * 7919)),
     palm: [0, 1, 2, 3].map((i) => generatePalm(seed + 431 + i * 7919)),
     tropical_fern: [0, 1, 2, 3].map((i) => generateTropicalFern(seed + 457 + i * 7919)),
-    tropical_broadleaf: [0, 1, 2, 3].map((i) => generateTropicalBroadleaf(seed + 331 + i * 7919)),
   };
 
   const dummy = new THREE.Object3D();
