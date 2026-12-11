@@ -260,6 +260,32 @@ void main() {
   // physically elaborate shader could drive the low-albedo geometry into
   // near-black under the snowglobe's interior lighting configuration.
   vec3 albedo = max(vVertColor, vec3(0.0));
+
+  // Organ-local surfel detail: a raised midrib and fine lateral venation on
+  // broad leaves; a narrow waxy ridge on each needle. The splat UVs are
+  // reset per organ, so the pattern follows the leaf rather than world axes.
+  if (vMatKind > 0.5 && vMatKind < 1.5) {
+    float acrossLeaf = abs(vUv.x - 0.5) * 2.0;
+    float midrib = exp(-abs(vUv.x - 0.5) * 92.0);
+    float veinPhase = vUv.y * 42.0 + acrossLeaf * 15.0;
+    float lateralVeins = pow(max(0.0, sin(veinPhase)), 18.0)
+      * smoothstep(0.08, 0.34, acrossLeaf)
+      * (1.0 - smoothstep(0.66, 0.96, acrossLeaf));
+    float edgePigment = smoothstep(0.70, 1.0, acrossLeaf);
+    albedo *= vec3(
+      0.94 + midrib * 0.12 + lateralVeins * 0.035 - edgePigment * 0.07,
+      0.97 + midrib * 0.13 + lateralVeins * 0.055 - edgePigment * 0.045,
+      0.92 + midrib * 0.08 + lateralVeins * 0.025 + edgePigment * 0.025
+    );
+  } else if (vMatKind > 1.5 && vMatKind < 2.5) {
+    float needleRidge = exp(-abs(vUv.x - 0.5) * 76.0);
+    float needleTip = smoothstep(0.76, 1.0, vUv.y);
+    albedo *= vec3(
+      0.91 + needleRidge * 0.12 + needleTip * 0.035,
+      0.96 + needleRidge * 0.15 + needleTip * 0.045,
+      0.94 + needleRidge * 0.19 + needleTip * 0.065
+    );
+  }
   vec3 geometricNormal = normalize(vWorldNormal);
   vec3 n = floraBumpNormal(vWorldPos, geometricNormal, vMatKind);
 
