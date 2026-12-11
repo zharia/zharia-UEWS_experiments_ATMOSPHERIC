@@ -10,7 +10,10 @@ export type FloraSpeciesId =
   | 'fern'
   | 'shrub'
   | 'reed'
-  | 'grass';
+  | 'grass'
+  | 'moss'
+  | 'lichen'
+  | 'alpine_rosette';
 
 export interface FloraMeshBuilder {
   positions: number[];
