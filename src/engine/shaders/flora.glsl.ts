@@ -153,7 +153,10 @@ vec3 floraBumpNormal(vec3 p, vec3 geometricNormal, float matKind) {
   // cuticle structure survive at the normal snowglobe viewing distance.
   float heightScale = matKind < 0.5 ? 0.095
     : matKind < 1.5 ? 0.032
-    : matKind < 2.5 ? 0.046 : 0.020;
+    : matKind < 2.5 ? 0.046
+    : matKind < 4.5 ? 0.020
+    : matKind < 5.5 ? 0.008
+    : matKind < 6.5 ? 0.005 : 0.014;
 
   float h;
   if (matKind < 0.5) {
@@ -245,6 +248,32 @@ vec3 floraChromatography(vec2 uv, vec3 worldPos, float seed, float matKind) {
                 0.78 + chlorophyll * 0.24 - resin * 0.12 + wax * 0.30);
   }
 
+  if (matKind < 5.5) {
+    // Bryophyte cushions: chlorophyll-rich shoots with darker basal zones
+    // and occasional warm sporophyte pigmentation.
+    float chlorophyll = smoothstep(0.25, 0.72, fieldA);
+    float sporophyte = smoothstep(0.68, 0.88, fieldC) * tipAccumulation;
+    return vec3(0.58 + chlorophyll * 0.22 + sporophyte * 0.18,
+                0.70 + chlorophyll * 0.24 + sporophyte * 0.08,
+                0.48 + chlorophyll * 0.16 - sporophyte * 0.08);
+  }
+  if (matKind < 6.5) {
+    // Lichen thalli: muted mineral greens, ochres and cool grey-green pools.
+    float mineral = smoothstep(0.34, 0.76, fieldB);
+    float photobiont = smoothstep(0.38, 0.74, fieldA);
+    return vec3(0.72 + mineral * 0.18 - photobiont * 0.08,
+                0.74 + mineral * 0.13 + photobiont * 0.04,
+                0.62 + mineral * 0.08 + photobiont * 0.12);
+  }
+  if (matKind < 7.5) {
+    // Alpine rosette leaves: waxy, chlorophyll-rich lamina with pale tips.
+    float wax = smoothstep(0.35, 0.70, fieldB);
+    float chlorophyll = smoothstep(0.28, 0.72, fieldA);
+    return vec3(0.72 + chlorophyll * 0.26 + wax * 0.05,
+                0.78 + chlorophyll * 0.24 + wax * 0.10,
+                0.62 + chlorophyll * 0.18 + wax * 0.13);
+  }
+
   // Flowers and understory: anthocyanin-rich pools with carotenoid centres.
   float anthocyanin = smoothstep(0.30, 0.72, fieldA);
   float carotenoid = smoothstep(0.54, 0.82, fieldB);
@@ -285,6 +314,17 @@ void main() {
       0.96 + needleRidge * 0.15 + needleTip * 0.045,
       0.94 + needleRidge * 0.19 + needleTip * 0.065
     );
+  } else if (vMatKind > 4.5 && vMatKind < 5.5) {
+    float shootTip = smoothstep(0.45, 1.0, vUv.y);
+    float shootRidge = exp(-abs(vUv.x - 0.5) * 18.0);
+    albedo *= vec3(0.92 + shootRidge * 0.08, 0.95 + shootTip * 0.06, 0.90 + shootRidge * 0.05);
+  } else if (vMatKind > 5.5 && vMatKind < 6.5) {
+    float thallusGrain = floraFilteredNoise3(vWorldPos * 92.0);
+    float lobeEdge = smoothstep(0.66, 0.96, abs(vUv.x - 0.5) * 2.0);
+    albedo *= vec3(0.92 + thallusGrain * 0.12, 0.93 + thallusGrain * 0.10, 0.88 + lobeEdge * 0.08);
+  } else if (vMatKind > 6.5 && vMatKind < 7.5) {
+    float leafRidge = exp(-abs(vUv.x - 0.5) * 82.0);
+    albedo *= vec3(0.92 + leafRidge * 0.12, 0.96 + leafRidge * 0.13, 0.90 + leafRidge * 0.08);
   }
   vec3 geometricNormal = normalize(vWorldNormal);
   vec3 n = floraBumpNormal(vWorldPos, geometricNormal, vMatKind);
@@ -325,13 +365,18 @@ void main() {
   vec3 needleTemperate = vec3(0.78, 1.02, 0.91);
   vec3 needleCold = vec3(0.72, 0.91, 1.12);
   vec3 flowerChroma = vec3(1.12, 0.94, 1.08);
+  vec3 mossChroma = mix(vec3(0.88, 1.10, 0.70), vec3(0.78, 0.94, 0.82), coldness * 0.72);
+  vec3 lichenChroma = mix(vec3(1.08, 1.03, 0.78), vec3(0.88, 0.98, 1.10), coldness * 0.78);
+  vec3 rosetteChroma = mix(vec3(0.88, 1.08, 0.76), vec3(1.02, 0.98, 0.82), coldness * 0.66);
   vec3 materialChroma = vMatKind < 0.5
     ? mix(barkWarm, barkCold, coldness * 0.72)
     : vMatKind < 1.5
       ? mix(leafTemperate, leafCold, coldness * 0.82)
       : vMatKind < 2.5
         ? mix(needleTemperate, needleCold, coldness * 0.88)
-        : flowerChroma;
+        : vMatKind < 4.5 ? flowerChroma
+        : vMatKind < 5.5 ? mossChroma
+        : vMatKind < 6.5 ? lichenChroma : rosetteChroma;
 
   // Multi-scale, phase-shifted pigment: large mottled patches, mid-scale
   // species texture, then fine cuticular grain. Bark retains longitudinal
