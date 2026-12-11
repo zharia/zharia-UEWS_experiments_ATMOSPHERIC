@@ -205,6 +205,51 @@ void environmentPalette(int profile, out vec3 zenith, out vec3 horizon,
   }
 }
 
+// Broad, painterly sky formations. These are angular cloud banks rather than
+// volumetric weather: low-frequency bands give the sky a sense of scale while
+// leaving the globe's own cloud simulation entirely independent.
+float environmentSkyCloud(float azimuth, float elevation, int profile,
+                          float seedPhase, float drift) {
+  float bandCentre = 0.30;
+  float bandWidth = 0.105;
+  float coverage = 0.48;
+  float stretch = 1.0;
+  if (profile == 0) {
+    // Alpine: long, high cirrus sweeping above the distant crowns.
+    bandCentre = 0.39;
+    bandWidth = 0.075;
+    coverage = 0.58;
+    stretch = 0.62;
+  } else if (profile == 1) {
+    // Fjord: low, broken maritime cloud banks, with open lanes of sky.
+    bandCentre = 0.205;
+    bandWidth = 0.095;
+    coverage = 0.53;
+    stretch = 1.25;
+  } else if (profile == 2) {
+    // Highveld: scattered high cloud shelves in the late light.
+    bandCentre = 0.285;
+    bandWidth = 0.085;
+    coverage = 0.46;
+    stretch = 0.82;
+  } else {
+    // Basalt: sparse, elevated wisps; the dark sky remains dominant.
+    bandCentre = 0.345;
+    bandWidth = 0.065;
+    coverage = 0.35;
+    stretch = 0.72;
+  }
+
+  float a = azimuth * stretch + drift;
+  float broad = environmentRingNoise(a, 2.1, seedPhase + 111.0);
+  float broken = environmentRingNoise(a * 0.73 + elevation * 1.8, 4.4, seedPhase + 127.0);
+  float wisps = 0.68 * broad + 0.32 * broken;
+  float cloudShape = smoothstep(coverage, coverage + 0.19, wisps);
+  float vertical = exp(-pow((elevation - bandCentre) / bandWidth, 2.0));
+  float secondary = exp(-pow((elevation - bandCentre - 0.105) / (bandWidth * 0.72), 2.0));
+  return clamp((cloudShape * vertical + cloudShape * secondary * 0.22), 0.0, 1.0);
+}
+
 vec3 environmentBackdropForProfile(vec3 rd, int profile, float seedPhase) {
   float azimuth = atan(rd.x, -rd.z);
   float elevation = rd.y;
@@ -229,6 +274,19 @@ vec3 environmentBackdropForProfile(vec3 rd, int profile, float seedPhase) {
   float nearRidge = environmentRidge(azimuth - 0.18, profile, 1.17, seedPhase + 3.1);
 
   vec3 sky = mix(horizon, zenith, smoothstep(-0.10, 0.78, elevation));
+
+  // Give each sky its own broad cloud language. The formations are deliberately
+  // translucent and slow: they add scale and visual interest without becoming
+  // a second weather spectacle or bleaching the underlying sky colour.
+  float skyDrift = uTime * 0.00012;
+  float skyCloud = environmentSkyCloud(azimuth, elevation, profile, seedPhase, skyDrift);
+  float cloudLight = 0.42 + 0.58 * smoothstep(-0.04, 0.28, uSunDir.y);
+  vec3 cloudTint = mix(horizon, vec3(0.19, 0.22, 0.29), 0.42);
+  if (profile == 1) cloudTint = mix(horizon, vec3(0.16, 0.22, 0.25), 0.38);
+  if (profile == 2) cloudTint = mix(horizon, glowColor, 0.20);
+  if (profile == 3) cloudTint = mix(horizon, vec3(0.13, 0.12, 0.21), 0.46);
+  sky = mix(sky, cloudTint * (0.72 + cloudLight * 0.28), skyCloud * 0.17);
+
   float sunAzimuth = atan(uSunDir.x, -uSunDir.z);
   float sunArc = exp(-pow(atan(sin(azimuth - sunAzimuth), cos(azimuth - sunAzimuth)) / 0.92, 2.0));
   float horizonGlow = exp(-pow((elevation - 0.105) * 5.2, 2.0));
