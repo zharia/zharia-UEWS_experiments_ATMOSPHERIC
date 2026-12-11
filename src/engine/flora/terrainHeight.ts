@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { GeneratedTerrainField } from '../worldgen/generatedTerrainField';
 
 function fract(x: number): number {
   return x - Math.floor(x);
@@ -93,12 +94,12 @@ export function globeTerrainHeight(x: number, z: number): number {
   return mix(-0.32, h, radialMask);
 }
 
-export function globeTerrainNormal(x: number, z: number): [number, number, number] {
+export function generatedTerrainNormal(field: GeneratedTerrainField, x: number, z: number): [number, number, number] {
   const e = 0.035;
-  const hL = globeTerrainHeight(x - e, z);
-  const hR = globeTerrainHeight(x + e, z);
-  const hD = globeTerrainHeight(x, z - e);
-  const hU = globeTerrainHeight(x, z + e);
+  const hL = field.sampleHeight(x - e, z);
+  const hR = field.sampleHeight(x + e, z);
+  const hD = field.sampleHeight(x, z - e);
+  const hU = field.sampleHeight(x, z + e);
   const nx = hL - hR;
   const ny = 2.0 * e;
   const nz = hD - hU;
@@ -110,12 +111,13 @@ export function globeTerrainNormal(x: number, z: number): [number, number, numbe
  * Builds a circular terrain + fjord sea depth-proxy BufferGeometry so
  * hardware Z-buffering occludes 3D flora behind mountain ridges cleanly.
  */
-export function buildTerrainDepthProxyGeometry(rings = 56, sectors = 72, maxRadius = 5.02): THREE.BufferGeometry {
+export function buildTerrainDepthProxyGeometry(rings = 56, sectors = 72, maxRadius = 5.02, field?: GeneratedTerrainField): THREE.BufferGeometry {
   const positions: number[] = [];
   const indices: number[] = [];
 
   // Center vertex
-  positions.push(0, Math.max(0.0, globeTerrainHeight(0, 0)), 0);
+  const heightAt = (x: number, z: number) => field ? field.sampleHeight(x, z) : globeTerrainHeight(x, z);
+  positions.push(0, Math.max(0.0, heightAt(0, 0)), 0);
 
   for (let rIdx = 1; rIdx <= rings; rIdx++) {
     const r = (rIdx / rings) * maxRadius;
@@ -123,7 +125,7 @@ export function buildTerrainDepthProxyGeometry(rings = 56, sectors = 72, maxRadi
       const theta = (sIdx / sectors) * Math.PI * 2;
       const x = Math.cos(theta) * r;
       const z = Math.sin(theta) * r;
-      const y = Math.max(0.0, globeTerrainHeight(x, z));
+      const y = Math.max(0.0, heightAt(x, z));
       positions.push(x, y, z);
     }
   }
