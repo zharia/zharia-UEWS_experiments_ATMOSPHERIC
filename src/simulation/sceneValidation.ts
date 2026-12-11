@@ -106,7 +106,12 @@ export function validateSerializedScene(value: unknown): ValidationResult {
         target: [...value.camera.target] as [number, number, number],
         fov: value.camera.fov,
       },
-      config: value.config,
+      config: {
+        ...value.config,
+        atmosphere: { ...value.config.atmosphere },
+        sculpture: { ...value.config.sculpture },
+        rendering: { ...value.config.rendering },
+      },
     },
   };
 }
