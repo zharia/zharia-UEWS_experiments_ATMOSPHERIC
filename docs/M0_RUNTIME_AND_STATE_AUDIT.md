@@ -17,7 +17,7 @@ This is a source-level audit. It does not claim that browser performance measure
 5. The so-called curl-noise channel is not a vector curl field. The detail texture stores three Worley scalar channels plus one scalar periodic-Perlin channel; the shader reads the RGB channels as a vector for domain warping. The weather-map alpha channel stores a scalar flow value, but the cloud shader's sampled weather channels are RGB and do not consume that alpha flow value.
 6. Temporal reconstruction uses a fixed far-field proxy distance and camera reprojection with 3×3 neighbourhood clamping. It does not explicitly compensate for cloud-field advection or validate history against scene depth/motion.
 7. Current diagnostics report frame cadence/FPS and scaled target dimensions. They do not provide GPU timer-query measurements, CPU phase timings, or memory usage. The reported frame interval must not be labelled GPU frame time.
-8. The source tree and package manifest do not expose a dedicated automated numerical/unit-test runner. M0 should establish one only if the repository's existing CI/build conventions support it without disproportionate dependency cost.
+8. The repository initially had no dedicated numerical/unit-test runner or CI workflow. A Node test-runner suite and GitHub Actions verification workflow have now been added. The repository still has no committed lockfile, so dependency resolution is not yet fully reproducible.
 
 ## 2. State and unit contract
 
@@ -112,12 +112,20 @@ The cloud and history targets use half-float when the relevant colour-buffer ext
 | Fixed reproducible scene matrix | Pending | Must be captured in the running browser at fixed viewport, seed, camera, preset and quality. |
 | Hardware/browser performance baseline | Pending | Requires target browser/device execution; source inspection cannot supply it. |
 | GPU timing and memory baseline | Pending / not currently instrumented | Decide whether to add low-overhead measurement after checking extension support. |
-| Numerical test harness | Pending | No dedicated test runner is evident in the package scripts. |
+| Numerical test harness | Implemented; CI execution pending | Node test runner via `tsx`; initial invariants cover determinism, sun-vector normalization, wind-axis convention and bounded finite outputs. |
 | Visual defect inventory | Pending | Requires current application captures and explicit observations. |
 
 M0 is **not complete** until the runtime baseline and reproducible visual evidence are recorded. This document closes the source-audit portion only.
 
-## 8. Immediate implementation implications
+## 8. Automated verification added
+
+- `npm test` runs `tests/simulation/AtmosphericModel.test.ts` using Node's built-in test runner through the already-declared `tsx` dependency.
+- `.github/workflows/ci.yml` runs on pushes and pull requests targeting `main`, and on manual dispatch.
+- The workflow performs TypeScript checking (`npm run lint`), simulation tests (`npm test`) and a production Vite build (`npm run build`) on Node.js 22.
+- The initial tests are invariant-oriented; they do not assert that the humidity-only cloud-base heuristic is meteorologically correct.
+- Dependency installation currently uses `npm install` because no npm lockfile exists. A committed lockfile should follow a dependency-resolution review; a green CI run without one is not a fully pinned supply chain.
+
+## 9. Immediate implementation implications
 
 1. Correct inaccurate README and catalogue claims before adding new science.
 2. Keep M1's LCL calculation separate from artistic cloud-base controls; use a recognised approximation with explicit validity bounds.
