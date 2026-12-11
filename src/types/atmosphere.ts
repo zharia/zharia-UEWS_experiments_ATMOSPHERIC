@@ -27,7 +27,7 @@ export type SimulationMode = 'meteorological' | 'artistic';
 
 export type WorldFraming = 'snowglobe' | 'open';
 
-/** Pigment study selector; tropical mode changes optical/pigment response, not alpine species geometry. */
+/** Selects the active botanical ecosystem and its associated pigment profile. */
 export type FloraPalette = 'alpine' | 'tropical_subtropical';
 
 export type WeatherPresetId =
