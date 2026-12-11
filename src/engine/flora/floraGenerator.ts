@@ -179,9 +179,9 @@ function addFoliageRosette(
   droop = 0.08
 ): void {
   const isNeedle = matKind > 1.5 && matKind < 2.5;
-  const stations = [0, 0.16, 0.38, 0.62, 0.84, 1];
+  const stations = [0, 0.25, 0.75, 1];
   const across = [-1, 0, 1];
-  const splatsPerPlane = isNeedle ? 4 : 1;
+  const splatsPerPlane = isNeedle ? 2 : 1;
 
   for (let p = 0; p < planes; p++) {
     for (let s = 0; s < splatsPerPlane; s++) {
