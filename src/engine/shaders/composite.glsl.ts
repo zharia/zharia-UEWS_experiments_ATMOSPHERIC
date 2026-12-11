@@ -243,6 +243,28 @@ vec3 environmentBackdropForProfile(vec3 rd, int profile, float seedPhase) {
   color = mix(color, midColor, midMask * 0.91);
   color = mix(color, nearColor, nearMask * 0.96);
 
+  // A little reflected light catches selected skyline faces. These broad,
+  // low-energy washes sit just above the silhouettes; they are not neon rims.
+  float farRim = exp(-pow((elevation - farRidge - 0.010) / 0.018, 2.0));
+  float midRim = exp(-pow((elevation - midRidge - 0.008) / 0.014, 2.0));
+  float nearRim = exp(-pow((elevation - nearRidge - 0.006) / 0.011, 2.0));
+  float grazingLight = (0.22 + 0.78 * sunArc) * (0.28 + twilight * 0.72 + daylight * 0.18);
+  vec3 distantLight = mix(horizon, glowColor, 0.34);
+  vec3 nearerLight = mix(glowColor, horizon, 0.48);
+  color += distantLight * farRim * grazingLight * 0.042;
+  color += nearerLight * midRim * grazingLight * 0.026;
+  color += glowColor * nearRim * grazingLight * 0.012;
+
+  // A quiet atmospheric pocket separates the distant and middle bands.
+  // Its broken edge follows the panorama's low-frequency form, leaving the
+  // actual ridge contours legible instead of burying them in a fog layer.
+  float valleyShape = environmentRingNoise(azimuth * 0.82, 1.55, seedPhase + 47.0);
+  float valleyHeight = 0.155 + (valleyShape - 0.5) * 0.065;
+  float valleyMist = exp(-pow((elevation - valleyHeight) / 0.052, 2.0));
+  float mistVariation = 0.35 + 0.65 * environmentRingNoise(azimuth + 0.4, 2.4, seedPhase + 53.0);
+  vec3 mistTint = mix(horizon, zenith, 0.34);
+  color = mix(color, mistTint, valleyMist * mistVariation * 0.038);
+
   float drift = uTime * 0.00045;
   float vapour = environmentRingNoise(azimuth + drift, 3.1, seedPhase + 23.0);
   float vapourBand = smoothstep(0.57, 0.78, vapour)
