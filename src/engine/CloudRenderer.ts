@@ -324,7 +324,7 @@ export class CloudRenderer {
       },
     });
 
-    this.floraSystem = buildSnowglobeFloraSystem(initialConfig.seed, this.floraMat);
+    this.floraSystem = buildSnowglobeFloraSystem(initialConfig.seed, this.floraMat, initialConfig.floraPalette === 'tropical_subtropical');
     for (const batch of this.floraSystem.batches) {
       batch.mesh.renderOrder = 1;
       this.floraScene.add(batch.mesh);
@@ -582,12 +582,32 @@ export class CloudRenderer {
         this.floraScene.remove(batch.mesh);
       }
       this.floraSystem.dispose();
-      this.floraSystem = buildSnowglobeFloraSystem(next.seed, this.floraMat);
+      this.floraSystem = buildSnowglobeFloraSystem(next.seed, this.floraMat, next.floraPalette === 'tropical_subtropical');
       for (const batch of this.floraSystem.batches) {
         batch.mesh.renderOrder = 1;
         this.floraScene.add(batch.mesh);
       }
 
+      this.resetHistoryFrames = 2;
+    }
+
+    // A palette-study switch also changes the lowland botanical architecture.
+    // Rebuild only the flora batches; weather textures and cloud history remain
+    // untouched. The seed-change path above already performs this rebuild.
+    if (next.floraPalette !== previousConfig.floraPalette && next.seed === prevSeed) {
+      for (const batch of this.floraSystem.batches) {
+        this.floraScene.remove(batch.mesh);
+      }
+      this.floraSystem.dispose();
+      this.floraSystem = buildSnowglobeFloraSystem(
+        next.seed,
+        this.floraMat,
+        next.floraPalette === 'tropical_subtropical'
+      );
+      for (const batch of this.floraSystem.batches) {
+        batch.mesh.renderOrder = 1;
+        this.floraScene.add(batch.mesh);
+      }
       this.resetHistoryFrames = 2;
     }
 
