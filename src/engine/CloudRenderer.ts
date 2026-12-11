@@ -546,7 +546,7 @@ export class CloudRenderer {
       this.orbitYaw = state.yaw;
       this.orbitPitch = state.pitch;
     } else if (cameraMode === 'free') {
-      const state = deriveFreeControllerState(pos, target);
+      const state = deriveFreeControllerState(pos, target, this.freeYaw);
       if (state) {
         this.freeYaw = state.yaw;
         this.freePitch = state.pitch;
