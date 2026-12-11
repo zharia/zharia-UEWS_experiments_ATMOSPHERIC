@@ -220,9 +220,9 @@ vec3 floraChromatography(vec2 uv, vec3 worldPos, float seed, float matKind) {
     float streak = floraNoise3(vec3(q.x * 18.0, q.y * 3.2, seed + organPhase * 5.0));
     float lichen = smoothstep(0.60, 0.79, fieldB) * (1.0 - smoothstep(0.84, 1.0, fieldC));
     float tannin = smoothstep(0.52, 0.78, streak);
-    return vec3(0.82 + lichen * 0.28 - tannin * 0.34,
-                0.88 + lichen * 0.22 - tannin * 0.25,
-                0.91 + lichen * 0.16 - tannin * 0.18);
+    return vec3(0.94 + lichen * 0.10 - tannin * 0.16,
+                0.94 + lichen * 0.09 - tannin * 0.14,
+                0.91 + lichen * 0.08 - tannin * 0.11);
   }
 
   if (matKind < 1.5) {
@@ -232,9 +232,9 @@ vec3 floraChromatography(vec2 uv, vec3 worldPos, float seed, float matKind) {
     float carotenoid = smoothstep(0.39, 0.73, fieldB) * (0.55 + tipAccumulation * 0.45);
     float anthocyanin = smoothstep(0.57, 0.82, fieldC)
       * (0.38 + edgeAccumulation * 0.62);
-    return vec3(0.70 + chlorophyll * 0.38 + carotenoid * 0.28 + anthocyanin * 0.32,
-                0.76 + chlorophyll * 0.40 + carotenoid * 0.18 - anthocyanin * 0.16,
-                0.62 + chlorophyll * 0.20 - carotenoid * 0.12 + anthocyanin * 0.48);
+    return vec3(0.91 + chlorophyll * 0.10 + carotenoid * 0.10 + anthocyanin * 0.09,
+                0.94 + chlorophyll * 0.09 + carotenoid * 0.06 - anthocyanin * 0.035,
+                0.87 + chlorophyll * 0.045 - carotenoid * 0.025 + anthocyanin * 0.10);
   }
 
   if (matKind < 2.5) {
@@ -243,9 +243,9 @@ vec3 floraChromatography(vec2 uv, vec3 worldPos, float seed, float matKind) {
     float chlorophyll = smoothstep(0.28, 0.70, fieldA);
     float resin = smoothstep(0.60, 0.84, fieldC) * (0.45 + tipAccumulation * 0.55);
     float wax = smoothstep(0.35, 0.68, fieldB);
-    return vec3(0.66 + chlorophyll * 0.24 + resin * 0.35 + wax * 0.05,
-                0.76 + chlorophyll * 0.28 + resin * 0.16 + wax * 0.16,
-                0.78 + chlorophyll * 0.24 - resin * 0.12 + wax * 0.30);
+    return vec3(0.91 + chlorophyll * 0.07 + resin * 0.10 + wax * 0.015,
+                0.94 + chlorophyll * 0.08 + resin * 0.045 + wax * 0.04,
+                0.93 + chlorophyll * 0.07 - resin * 0.025 + wax * 0.055);
   }
 
   if (matKind < 5.5) {
@@ -253,34 +253,34 @@ vec3 floraChromatography(vec2 uv, vec3 worldPos, float seed, float matKind) {
     // and occasional warm sporophyte pigmentation.
     float chlorophyll = smoothstep(0.25, 0.72, fieldA);
     float sporophyte = smoothstep(0.68, 0.88, fieldC) * tipAccumulation;
-    return vec3(0.58 + chlorophyll * 0.22 + sporophyte * 0.18,
-                0.70 + chlorophyll * 0.24 + sporophyte * 0.08,
-                0.48 + chlorophyll * 0.16 - sporophyte * 0.08);
+    return vec3(0.91 + chlorophyll * 0.07 + sporophyte * 0.08,
+                0.93 + chlorophyll * 0.08 + sporophyte * 0.035,
+                0.86 + chlorophyll * 0.05 - sporophyte * 0.025);
   }
   if (matKind < 6.5) {
     // Lichen thalli: muted mineral greens, ochres and cool grey-green pools.
     float mineral = smoothstep(0.34, 0.76, fieldB);
     float photobiont = smoothstep(0.38, 0.74, fieldA);
-    return vec3(0.72 + mineral * 0.18 - photobiont * 0.08,
-                0.74 + mineral * 0.13 + photobiont * 0.04,
-                0.62 + mineral * 0.08 + photobiont * 0.12);
+    return vec3(0.94 + mineral * 0.07 - photobiont * 0.035,
+                0.93 + mineral * 0.055 + photobiont * 0.025,
+                0.88 + mineral * 0.04 + photobiont * 0.05);
   }
   if (matKind < 7.5) {
     // Alpine rosette leaves: waxy, chlorophyll-rich lamina with pale tips.
     float wax = smoothstep(0.35, 0.70, fieldB);
     float chlorophyll = smoothstep(0.28, 0.72, fieldA);
-    return vec3(0.72 + chlorophyll * 0.26 + wax * 0.05,
-                0.78 + chlorophyll * 0.24 + wax * 0.10,
-                0.62 + chlorophyll * 0.18 + wax * 0.13);
+    return vec3(0.92 + chlorophyll * 0.07 + wax * 0.025,
+                0.94 + chlorophyll * 0.07 + wax * 0.035,
+                0.88 + chlorophyll * 0.05 + wax * 0.04);
   }
 
   // Flowers and understory: anthocyanin-rich pools with carotenoid centres.
   float anthocyanin = smoothstep(0.30, 0.72, fieldA);
   float carotenoid = smoothstep(0.54, 0.82, fieldB);
   float chlorophyll = smoothstep(0.46, 0.75, fieldC);
-  return vec3(0.78 + anthocyanin * 0.34 + carotenoid * 0.28,
-              0.70 + anthocyanin * 0.08 + carotenoid * 0.25 + chlorophyll * 0.12,
-              0.78 + anthocyanin * 0.36 - carotenoid * 0.10);
+  return vec3(0.94 + anthocyanin * 0.08 + carotenoid * 0.07,
+              0.91 + anthocyanin * 0.025 + carotenoid * 0.065 + chlorophyll * 0.035,
+              0.94 + anthocyanin * 0.09 - carotenoid * 0.025);
 }
 
 void main() {
@@ -351,23 +351,25 @@ void main() {
   // a repeated world-space colour stamp.
   float plantSeed = vInstParam.x;
   float plantVariation = sin(plantSeed * 1.731 + 0.7);
-  float plantBrightness = 0.91 + 0.12 * (plantVariation * 0.5 + 0.5);
+  float plantBrightness = 0.96 + 0.07 * (plantVariation * 0.5 + 0.5);
   vec3 plantChroma = vec3(
-    0.96 + 0.075 * sin(plantSeed + 0.4),
-    0.97 + 0.065 * sin(plantSeed * 1.37 + 2.1),
-    0.95 + 0.085 * sin(plantSeed * 1.91 + 4.2)
+    0.985 + 0.025 * sin(plantSeed + 0.4),
+    0.985 + 0.025 * sin(plantSeed * 1.37 + 2.1),
+    0.980 + 0.030 * sin(plantSeed * 1.91 + 4.2)
   );
 
-  vec3 barkWarm = vec3(1.08, 0.91, 0.76);
-  vec3 barkCold = vec3(0.91, 0.96, 1.04);
-  vec3 leafTemperate = vec3(0.88, 1.08, 0.72);
-  vec3 leafCold = vec3(1.10, 0.91, 0.66);
-  vec3 needleTemperate = vec3(0.78, 1.02, 0.91);
-  vec3 needleCold = vec3(0.72, 0.91, 1.12);
-  vec3 flowerChroma = vec3(1.12, 0.94, 1.08);
-  vec3 mossChroma = mix(vec3(0.88, 1.10, 0.70), vec3(0.78, 0.94, 0.82), coldness * 0.72);
-  vec3 lichenChroma = mix(vec3(1.08, 1.03, 0.78), vec3(0.88, 0.98, 1.10), coldness * 0.78);
-  vec3 rosetteChroma = mix(vec3(0.88, 1.08, 0.76), vec3(1.02, 0.98, 0.82), coldness * 0.66);
+  // Restrained, material-specific palette adaptation. Climate changes hue
+  // subtly; it must not replace the underlying species pigment.
+  vec3 barkWarm = vec3(1.04, 0.99, 0.91);
+  vec3 barkCold = vec3(0.98, 1.00, 1.02);
+  vec3 leafTemperate = vec3(0.96, 1.035, 0.91);
+  vec3 leafCold = vec3(0.96, 1.00, 1.015);
+  vec3 needleTemperate = vec3(0.93, 1.015, 0.96);
+  vec3 needleCold = vec3(0.91, 0.98, 1.035);
+  vec3 flowerChroma = vec3(1.025, 0.99, 1.025);
+  vec3 mossChroma = mix(vec3(0.96, 1.025, 0.91), vec3(0.94, 0.99, 0.98), coldness * 0.72);
+  vec3 lichenChroma = mix(vec3(1.025, 1.01, 0.94), vec3(0.97, 0.99, 1.02), coldness * 0.78);
+  vec3 rosetteChroma = mix(vec3(0.96, 1.025, 0.93), vec3(1.01, 1.00, 0.96), coldness * 0.66);
   vec3 materialChroma = vMatKind < 0.5
     ? mix(barkWarm, barkCold, coldness * 0.72)
     : vMatKind < 1.5
@@ -402,7 +404,7 @@ void main() {
   vec3 chromatogram = floraChromatography(vUv, vWorldPos, plantSeed, vMatKind);
   // Blend pigment separation into the generated species colours; this is
   // organ-local diffusion, while the earlier climate tint remains regional.
-  float chromatogramStrength = vMatKind < 0.5 ? 0.72 : 0.88;
+  float chromatogramStrength = vMatKind < 0.5 ? 0.42 : 0.52;
   albedo *= mix(vec3(1.0), chromatogram, chromatogramStrength);
 
   // Moisture is spatially varying per plant and affects both pigment and
@@ -420,7 +422,7 @@ void main() {
   float hemi = 0.76 + 0.24 * clamp(n.y * 0.5 + 0.5, 0.0, 1.0);
   float sheen = pow(max(dot(reflect(-keyDir, n), normalize(uCameraPos - vWorldPos)), 0.0), 18.0)
     * (vMatKind > 0.5 ? 0.10 + uRainIntensity * 0.10 : 0.025);
-  vec3 col = albedo * key * hemi * 1.28 + sheen * vec3(0.42, 0.52, 0.36);
+  vec3 col = albedo * key * hemi * 1.14 + sheen * vec3(0.42, 0.48, 0.34);
 
   // Cold-weather frosting follows exposed upper surfaces and material type.
   float coldFactor = 1.0 - smoothstep(-2.5, 3.5, uTemperature);
