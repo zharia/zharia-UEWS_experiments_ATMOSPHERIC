@@ -418,7 +418,7 @@ void main() {
     if (shaftEnd > shaftStart + 0.1) {
       float shaftAccum = 0.0;
       vec2 rainWindDrift = uWindVector.xz * uTime *
-        ((uWorldFraming == 0) ? 8.0 : 28.0);
+        ((uWorldFraming == 0) ? ${CLOUD_ADVECTION_FRAMING_SCALE.snowglobe.toFixed(1)} : ${CLOUD_ADVECTION_FRAMING_SCALE.open.toFixed(1)});
       vec3 shaftCol = mix(uSkyHorizonTint * 0.62, uSunColor * 0.34, max(0.0, cosTheta) * 0.35);
       for (int s = 0; s < 12; s++) {
         float st = mix(shaftStart, shaftEnd, (float(s) + temporalJitter) / 12.0);
