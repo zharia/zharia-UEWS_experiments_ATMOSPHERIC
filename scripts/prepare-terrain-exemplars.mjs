@@ -78,7 +78,7 @@ function sampleTile(definition, tile) {
     const sourceY = (y / (SIZE - 1)) * (tile.side - 1);
     for (let x = 0; x < SIZE; x++) {
       const sourceX = (x / (SIZE - 1)) * (tile.side - 1);
-      values[y * SIZE + x] = sampleBilinear(tile.raw, tile.side, sourceX, sourceY);
+      values[y * SIZE + x] = Math.max(0, sampleBilinear(tile.raw, tile.side, sourceX, sourceY));
     }
   }
   const latitude = (definition.tile[0] === 'S' ? -1 : 1) * (Number(definition.tile.slice(1, 3)) + 0.5);
