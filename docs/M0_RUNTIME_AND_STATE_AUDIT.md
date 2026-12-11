@@ -92,7 +92,9 @@ The cloud and history targets use half-float when the relevant colour-buffer ext
 - The PRNG/noise textures are seeded from the configuration seed.
 - Lifecycle phase is derived from deterministic trigonometric functions of simulation time and seed.
 - Automatic lightning uses deterministic time slots and seeded hashes. Manual lightning is a stateful one-shot request.
-- Snapshot schema records simulation time, camera state and config. Runtime restoration and event replay should be covered by a later explicit acceptance test; the source audit alone does not prove full replay equivalence.
+- Snapshot export records version, timestamp, simulation time, camera pose/FOV and the full `SimulationConfig`. Import currently validates only the presence of `version === 1`, `config` and `camera`; it does not validate nested fields, numeric finiteness, tuple lengths or enum values before applying the snapshot.
+- Snapshot restore sets config, simulation time and camera pose. It does not serialize transient manual-lightning request state or other potential runtime-only state. Therefore the UI claim that it restores the “exact deterministic simulation state” is too strong; it is a configuration/time/camera snapshot, not a complete runtime checkpoint.
+- Pause is implemented by stopping simulation-clock advancement while continuing to render. This is coherent for pausing atmospheric evolution while retaining camera/UI responsiveness, but requires runtime confirmation for resume continuity.
 
 ## 6. Defects in claims and documentation to correct
 
@@ -110,6 +112,8 @@ The cloud and history targets use half-float when the relevant colour-buffer ext
 | Source-level state/unit audit | Complete | `src/types/atmosphere.ts`, `AtmosphericModel.ts`, `CloudRenderer.ts`, cloud and noise shaders audited. |
 | Existing instrumentation inventory | Complete | FPS/frame interval, scale and target dimensions identified. |
 | Fixed reproducible scene matrix | Pending | Must be captured in the running browser at fixed viewport, seed, camera, preset and quality. |
+| Snapshot import validation | Known gap | Import checks only top-level keys/version; nested configuration and camera values are not validated. |
+| Snapshot completeness | Partial by design | Config, simulation clock and camera are captured; transient runtime state such as a pending manual lightning event is not. |
 | Hardware/browser performance baseline | Pending | Requires target browser/device execution; source inspection cannot supply it. |
 | GPU timing and memory baseline | Pending / not currently instrumented | Decide whether to add low-overhead measurement after checking extension support. |
 | Numerical test harness | Implemented; CI execution pending | Node test runner via `tsx`; initial invariants cover determinism, sun-vector normalization, wind-axis convention and bounded finite outputs. |
@@ -133,6 +137,7 @@ M0 is **not complete** until the runtime baseline and reproducible visual eviden
 4. Make M2 wind units and scene-space conversion explicit before modifying advection.
 5. Replace the misleading curl-noise representation with either a mathematically valid vector field or accurately named scalar domain warp.
 6. Defer temporal shader changes until camera/cloud-motion artefacts have been captured in a repeatable matrix.
+7. Rename snapshot UI copy to describe a reproducible scene configuration, not an exact runtime checkpoint, and validate imported nested data before applying it.
 
 ---
 **Maintenance:** update this audit as M0 evidence is collected and mark individual pending rows complete only when their stated evidence exists.
