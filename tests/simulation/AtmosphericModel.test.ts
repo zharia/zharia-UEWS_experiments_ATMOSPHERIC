@@ -3,6 +3,7 @@ import test from 'node:test';
 
 import { AtmosphericModel } from '../../src/simulation/AtmosphericModel';
 import { createInitialConfig } from '../../src/simulation/presets';
+import { validateSerializedScene } from '../../src/simulation/sceneValidation';
 
 test('evaluation is deterministic for an unchanged configuration and simulation time', () => {
   const config = createInitialConfig();
@@ -79,4 +80,64 @@ test('meteorological outputs remain finite and within their declared visual boun
   assert.ok(result.effectiveRain >= 0 && result.effectiveRain <= 1);
   assert.ok(result.effectiveVirga >= 0 && result.effectiveVirga <= 1);
   assert.ok(result.effectiveFog >= 0 && result.effectiveFog <= 1);
+});
+
+
+function makeScene() {
+  return {
+    version: 1,
+    timestamp: '2026-12-11T12:00:00.000Z',
+    simTime: 125.5,
+    camera: {
+      position: [0, 1.15, 5.2],
+      target: [0, 2.2, -5],
+      fov: 54,
+    },
+    config: createInitialConfig(),
+  };
+}
+
+test('valid scene snapshots pass validation and are returned as a fresh camera structure', () => {
+  const source = makeScene();
+  const result = validateSerializedScene(source);
+
+  assert.equal(result.ok, true);
+  if (!result.ok) return;
+  assert.deepEqual(result.scene.config, source.config);
+  assert.deepEqual(result.scene.camera.position, source.camera.position);
+  assert.notEqual(result.scene.camera.position, source.camera.position);
+});
+
+test('scene validation rejects malformed config without accepting partial state', () => {
+  const invalidCases: Array<(scene: ReturnType<typeof makeScene>) => void> = [
+    (scene) => { scene.config.atmosphere.humidity = Number.NaN; },
+    (scene) => { scene.config.atmosphere.windSpeed = 900; },
+    (scene) => { scene.config.sculpture.morphology = 'towering'; },
+    (scene) => { scene.config.rendering.noiseOctaves = 1; },
+    (scene) => { scene.config.paused = 'false' as unknown as boolean; },
+  ];
+
+  for (const mutate of invalidCases) {
+    const scene = makeScene();
+    mutate(scene);
+    const result = validateSerializedScene(scene);
+    assert.equal(result.ok, false);
+  }
+});
+
+test('scene validation rejects invalid time, camera vectors, FOV and timestamps', () => {
+  const invalidCases: Array<(scene: ReturnType<typeof makeScene>) => void> = [
+    (scene) => { scene.simTime = Number.POSITIVE_INFINITY; },
+    (scene) => { scene.simTime = -1; },
+    (scene) => { scene.camera.position = [0, Number.NaN, 1]; },
+    (scene) => { scene.camera.target = [0, 1] as unknown as [number, number, number]; },
+    (scene) => { scene.camera.fov = 180; },
+    (scene) => { scene.timestamp = 'not-a-date'; },
+  ];
+
+  for (const mutate of invalidCases) {
+    const scene = makeScene();
+    mutate(scene);
+    assert.equal(validateSerializedScene(scene).ok, false);
+  }
 });
