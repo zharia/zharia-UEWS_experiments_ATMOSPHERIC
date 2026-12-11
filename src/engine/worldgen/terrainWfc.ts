@@ -21,6 +21,17 @@ interface Pattern {
   weight: number;
 }
 
+interface SourcePatternMap {
+  width: number;
+  height: number;
+  patternIds: Uint32Array;
+}
+
+interface TerrainPatternLibrary {
+  patterns: Pattern[];
+  sourceMaps: SourcePatternMap[];
+}
+
 const PATTERN_SIZE = 3;
 const DIRECTION_BINS = 8;
 const MAGNITUDES = [0.025, 0.11, 0.28, 0.62] as const;
@@ -111,7 +122,7 @@ function quantiseSlope(dx: number, dz: number): number {
   return direction * MAGNITUDES.length + band;
 }
 
-function createAnalyticPatternLibrary(biome: TerrainWfcBiome): Pattern[] {
+function createAnalyticPatternLibrary(biome: TerrainWfcBiome): TerrainPatternLibrary {
   const kinds = biome === 'alpine'
     ? ['ridge', 'valley', 'massif', 'cirque', 'saddle']
     : ['plateau', 'inselberg', 'basin', 'escarpment', 'dissected'];
@@ -161,7 +172,7 @@ function createAnalyticPatternLibrary(biome: TerrainWfcBiome): Pattern[] {
       }
     }
   }
-  return [...counts.values()];
+  return { patterns: [...counts.values()], sourceMaps: [] };
 }
 
 function rotateHeightMap(source: Float64Array, size: number, turns: number): Float64Array {
@@ -178,7 +189,11 @@ function rotateHeightMap(source: Float64Array, size: number, turns: number): Flo
   return output;
 }
 
-function addExemplarPatterns(exemplar: TerrainExemplarData, counts: Map<string, Pattern>): void {
+function addExemplarPatterns(
+  exemplar: TerrainExemplarData,
+  counts: Map<string, Pattern>,
+  sourceMaps: Array<{ width: number; height: number; keys: string[] }>,
+): void {
   const width = exemplar.width, height = exemplar.height;
   if (!Number.isInteger(width) || !Number.isInteger(height) || width < PATTERN_SIZE ||
       height < PATTERN_SIZE || exemplar.elevations.length !== width * height) {
@@ -223,8 +238,10 @@ function addExemplarPatterns(exemplar: TerrainExemplarData, counts: Map<string, 
       }
     }
 
-    for (let y = 0; y <= sourceSize - PATTERN_SIZE; y++) {
-      for (let x = 0; x <= sourceSize - PATTERN_SIZE; x++) {
+    const mapWidth = sourceSize - PATTERN_SIZE + 1;
+    const keys: string[] = [];
+    for (let y = 0; y < mapWidth; y++) {
+      for (let x = 0; x < mapWidth; x++) {
         const cells: number[] = [];
         for (let py = 0; py < PATTERN_SIZE; py++) {
           for (let px = 0; px < PATTERN_SIZE; px++) cells.push(codes[(y + py) * sourceSize + x + px]);
@@ -233,33 +250,48 @@ function addExemplarPatterns(exemplar: TerrainExemplarData, counts: Map<string, 
         const existing = counts.get(key);
         if (existing) existing.weight++;
         else counts.set(key, { cells, weight: 1 });
+        keys.push(key);
       }
     }
+    sourceMaps.push({ width: mapWidth, height: mapWidth, keys });
   }
 }
 
-function createDemPatternLibrary(exemplars: readonly TerrainExemplarData[]): Pattern[] {
+function createDemPatternLibrary(exemplars: readonly TerrainExemplarData[]): TerrainPatternLibrary {
   const counts = new Map<string, Pattern>();
-  for (const exemplar of exemplars) addExemplarPatterns(exemplar, counts);
+  const sourceMaps: Array<{ width: number; height: number; keys: string[] }> = [];
+  for (const exemplar of exemplars) addExemplarPatterns(exemplar, counts, sourceMaps);
   if (counts.size < 16) throw new Error('Measured terrain exemplar atlas produced too few unique slope patterns');
-  return [...counts.values()];
+
+  const patterns = [...counts.values()];
+  const idsByKey = new Map(patterns.map((pattern, index) => [pattern.cells.join(','), index]));
+  const indexedMaps = sourceMaps.map((source) => ({
+    width: source.width,
+    height: source.height,
+    patternIds: Uint32Array.from(source.keys, (key) => {
+      const id = idsByKey.get(key);
+      if (id === undefined) throw new Error('Terrain exemplar pattern index was lost during deduplication');
+      return id;
+    }),
+  }));
+  return { patterns, sourceMaps: indexedMaps };
 }
 
-function createPatternLibrary(biome: TerrainWfcBiome): Pattern[] {
+function createPatternLibrary(biome: TerrainWfcBiome): TerrainPatternLibrary {
   const measured = TERRAIN_EXEMPLARS.filter((exemplar) => exemplar.biome === biome);
   return measured.length
     ? createDemPatternLibrary(measured)
     : createAnalyticPatternLibrary(biome);
 }
 
-const patternLibraryCache = new Map<TerrainWfcBiome, Pattern[]>();
+const patternLibraryCache = new Map<TerrainWfcBiome, TerrainPatternLibrary>();
 
-function buildPatternLibrary(biome: TerrainWfcBiome): Pattern[] {
+function buildPatternLibrary(biome: TerrainWfcBiome): TerrainPatternLibrary {
   const cached = patternLibraryCache.get(biome);
   if (cached) return cached;
-  const patterns = createPatternLibrary(biome);
-  patternLibraryCache.set(biome, patterns);
-  return patterns;
+  const library = createPatternLibrary(biome);
+  patternLibraryCache.set(biome, library);
+  return library;
 }
 
 function overlapsRight(a: Pattern, b: Pattern): boolean {
@@ -352,8 +384,14 @@ class EntropyHeap {
 
 const compatibilityCache = new WeakMap<Pattern[], { right: Uint8Array; down: Uint8Array }>();
 
-function collapsePatterns(seed: number, width: number, height: number, patterns: Pattern[]): number[] {
+function collapsePatterns(
+  seed: number,
+  width: number,
+  height: number,
+  library: TerrainPatternLibrary,
+): number[] {
   const count = width * height;
+  const patterns = library.patterns;
   const patternCount = patterns.length;
   let compatibility = compatibilityCache.get(patterns);
   if (!compatibility) {
@@ -369,16 +407,30 @@ function collapsePatterns(seed: number, width: number, height: number, patterns:
     compatibilityCache.set(patterns, compatibility);
   }
   const { right, down } = compatibility;
+  const usableSourceMaps = library.sourceMaps.filter((source) => source.width >= width && source.height >= height);
 
   for (let attempt = 0; attempt < 48; attempt++) {
     const random = makeRandom(seed ^ Math.imul(attempt + 1, 0x9e3779b9));
     const domains = Array.from({ length: count }, () => Array.from({ length: patternCount }, (_, i) => i));
     const versions = new Uint32Array(count);
     const entropyHeap = new EntropyHeap();
-    for (let cell = 0; cell < count; cell++) {
-      entropyHeap.push({ cell, entropy: weightedEntropy(domains[cell], patterns), version: 0, tie: random() });
+
+    // Start from a contiguous measured exemplar crop. Sparse fixed anchors
+    // retain a known-valid solution while the remaining cells collapse freely.
+    let preferred: Uint32Array | undefined;
+    if (usableSourceMaps.length) {
+      const source = usableSourceMaps[Math.floor(random() * usableSourceMaps.length)];
+      const ox = Math.floor(random() * (source.width - width + 1));
+      const oy = Math.floor(random() * (source.height - height + 1));
+      preferred = new Uint32Array(count);
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          preferred[y * width + x] = source.patternIds[(oy + y) * source.width + ox + x];
+        }
+      }
     }
-    const propagate = (start: number): boolean => {
+
+    const propagate = (start: number, trackEntropy = true): boolean => {
       const queue = [start];
       const queued = new Uint8Array(count);
       queued[start] = 1;
@@ -395,15 +447,12 @@ function collapsePatterns(seed: number, width: number, height: number, patterns:
         for (const [next, direction] of neighbours) {
           const source = domains[cell];
           const target = domains[next];
-          const compatible = direction === 0 ? right
-            : direction === 1 ? right
-              : direction === 2 ? down : down;
+          const matrix = direction === 0 || direction === 1 ? right : down;
           const kept = target.filter((candidate) => {
             for (const support of source) {
-              const valid = direction === 0 ? compatible[support * patternCount + candidate]
-                : direction === 1 ? compatible[candidate * patternCount + support]
-                  : direction === 2 ? compatible[support * patternCount + candidate]
-                    : compatible[candidate * patternCount + support];
+              const valid = direction === 0 || direction === 2
+                ? matrix[support * patternCount + candidate]
+                : matrix[candidate * patternCount + support];
               if (valid) return true;
             }
             return false;
@@ -412,7 +461,7 @@ function collapsePatterns(seed: number, width: number, height: number, patterns:
           if (kept.length !== target.length) {
             domains[next] = kept;
             versions[next]++;
-            if (kept.length > 1) {
+            if (trackEntropy && kept.length > 1) {
               entropyHeap.push({
                 cell: next,
                 entropy: weightedEntropy(kept, patterns),
@@ -428,6 +477,33 @@ function collapsePatterns(seed: number, width: number, height: number, patterns:
     };
 
     let failed = false;
+    if (preferred) {
+      const anchorRate = Math.min(0.72, 0.30 + attempt * 0.009);
+      const anchors: number[] = [];
+      for (let cell = 0; cell < count; cell++) {
+        if (random() < anchorRate) {
+          domains[cell] = [preferred[cell]];
+          versions[cell]++;
+          anchors.push(cell);
+        }
+      }
+      for (const anchor of anchors) {
+        if (!propagate(anchor, false)) { failed = true; break; }
+      }
+    }
+    if (failed) continue;
+
+    for (let cell = 0; cell < count; cell++) {
+      if (domains[cell].length > 1) {
+        entropyHeap.push({
+          cell,
+          entropy: weightedEntropy(domains[cell], patterns),
+          version: versions[cell],
+          tie: random(),
+        });
+      }
+    }
+
     while (true) {
       let cell = -1;
       while (entropyHeap.length) {
@@ -438,14 +514,17 @@ function collapsePatterns(seed: number, width: number, height: number, patterns:
         }
       }
       if (cell < 0) break;
-      const selected = chooseWeighted(domains[cell], patterns, random);
+      const preferredId = preferred?.[cell];
+      const selected = preferredId !== undefined && domains[cell].includes(preferredId) && random() < 0.72
+        ? preferredId
+        : chooseWeighted(domains[cell], patterns, random);
       domains[cell] = [selected];
       versions[cell]++;
       if (!propagate(cell)) { failed = true; break; }
     }
+
     if (!failed && domains.every((domain) => domain.length === 1)) {
       const solution = domains.map((domain) => domain[0]);
-      // Verify the defining WFC invariant independently of propagation.
       for (let y = 0; y < height; y++) {
         for (let x = 0; x < width; x++) {
           const cell = y * width + x;
@@ -460,7 +539,7 @@ function collapsePatterns(seed: number, width: number, height: number, patterns:
       return solution;
     }
   }
-  throw new Error('Slope-pattern terrain WFC could not find a consistent field after 48 deterministic restarts');
+  throw new Error('Slope-pattern terrain WFC could not find a consistent field after 48 deterministic seeded collapses');
 }
 
 function decodeSlope(code: number): [number, number] {
