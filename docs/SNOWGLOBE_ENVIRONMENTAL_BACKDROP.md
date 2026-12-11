@@ -67,7 +67,7 @@ Initial tuning targets (subject to visual acceptance):
 - Keep the sequence deterministic for a given seed/configuration; do not randomly choose a new environment every render or on component re-render.
 - Provide a stable initial environment on application start and after snapshot restore.
 
-Weather and time-of-day remain authoritative for the globe's internal atmosphere. The exterior environment may respond gently to the same solar direction and broad atmospheric colour, but it must not inherit storm intensity or dramatic cloud morphology in a way that competes with the globe.
+Weather and time-of-day remain authoritative for the globe's internal atmosphere. The exterior environment responds gently to the same solar elevation: a restrained ambient lift in daylight, a more luminous horizon aureole near twilight, and a subdued night palette. It does not inherit storm intensity or dramatic cloud morphology in a way that competes with the globe.
 
 ## Rendering and implementation constraints
 

@@ -188,6 +188,19 @@ vec3 environmentBackdropForProfile(vec3 rd, int profile, float seedPhase) {
   vec3 zenith, horizon, farColor, midColor, nearColor, glowColor;
   environmentPalette(profile, zenith, horizon, farColor, midColor, nearColor, glowColor);
 
+  // The exterior world shares the globe's solar direction, but responds with
+  // a restrained authored day/twilight/night palette rather than storm state.
+  float solarElevation = clamp(uSunDir.y, -0.25, 0.85);
+  float daylight = smoothstep(-0.10, 0.32, solarElevation);
+  float twilight = exp(-pow((solarElevation - 0.015) / 0.14, 2.0));
+  float solarLift = daylight * clamp(uSolarIntensity, 0.0, 2.0) * 0.10;
+  float ambientScale = mix(0.72, 1.0, daylight) + solarLift;
+  zenith *= ambientScale;
+  horizon *= ambientScale;
+  farColor *= ambientScale * 0.98;
+  midColor *= ambientScale * 0.96;
+  nearColor *= ambientScale * 0.94;
+
   float farRidge = environmentRidge(azimuth + 0.23, profile, 0.68, seedPhase + 1.7);
   float midRidge = environmentRidge(azimuth, profile, 1.0, seedPhase);
   float nearRidge = environmentRidge(azimuth - 0.18, profile, 1.17, seedPhase + 3.1);
@@ -196,7 +209,8 @@ vec3 environmentBackdropForProfile(vec3 rd, int profile, float seedPhase) {
   float sunAzimuth = atan(uSunDir.x, -uSunDir.z);
   float sunArc = exp(-pow(atan(sin(azimuth - sunAzimuth), cos(azimuth - sunAzimuth)) / 0.92, 2.0));
   float horizonGlow = exp(-pow((elevation - 0.105) * 5.2, 2.0));
-  sky += glowColor * sunArc * horizonGlow * 0.22;
+  float aureoleStrength = 0.22 * (0.12 + twilight * 0.88 + daylight * 0.16);
+  sky += glowColor * sunArc * horizonGlow * aureoleStrength;
 
   // Landforms retain crisp, readable contours; depth comes from colour and overlap.
   float farMask = 1.0 - smoothstep(farRidge - 0.010, farRidge + 0.008, elevation);
