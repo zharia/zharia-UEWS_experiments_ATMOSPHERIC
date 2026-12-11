@@ -188,7 +188,8 @@ export default function App() {
     rendererRef.current?.applyCameraSnapshot(
       scene.camera.position,
       scene.camera.target,
-      scene.camera.fov
+      scene.camera.fov,
+      scene.config.cameraMode
     );
   }, []);
 
