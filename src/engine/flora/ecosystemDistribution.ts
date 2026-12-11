@@ -487,7 +487,14 @@ export function buildSnowglobeFloraSystem(
         dummy.updateMatrix();
         mesh.setMatrixAt(i, dummy.matrix);
 
-        colorObj.setRGB(p.tint[0], p.tint[1], p.tint[2]);
+        // Instance variation is a subtle specimen-level adjustment, not a
+        // second independent species palette. Keep it close to neutral so
+        // the generator's botanical pigments remain legible.
+        colorObj.setRGB(
+          THREE.MathUtils.clamp(p.tint[0], 0.94, 1.06),
+          THREE.MathUtils.clamp(p.tint[1], 0.94, 1.06),
+          THREE.MathUtils.clamp(p.tint[2], 0.94, 1.06)
+        );
         mesh.setColorAt(i, colorObj);
 
         instParams[i * 4 + 0] = p.phase;
