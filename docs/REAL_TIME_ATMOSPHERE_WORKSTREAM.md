@@ -167,7 +167,6 @@ Milestones are sequential where dependencies require it, but implementation may 
 - [x] Keep direct slider edits immediate by cancelling the preset blend when the configuration becomes custom; camera/rendering controls and discrete morphology/mode choices remain immediate.
 - [x] Keep deterministic lightning timing/intensity tied to the selected target preset's storm potential and morphology during visual blending; bolt geometry follows the interpolated cloud body.
 - [ ] Visually review representative preset transitions and confirm perceived latency is acceptable.
-- [ ] Visually review representative preset transitions and confirm perceived latency is acceptable.
 
 **Acceptance:** weather changes feel continuous while controls remain immediate; seeded snapshots reproduce the same initial state and deterministic event sequence within the documented contract.
 
@@ -176,10 +175,10 @@ Milestones are sequential where dependencies require it, but implementation may 
 **Purpose:** improve quality per ray-march sample by reducing history artefacts and allocating work intelligently.
 
 #### Sprint 4.1 — Reprojection correctness audit
-- [ ] Trace current history UV calculation and camera-motion assumptions in the temporal pass.
-- [ ] Determine where far-field reprojection is valid and where it fails for nearby cloud structures.
-- [ ] Audit history reset/invalidation on camera cuts, projection changes, viewport resize, quality changes and scene-mode transitions.
-- [ ] Identify disocclusion and invalid-history cases.
+- [x] Trace current history UV calculation and camera-motion assumptions in the temporal pass.
+- [x] Determine where far-field reprojection is valid and where it fails for nearby cloud structures.
+- [x] Audit history reset/invalidation on camera cuts, projection changes, viewport resize, quality changes and scene-mode transitions; record gaps rather than assuming every change resets history.
+- [x] Identify disocclusion and invalid-history cases.
 - [ ] Add a reproducible camera-motion test matrix and capture representative artefacts.
 
 **Acceptance:** documented reprojection assumptions and a reproducible list of failure cases; no speculative shader rewrite before the audit is complete.

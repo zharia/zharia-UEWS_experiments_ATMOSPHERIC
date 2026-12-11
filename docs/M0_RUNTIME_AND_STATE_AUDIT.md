@@ -315,3 +315,41 @@ Named weather-preset changes now blend continuous atmospheric and cloud-sculptur
 The target preset's discrete choices (simulation mode, morphology, seed and framing) remain immediate. Lightning event timing and intensity are evaluated against the selected target preset's storm potential rather than the interpolated atmosphere; bolt placement follows the interpolated cloud geometry. Rendering and camera controls remain immediate. A direct atmospheric/sculpture edit changes the configuration to `custom` and cancels any in-flight preset blend, so user manipulation does not inherit transition latency. A subsequent preset selection begins from the currently displayed interpolated state. Snapshot restoration cancels the transient blend and applies the serialized target state directly; transition progress is not serialized.
 
 The renderer advances the blend using wall-clock frame delta, even when the simulation clock is paused. This is a presentation transition, not a change to the deterministic simulation clock or seeded lifecycle. Unit tests cover continuous interpolation, discrete target adoption, shortest-arc cyclic interpolation, progress bounds and input immutability. They include a deterministic storm-flash regression proving that event timing, intensity and bolt seed remain tied to the selected target preset during visual blending. They do not prove visual acceptance or production WebGL continuity.
+
+
+## 20. M4.1 temporal reprojection source audit
+
+### Current reprojection model
+
+The temporal pass reconstructs a world-space view ray from current-frame UV using `uInvProjection` and `uInvView`. It anchors that ray at a fixed distance of 24 scene units from the current camera, projects the anchor through the previous frame's view-projection matrix, and samples history at the resulting UV. The renderer treats one scene unit as one kilometre, so this is a 24 km far-field proxy, not a per-cloud-sample reprojection.
+
+History is a ping-pong pair of render targets. The current cloud result is written through the temporal pass, then the buffers are swapped and the current view-projection matrix becomes the next frame's previous matrix. Invalid previous clip W and out-of-range previous UV reject history. No previous-frame depth, cloud motion vector, scene motion vector or depth-consistency test is supplied to this pass.
+
+The shader clamps history RGBA to the min/max of the current pixel and its 3×3 current-frame neighbourhood. It then uses a blend weight from 0.84 down to 0.52 as the distance between current and reprojected UV increases. This is a neighbourhood AABB clamp plus camera-UV heuristic; it is not variance clipping or a measured history-confidence model. The declared `uWeatherMap` uniform is not sampled by this shader.
+
+### Validity assumptions and failure cases
+
+- Most defensible case: distant, slowly varying cloud structure under modest camera motion, where a fixed far-field anchor approximates the cloud layer's depth.
+- Camera translation/rotation: reprojection follows camera matrices, but the fixed 24-unit anchor cannot represent the depth variation of nearby cloud structures.
+- Cloud advection with a stationary camera: history is not compensated for cloud motion, so moving detail can trail or be clamped away.
+- Nearby structures and disocclusion: there is no cloud/scene depth comparison or motion vector to determine whether the previous sample represents the same visible structure.
+- Large camera motion or a newly exposed region: UV/W rejection handles off-screen projections, but an in-bounds projection can still refer to unrelated content.
+- Abrupt changes to cloud morphology, weather, ray-march quality or other shader inputs can leave a semantically incompatible history sample; the current neighbourhood clamp is only a partial defence.
+
+### History invalidation observed in source
+
+The renderer sets a two-frame history reset after seed changes, world-framing changes, camera snapshot application, simulation-time restoration, render-target dimension changes, window resize and WebGL context restoration. The initial renderer state also begins with two reset frames. During camera movement, the previous view-projection matrix is updated each frame and history is retained for reprojection.
+
+There is no explicit reset on every camera-mode change or on ordinary changes to morphology, weather parameters, ray-step count, noise octave count or scattering settings. Resolution changes generally trigger the render-target resize path and therefore a reset; changes that leave target dimensions unchanged do not. Disabling temporal accumulation still writes the current frame through the pass, so re-enabling it does not simply revive an untouched old buffer, but this behaviour has not been browser-verified.
+
+### Test matrix still required
+
+1. Static camera and static weather: establish whether history converges without visible drift.
+2. Slow orbit/pan with stationary clouds: measure reprojection stability at several camera distances.
+3. Fast translation/rotation: identify UV-valid but depth-inaccurate history.
+4. Stationary camera with strong cloud advection: expose missing cloud-motion compensation.
+5. Camera motion across cloud edges and nearby terrain: inspect disocclusion and depth mismatch.
+6. Preset/morphology changes and quality changes at unchanged render dimensions: test history contamination.
+7. Resize, world-framing change, camera snapshot restore and context restore: verify the two-frame reset path.
+
+This is a source audit only. No shader rewrite, production WebGL acceptance, captured visual artefact set or GPU performance claim is made here.
