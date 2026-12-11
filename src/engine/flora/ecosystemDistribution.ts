@@ -507,12 +507,12 @@ export function buildSnowglobeFloraSystem(
     moss: palette === 'alpine' ? [0, 1, 2, 3].map((i) => generateMossCushion(seed + 263 + i * 7919)) : [],
     lichen: palette === 'alpine' ? [0, 1, 2, 3].map((i) => generateLichenPatch(seed + 281 + i * 7919)) : [],
     alpine_rosette: palette === 'alpine' ? [0, 1, 2, 3].map((i) => generateAlpineRosette(seed + 307 + i * 7919)) : [],
-    ficus: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateFicusTree(seed + 331 + i * 7919)),
-    monstera: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateMonstera(seed + 353 + i * 7919)),
-    alocasia: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateAlocasia(seed + 379 + i * 7919)),
-    croton: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateCroton(seed + 401 + i * 7919)),
-    palm: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generatePalm(seed + 431 + i * 7919)),
-    tropical_fern: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateTropicalFern(seed + 457 + i * 7919)),
+    ficus: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateFicusTree(seed + 331 + i * 7919)) : [],
+    monstera: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateMonstera(seed + 353 + i * 7919)) : [],
+    alocasia: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateAlocasia(seed + 379 + i * 7919)) : [],
+    croton: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateCroton(seed + 401 + i * 7919)) : [],
+    palm: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generatePalm(seed + 431 + i * 7919)) : [],
+    tropical_fern: palette === 'tropical_subtropical' ? [0, 1, 2, 3].map((i) => generateTropicalFern(seed + 457 + i * 7919)) : [],
   };
 
   const dummy = new THREE.Object3D();
