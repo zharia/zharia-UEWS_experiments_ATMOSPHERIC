@@ -59,7 +59,7 @@ test('rejects invalid snapshot fields before mutating application state', async 
   await page.locator('textarea:not([readonly])').fill(JSON.stringify(invalid));
   await page.getByRole('button', { name: 'Restore Scene' }).click();
 
-  await expect(page.locator('textarea:not([readonly])').locator('..').getByText(/camera/i)).toBeVisible();
+  await expect(page.getByText('Camera position, target or field of view is invalid.')).toBeVisible();
   expect(await page.evaluate(() => window.__restoreCalls)).toEqual([]);
   expect(await page.evaluate(() => window.__restoredConfig)).toBeNull();
 });
