@@ -13,6 +13,7 @@ import type {
   SimulationConfig,
 } from '../types/atmosphere';
 import { buildSnowglobeFloraSystem, type FloraSystem } from './flora/ecosystemDistribution';
+import { buildTerrainDepthProxyGeometry } from './flora/terrainHeight';
 import { deriveFreeControllerState, deriveOrbitControllerState } from './cameraSnapshot';
 import { createProceduralTextureSet, type ProceduralTextureSet } from './noiseGenerator';
 import {
@@ -78,6 +79,8 @@ export class CloudRenderer {
   private readonly compositeMat: THREE.ShaderMaterial;
   private readonly floraMat: THREE.ShaderMaterial;
   private readonly floraScene: THREE.Scene;
+  private readonly terrainDepthMaterial: THREE.MeshBasicMaterial;
+  private readonly terrainDepthMesh: THREE.Mesh;
   private floraSystem: FloraSystem;
   private readonly quadMesh: THREE.Mesh;
 
@@ -241,6 +244,24 @@ export class CloudRenderer {
     // in flora.glsl; a coarse proxy mesh can sit above the true surface and
     // incorrectly depth-occlude entire trees on steep slopes.
     this.floraScene = new THREE.Scene();
+
+    // Populate the flora target's depth buffer with the same analytic terrain
+    // used by the snowglobe surface. Flora behind a ridge must fail the normal
+    // hardware depth test before it can enter the flora colour texture.
+    this.terrainDepthMaterial = new THREE.MeshBasicMaterial({
+      color: 0x000000,
+      colorWrite: false,
+      depthTest: true,
+      depthWrite: true,
+      side: THREE.DoubleSide,
+    });
+    this.terrainDepthMesh = new THREE.Mesh(
+      buildTerrainDepthProxyGeometry(144, 192, 4.92),
+      this.terrainDepthMaterial
+    );
+    this.terrainDepthMesh.renderOrder = 0;
+    this.terrainDepthMesh.frustumCulled = false;
+    this.floraScene.add(this.terrainDepthMesh);
 
     this.floraMat = new THREE.ShaderMaterial({
       glslVersion: THREE.GLSL3,
@@ -1170,6 +1191,8 @@ export class CloudRenderer {
     this.textures.dispose();
     this.floraSystem.dispose();
     this.floraMat.dispose();
+    this.terrainDepthMesh.geometry.dispose();
+    this.terrainDepthMaterial.dispose();
     this.floraTarget.depthTexture?.dispose();
     this.floraTarget.dispose();
     this.cloudTarget.dispose();
