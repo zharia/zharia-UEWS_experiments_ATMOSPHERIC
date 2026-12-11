@@ -40,6 +40,7 @@ uniform float uHumidity;
 
 // Cloud Morphology & Sculpture
 uniform int uMorphology; // 0:cumulus, 1:cumulonimbus, 2:cirrus, 3:altocumulus, 4:stratus, 5:stratocumulus
+uniform float uCellularScale;
 uniform float uCloudBaseKm;
 uniform float uCloudThicknessKm;
 uniform float uDensity;
@@ -157,7 +158,7 @@ float sampleCloudDensity(vec3 p, float baseY, float thickY, float hFrac, bool sa
     wp.z *= 1.85;
   }
 
-  float noiseScale = (uWorldFraming == 0) ? 0.21 : 0.056;
+  float noiseScale = ((uWorldFraming == 0) ? 0.21 : 0.056) * uCellularScale;
   vec3 shapeCoord = wp * noiseScale;
   if (uDomainWarp > 0.01) {
     // RGB stores three scalar Worley fields, repurposed as bounded decorrelated
