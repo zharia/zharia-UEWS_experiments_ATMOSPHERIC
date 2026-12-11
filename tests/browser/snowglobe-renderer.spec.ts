@@ -1,3 +1,4 @@
+import { mkdir, writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
 
 test('snowglobe renderer compiles and draws its composite sky shader', async ({ page }, testInfo) => {
@@ -33,8 +34,14 @@ test('snowglobe renderer compiles and draws its composite sky shader', async ({ 
   expect(shaderErrors, consoleErrors.join('\n')).toEqual([]);
   expect(pageErrors).toEqual([]);
 
+  const frame = await page.screenshot();
   await testInfo.attach('snowglobe-renderer-frame', {
-    body: await page.screenshot(),
+    body: frame,
     contentType: 'image/png',
   });
+
+  // Persist a stable path as well as the Playwright attachment so CI can
+  // publish and inspect the actual rendered frame after the browser run.
+  await mkdir('test-results', { recursive: true });
+  await writeFile('test-results/snowglobe-renderer-frame.png', frame);
 });
