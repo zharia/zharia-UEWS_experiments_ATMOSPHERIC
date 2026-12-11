@@ -255,7 +255,8 @@ export class AtmosphericModel {
       simTime,
       effectiveBaseKm,
       effectiveThicknessKm,
-      primaryCellPosition
+      primaryCellPosition,
+      stormPulse
     );
 
     return {
@@ -292,7 +293,8 @@ export class AtmosphericModel {
     simTime: number,
     baseKm: number,
     thicknessKm: number,
-    primaryCell: [number, number, number]
+    primaryCell: [number, number, number],
+    stormPulse: number
   ): LightningState {
     const stormPotential =
       (config.sculpture.morphology === 'cumulonimbus' ? 1.0 : 0.25) *
