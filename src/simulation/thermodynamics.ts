@@ -14,10 +14,12 @@
  * intentionally omitted. Inputs are Celsius and percent; output is km.
  */
 
+import { degreesCelsius, kelvin, metresPerKelvinDifference, TemperatureDifference } from '../units/physical';
+
 const MAGNUS_A = 17.625;
 const MAGNUS_B_C = 243.04;
 const CLOUD_BASE_DATUM_KM = 0.45;
-const METRES_PER_CELSIUS_DEWPOINT_SPREAD = 125;
+const LCL_HEIGHT_PER_KELVIN = 125;
 
 export interface CloudBaseEstimate {
   dewpointC: number;
@@ -43,15 +45,19 @@ export function estimateCloudBase(
     ? Math.min(100, Math.max(10, relativeHumidityPercent))
     : 50;
 
+  // Explicitly canonicalise absolute temperature to kelvin, then return to
+  // Celsius only because the Magnus coefficients are defined on that scale.
+  const temperatureK = degreesCelsius(temperature).convertTo('K');
+  const temperatureForMagnusC = kelvin(temperatureK.value).convertTo('degC').value;
   const humidityFraction = relativeHumidity / 100;
   const gamma =
     Math.log(humidityFraction) +
-    (MAGNUS_A * temperature) / (MAGNUS_B_C + temperature);
+    (MAGNUS_A * temperatureForMagnusC) / (MAGNUS_B_C + temperatureForMagnusC);
   const dewpointC = (MAGNUS_B_C * gamma) / (MAGNUS_A - gamma);
-  const dewpointDepressionC = Math.max(0, temperature - dewpointC);
-  const lclAltitudeKm =
-    CLOUD_BASE_DATUM_KM +
-    (METRES_PER_CELSIUS_DEWPOINT_SPREAD * dewpointDepressionC) / 1000;
+  const dewpointDepressionC = Math.max(0, temperatureForMagnusC - dewpointC);
+  const depression = TemperatureDifference.quantity(dewpointDepressionC, 'deltaDegC');
+  const lclRiseMetres = metresPerKelvinDifference( LCL_HEIGHT_PER_KELVIN ).multiply(depression).convertTo('m').value;
+  const lclAltitudeKm = CLOUD_BASE_DATUM_KM + lclRiseMetres / 1000;
 
   return {
     dewpointC,
