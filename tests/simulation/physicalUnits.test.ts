@@ -10,7 +10,7 @@ import {
 test('canonical length, time, pressure and angle conversions are explicit', () => {
   assert.equal(metres(1).convertTo('km').value, 0.001);
   assert.equal(seconds(60).convertTo('min').value, 1);
-  assert.equal(pascals(101325).convertTo('Pa_atm').value, 101325);
+  assert.equal(pascals(101325).convertTo('Pa').value, 101325);
   assert.ok(Math.abs(degrees(180).convertTo('rad').value - Math.PI) < 1e-12);
 });
 
