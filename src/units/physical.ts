@@ -38,8 +38,8 @@ defineEquivalence('PrecipitationRate', () => 'Length / Time');
 
 export const AtmosphericPressure = defineDimension({
   name: 'AtmosphericPressure',
-  baseUnitSymbol: 'Pa_atm',
-  units: { Pa_atm: { factor: 1 }, hPa_atm: { factor: 100 }, kPa_atm: { factor: 1000 } },
+  baseUnitSymbol: 'Pa',
+  units: { Pa: { factor: 1 }, hPa: { factor: 100 }, kPa: { factor: 1000 } },
 } as const);
 defineEquivalence('AtmosphericPressure', () => 'Force / Area');
 
@@ -57,7 +57,7 @@ export const kelvin = Temperature.factory('K');
 export const degreesCelsius = Temperature.factory('degC');
 export const metresPerSecond = Velocity.factory('m/s');
 export const metresPerKelvinDifference = LclHeightPerTemperatureDifference.factory('m/deltaK');
-export const pascals = AtmosphericPressure.factory('Pa_atm');
+export const pascals = AtmosphericPressure.factory('Pa');
 export const relativeHumidityFraction = RelativeHumidity.factory('fractionRH');
 export const relativeHumidityPercent = RelativeHumidity.factory('percentRH');
 export const millimetresPerHour = PrecipitationRate.factory('mm_per_h');
