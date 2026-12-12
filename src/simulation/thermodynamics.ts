@@ -14,7 +14,7 @@
  * intentionally omitted. Inputs are Celsius and percent; output is km.
  */
 
-import { degreesCelsius, kelvin, metresPerKelvinDifference, TemperatureDifference } from '../units/physical';
+import { degreesCelsius, kelvin, metresPerKelvinDifference, TemperatureDifference, humidityFractionFromPercent } from '../units/physical';
 
 const MAGNUS_A = 17.625;
 const MAGNUS_B_C = 243.04;
@@ -49,7 +49,7 @@ export function estimateCloudBase(
   // Celsius only because the Magnus coefficients are defined on that scale.
   const temperatureK = degreesCelsius(temperature).convertTo('K');
   const temperatureForMagnusC = kelvin(temperatureK.value).convertTo('degC').value;
-  const humidityFraction = relativeHumidity / 100;
+  const humidityFraction = humidityFractionFromPercent(relativeHumidity);
   const gamma =
     Math.log(humidityFraction) +
     (MAGNUS_A * temperatureForMagnusC) / (MAGNUS_B_C + temperatureForMagnusC);
