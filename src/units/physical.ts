@@ -32,7 +32,7 @@ export const PlaneAngle = defineDimension({
 export const PrecipitationRate = defineDimension({
   name: 'PrecipitationRate',
   baseUnitSymbol: 'm/s_precip',
-  units: { 'm/s_precip': { factor: 1 }, 'mm/h': { factor: 1 / 3_600_000 } },
+  units: { 'm/s_precip': { factor: 1 }, 'mm_per_h': { factor: 1 / 3_600_000 } },
 } as const);
 defineEquivalence('PrecipitationRate', () => 'Length / Time');
 
@@ -53,7 +53,7 @@ export const metresPerKelvinDifference = LclHeightPerTemperatureDifference.facto
 export const pascals = Pressure.factory('Pa');
 export const relativeHumidityFraction = RelativeHumidity.factory('fractionRH');
 export const relativeHumidityPercent = RelativeHumidity.factory('percentRH');
-export const millimetresPerHour = PrecipitationRate.factory('mm/h');
+export const millimetresPerHour = PrecipitationRate.factory('mm_per_h');
 export const radians = PlaneAngle.factory('rad');
 export const degrees = PlaneAngle.factory('deg');
 
