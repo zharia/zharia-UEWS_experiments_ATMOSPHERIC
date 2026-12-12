@@ -62,3 +62,36 @@ The generated terrain field is authoritative in the snowglobe renderer. GPU ray 
 - U.S. Geological Survey, EROS Center (2019). *Shuttle Radar Topography Mission 1 Arc-Second Digital Terrain Elevation Data — Global*. 30 m, open distribution, WGS84 / EGM96, 1-degree tiles. DOI: 10.5066/F7PR7TFT. Six tiles are downsampled into the current measured exemplar atlas.
 - Gain, J., Merry, B. and Marais, P. (2015). *Parallel, Realistic and Controllable Terrain Synthesis*. Computer Graphics Forum 34(2), 105–116. DOI: 10.1111/cgf.12545.
 - Fischer, R. et al. (2020). *AutoBiomes: procedural generation of multi-biome landscapes*. The Visual Computer 36, 2263–2272. DOI: 10.1007/s00371-020-01920-7.
+
+## Physical units and dimensional calibration
+
+The simulation's physical-domain calculations use `@eng-tools/ts-units` through
+`src/units/physical.ts`. Canonical internal units are metres, seconds, kelvin,
+pascals, metres per second, precipitation depth per time, relative-humidity
+fraction, and radians. UI/configuration values may retain legacy Celsius,
+percent and kilometre representations temporarily, but conversion must occur
+at an explicit boundary.
+
+Absolute temperature and temperature differences are separate dimensions:
+Celsius-to-kelvin conversion is affine, whereas a Celsius temperature interval
+has the same magnitude as a kelvin interval. Relative humidity is represented
+as a fraction in physical equations; percent is an input/output convention.
+Precipitation rate has a distinct named dimension even though its physical
+signature is length divided by time.
+
+The Three.js and GLSL interfaces remain primitive numeric buffers. Quantity
+objects belong in CPU-side domain calculations and must be converted to
+canonical numeric units before entering hot loops, typed arrays or shader
+uniforms. Do not allocate quantity objects per pixel, vertex or simulation
+particle.
+
+This is an incremental migration, not a claim that every legacy scalar has
+already been converted. Remaining work includes atmospheric state/configuration,
+wind-field calculations, precipitation partitioning, terrain coordinate and
+elevation contracts, cloud geometry/shader interfaces, and snapshot
+serialisation. Each migration must preserve observable behaviour with
+conversion tests and domain-specific regression tests.
+
+**Dependency licence:** `@eng-tools/ts-units@0.2.2` is published under
+AGPL-3.0-only. Review the distribution and source-offer obligations before
+shipping a combined application.
